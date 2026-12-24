@@ -55,7 +55,7 @@ How things were checked:
 
 | ID | Status | Notes |
 | --- | --- | --- |
-| MA-01 to MA-03 | Partial | Tests. One account, read only. **No real account has signed in** |
+| MA-01 to MA-03 | Partial | Tests. Several accounts, read only. **No real account has signed in** |
 | MA-04 | Partial | Live search through Google's MCP server. Google's terms rule out a local copy |
 | MA-05 | Partial | Words and dates, as Gmail matches them. Not by meaning |
 | MA-06 | Built | Tests. Reads the best three conversations in full |
@@ -63,7 +63,7 @@ How things were checked:
 | MA-08 | Partial | Tests. Attachment names are shown. Google's Gmail server has no tool to read them. Files saved to Drive can be read |
 | MA-09, MA-10 | Built | Mail appears next to files, photos and events in answers, and opens in Gmail. Check Mail can propose an event, only for a date the message contains: tests |
 | MA-11 | Built | The app has no permission or tool to change mail |
-| Drive, Tasks, Contacts | Built | Not in the specification. Tests. Read only, in the Google Thing and in custom Things. **No real account has signed in** |
+| Drive, Tasks, Contacts | Built | Not in the specification. Tests. Read only, in Files, Calendar and People, and in custom Things. **No real account has signed in** |
 | MA-12 | Built | Tests. No index. Answers go after 30 days and on disconnecting |
 | CA-01, CA-04 | Built | Simulator. A year back and ahead |
 | CA-02, CA-13 | Built | Tests. Allowed separately from Mail, read only. **No real account has signed in**. Google calendars already on the iPhone also appear through EventKit |
@@ -74,6 +74,18 @@ How things were checked:
 | CA-10 | Built | Simulator: create, move, undo, and refusing an event that changed meanwhile |
 | CA-12 | Built | Tests, and in the simulator: moving one event, it and later ones, or the whole series, and undoing each. A series can move to another time, not another day. All-day events are not moved |
 
+## People and modules
+
+Not in the specification. They come from the design work of December 2026.
+
+| What | Status | Notes |
+| --- | --- | --- |
+| Contacts, guests and birthdays | Built | Tests, and in the simulator with sample contacts. Google Contacts and real guests by hand |
+| Same name, different people | Built | Tests |
+| Several Google accounts | Built | Tests. Disconnecting one leaves the others alone. **No real account has signed in** |
+| Things as modules | Built | Tests with a made-up Thing. The example in [Adding a Thing](ADDING_A_THING.md) was compiled, tested and run in the simulator |
+| Undo in Activity | Built | Event: simulator. Renames and moves: as FI-11. Albums by hand |
+
 ## Cross-Thing and custom Things
 
 | ID | Status | Notes |
@@ -83,7 +95,7 @@ How things were checked:
 | XT-05, XT-06 | Built | Simulator and tests |
 | XT-07, XT-08, XT-09 | Built | Tests |
 | CT-01, CT-02, CT-08, CT-10 | Built | By hand |
-| CT-03 | Built | Tests. Model, sources, and which changes it may suggest. Any connected model can be used, with a review before every run. **No real server has been used** |
+| CT-03 | Built | Tests. Features of any Thing with their own words and sources, model, and which changes it may suggest. Any connected model can be used, with a review before every run. **No real server has been used** |
 | CT-04 | Built | Tests. By hand, on change, daily, or by name in Ask. Plain words fill in the schedule: models, on four descriptions |
 | CT-05 | Built | By hand. The screen says times aren't exact |
 | CT-06 | Built | Tests. New album, add to album, rename, move, add event. Each needs its own approval, and none deletes. The 2B model found both changes it should, the 0.8B one of two |
@@ -125,7 +137,7 @@ How things were checked:
 | IE-01 to IE-05, IE-07, IE-12 | Built | Tests |
 | IE-06 | Built | Results are marked as information, and the model has no way to act. In the test, the 0.8B model still repeated a word planted in a file |
 | IE-08, IE-09 | Built | Limits, cancellation and saved progress. No automatic retries |
-| IE-10 | Built | Activity |
+| IE-10 | Built | Tests. Activity lists changes, runs, and every message sent to a connected model with its size, not its text |
 | IE-11 | Partial | The search and language models work together. No others |
 | DR-01, DR-03, DR-04, DR-05, DR-07, DR-08, DR-10 | Built | Tests |
 | DR-02 | Built | Tests. By source, account and model |
@@ -138,10 +150,10 @@ How things were checked:
 | ID | Status | Notes |
 | --- | --- | --- |
 | First launch | Built | Three steps: welcome, Things, models. Tests for resuming. Screens by hand |
-| Walkthrough tips | Built | Home, changes, Ask, Intelligence, a new Thing and models. Tests for what is shown when. Positions and VoiceOver by hand |
-| UX-01 to UX-05 | Built | Home checked with a screenshot. The rest by hand |
+| Walkthrough tips | Built | Home, changes, Ask, a new Thing and models. Tests for what is shown when. Positions and VoiceOver by hand |
+| UX-01 to UX-05 | Built | Compared with the design in the simulator, in light and dark, and main screens at the largest text size. Use by hand |
 | UX-06 to UX-12 | Built | By hand. Photos from the library or camera, and text documents. A server gets a photo only after a review that shows it. **No real server has been sent one** |
-| UX-13 to UX-18 | Built | By hand. One Settings screen, opened from all three main screens, with four themes. Tests check that every theme can be read in light and dark. The privacy policy is written but not published |
+| UX-13 to UX-18 | Built | By hand. Settings opens from the menu and has a page each for models, connections, facts, activity and privacy, and four themes. Tests check that every theme can be read in light and dark. The privacy policy is written but not published |
 | UX-19 to UX-24 | Built | By hand |
 
 ## Performance

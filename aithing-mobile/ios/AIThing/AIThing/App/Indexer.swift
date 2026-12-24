@@ -8,7 +8,7 @@ import Observation
 @MainActor @Observable
 final class Indexer {
     enum Reason {
-        /// The user pressed Analyze Now, which overrides Low Power Mode.
+        /// The user pressed Check Now, which overrides Low Power Mode.
         case requested
         case automatic
         /// In the background, where iOS doesn't allow GPU work.

@@ -9,6 +9,8 @@ public struct RemoteThingRun: Sendable {
     public let context: [ContextItem]
     let hits: [ContextItem.ID: SearchHit]
     let results: [CustomThing.Result]
+    /// What it could read when it looked.
+    let readable: Set<SourceKind>
 }
 
 extension Engine {
@@ -36,7 +38,7 @@ extension Engine {
             changes = (try? await self.changes(thing.proposals, asking: thing.instructions, answer: nil, hits: hits, albums: albums, model: model, now: now)) ?? []
             try Task.checkCancellation()
         }
-        try await record(thing, model: model?.descriptor.name, now: now)
+        try await record(thing, readable: scope.readableSources, model: model?.descriptor.name, now: now)
         return CustomThing.Run(
             date: now, text: text, evidence: hits.map(\.id), failure: hits.isEmpty ? found.failure : nil,
             changes: changes.isEmpty ? nil : changes, results: found.results,
@@ -102,6 +104,9 @@ extension Engine {
     private func look(
         for picked: CustomThing.Feature, of feature: ThingFeature, owner: ThingID, in context: FeatureContext, embedder: (any Embedder)?
     ) async throws -> SearchResults {
+        var picked = picked
+        let open = picked.sources(of: feature).intersection(context.scope.readableSources)
+        if !picked.hasChosenSources, !open.isEmpty { picked.choose(open, of: feature) }
         let sources = picked.sources(of: feature)
         do {
             guard context.scope.enabledThings.contains(owner) else { throw PlanViolation.thingDisabled(owner) }
@@ -114,10 +119,10 @@ extension Engine {
                 picked.calls(in: feature, tools: registry, now: context.now), scope: context.scope.restricted(to: sources), embedder: embedder, limit: context.limit)
         }
         // What the Thing has already worked out, with one item of each suggestion first.
-        let open = try await library.pendingSuggestions(scope: context.scope, now: context.now).filter { kinds.contains($0.kind) }
+        let pending = try await library.pendingSuggestions(scope: context.scope, now: context.now).filter { kinds.contains($0.kind) }
         var hits: [SearchHit] = [], seen: Set<ResourceReference> = []
-        for rank in 0..<min(open.map(\.evidence.count).max() ?? 0, 60) where hits.count < 60 {
-            for suggestion in open where rank < suggestion.evidence.count && seen.insert(suggestion.evidence[rank]).inserted {
+        for rank in 0..<min(pending.map(\.evidence.count).max() ?? 0, 60) where hits.count < 60 {
+            for suggestion in pending where rank < suggestion.evidence.count && seen.insert(suggestion.evidence[rank]).inserted {
                 guard let resource = try await library.resource(suggestion.evidence[rank]) else { continue }
                 hits.append(SearchHit(
                     resource: resource, excerpt: "\(suggestion.title). \(suggestion.reason)", score: 0, similarity: nil, matchedKeywords: false))
@@ -126,11 +131,12 @@ extension Engine {
         return SearchResults(hits: hits)
     }
 
-    private func record(_ thing: CustomThing, model: String?, now: Date) async throws {
+    private func record(_ thing: CustomThing, readable: Set<SourceKind>, model: String?, now: Date) async throws {
         try await library.record(ActivityEntry(
             kind: .workflow, outcome: .succeeded, summary: "Ran \(thing.name)",
-            tools: thing.known(in: things).filter { $0.feature.work == .search }.flatMap { $0.picked.calls(in: $0.feature, tools: registry, now: now).map(\.tool) },
-            sources: thing.sources(in: things).sorted { $0.rawValue < $1.rawValue }, model: model))
+            tools: thing.known(in: things).filter { $0.feature.work == .search }.flatMap { $0.picked.calls(in: $0.feature, tools: registry, now: now).map(\.tool) }
+                .filter { registry.source(of: $0).map(readable.contains) ?? false },
+            sources: thing.sources(in: things).intersection(readable).sorted { $0.rawValue < $1.rawValue }, model: model))
     }
 
     // MARK: Running elsewhere
@@ -151,7 +157,7 @@ extension Engine {
             context.append(item)
             hits[item.id] = hit
         }
-        return RemoteThingRun(question: question, context: context, hits: hits, results: found.results)
+        return RemoteThingRun(question: question, context: context, hits: hits, results: found.results, readable: scope.readableSources)
     }
 
     /// `items` are what the user left in on the review screen. The consent is required
@@ -179,7 +185,7 @@ extension Engine {
             // The answer has arrived and counts, even if no change comes out of it.
             changes = (try? await self.changes(thing.proposals, asking: thing.instructions, answer: text, hits: hits, albums: albums, model: localModel, now: now)) ?? []
         }
-        try await record(thing, model: model.descriptor.name, now: now)
+        try await record(thing, readable: prepared.readable, model: model.descriptor.name, now: now)
         return CustomThing.Run(
             date: now, text: text, evidence: hits.map(\.id), changes: changes.isEmpty ? nil : changes, results: prepared.results,
             model: model.descriptor.name)

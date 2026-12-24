@@ -42,6 +42,9 @@ extension CustomThing {
             return feature.sources.filter { connectors.contains($0.rawValue) }
         }
 
+        /// Whether someone said which sources to use. Otherwise it uses those it can read.
+        var hasChosenSources: Bool { connectors != nil }
+
         public mutating func choose(_ sources: Set<SourceKind>, of feature: ThingFeature) {
             let unknown = (connectors ?? []).filter { SourceKind(rawValue: $0) == nil }
             connectors = (sources.intersection(feature.sources).map(\.rawValue) + unknown).sorted()

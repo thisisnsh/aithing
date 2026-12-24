@@ -161,4 +161,17 @@ import Testing
         let spoken = Spoken("Find blurry photos and photos of receipts", things: appThings)
         #expect(!spoken.asksForMore("blurry photos") && spoken.asksForMore("receipts"))
     }
+
+    /// Nobody said which files, so the ones on the iPhone are enough. Whoever asked for Drive
+    /// hears that it isn't there.
+    @Test func sourcesNobodyChoseAreOptional() async throws {
+        let library = try Library(url: nil), engine = Engine(library: library)
+        try await library.index(item("lease", .files), chunks: [IndexedChunk(text: "The rent is due")], space: nil)
+        let scope = AccessScope(enabledThings: [.files], authorizations: [.files: .granted])
+        let open = CustomThing(name: "A", instructions: "B", features: [.init(.findFiles, words: "rent")])
+        #expect(try await engine.run(open, scope: scope, model: nil, embedder: nil).evidence.map(\.identifier) == ["lease"])
+        #expect(try await library.activity().first?.sources == [.files])
+        let chosen = CustomThing(name: "A", instructions: "B", features: [.init(.findFiles, words: "rent", sources: [.files, .googleDrive])])
+        await #expect(throws: EngineError.plan(.sourceNotAuthorized(.googleDrive))) { try await engine.run(chosen, scope: scope, model: nil, embedder: nil) }
+    }
 }

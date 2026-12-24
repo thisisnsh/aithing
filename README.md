@@ -6,7 +6,7 @@
 
 **Private & Local Intelligence for iPhone.**
 
-Search, ask about and organize your photos, files, calendar and mail, with models that run on your phone.
+Search, ask about and organize your photos, files, calendar, mail and contacts, with models that run on your phone.
 
 [Website](https://aithing.dev) · [Status](docs/MILESTONES.md) · [Architecture](docs/ARCHITECTURE.md) · [Report a bug](https://github.com/thisisnsh/aithing/issues/new)
 
@@ -22,7 +22,8 @@ Search, ask about and organize your photos, files, calendar and mail, with model
 | **Search** | Find photos, documents and events by describing them. Text inside photos, screenshots and scans counts too. |
 | **Ask** | Get answers from a model on your iPhone, with links to the items they came from. Attach a photo or document to ask about it. |
 | **Organize** | Review duplicates and similar photos together. Get suggestions for albums, old screenshots, file names and folders, calendar conflicts, and dates found in documents or mail. |
-| **Make your own Things** | Save a set of searches with instructions, and run it by hand or when iOS allows. |
+| **People** | See who's coming to an event, find what you share with someone, and get reminded of birthdays. |
+| **Make your own Things** | Combine features of the built-in Things with your own instructions, and run them by hand or when iOS allows. |
 
 ## How it treats your data
 
@@ -45,7 +46,7 @@ open aithing/aithing-mobile/ios/AIThing/AIThing.xcodeproj
 
 1. Choose your team under **Signing & Capabilities**.
 2. Run it on your iPhone. The first build takes several minutes.
-3. In the app, open **Intelligence > On This iPhone** and get **EmbeddingGemma 2** and **Qwen3.5 2B**.
+3. In the app, open **Settings > Models** and get **EmbeddingGemma 2** and **Qwen3.5 2B**.
 
 To connect a Google account, you need [your own Google client ID](docs/ARCHITECTURE.md#setting-up-a-google-client).
 
@@ -76,7 +77,7 @@ TEST_RUNNER_AITHING_MODELS=/path/to/models xcodebuild test -scheme AIThingRuntim
 | Folder | What it is |
 | --- | --- |
 | [`aithing-mobile/ios`](aithing-mobile/ios) | The iPhone app |
-| [`docs`](docs) | [Specification](docs/SPECIFICATION.md), [architecture](docs/ARCHITECTURE.md), [milestones](docs/MILESTONES.md) and [requirement status](docs/REQUIREMENTS.md) |
+| [`docs`](docs) | [Specification](docs/SPECIFICATION.md), [architecture](docs/ARCHITECTURE.md), [adding a Thing](docs/ADDING_A_THING.md), [milestones](docs/MILESTONES.md) and [requirement status](docs/REQUIREMENTS.md) |
 | [`aithing-website`](aithing-website) | The website at [aithing.dev](https://aithing.dev) |
 | [`aithing-og`](aithing-og) | The original macOS app |
 

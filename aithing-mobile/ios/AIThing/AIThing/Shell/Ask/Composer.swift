@@ -66,6 +66,7 @@ struct Composer: View {
         Button(title, systemImage: symbol, action: action)
             .labelStyle(.iconOnly).font(.body.weight(.semibold)).foregroundStyle(.onTint)
             .frame(width: 44, height: 44).background(.themeTint, in: .circle).contentShape(.circle).buttonStyle(.row)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private var attachMenu: some View {
@@ -89,6 +90,8 @@ struct Composer: View {
             }
         }
         .labelStyle(.iconOnly).font(.title3).foregroundStyle(.ink).frame(width: 44, height: 44).contentShape(.circle)
+        // The circle is as large as it gets.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .disabled(chat.activity != nil)
     }
 

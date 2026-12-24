@@ -8,14 +8,25 @@ aithing-mobile/ios/AIThing/
 ├── Config/               Info.plist additions and entitlements
 ├── AIThing/              App target
 │   ├── App/              App state, services, indexing, downloads, background work
-│   ├── Views/            SwiftUI: Home, Ask, Intelligence, shared
-│   ├── Platform/         PhotoKit, EventKit, files, Vision, Keychain, sign-in
+│   ├── Connectors/       PhotoKit, folders, EventKit, Contacts, Google sign-in
+│   ├── Things/           How each Thing looks, and the list of them
+│   ├── Shell/            Home, menu, Ask, reviews, custom Things, Settings, onboarding, tips
+│   ├── Design/           Colors, buttons, rows and pages that every screen uses
+│   ├── Platform/         Changes, Vision, Keychain, downloads, ChatGPT sign-in
 │   └── Resources/
 ├── AIThingCore/          Swift package: policy, index, engine, providers
 └── AIThingRuntime/       Swift package: models on the device, with MLX
 ```
 
 `AIThingCore` uses only system libraries, so its rules are tested with `swift test`. `AIThingRuntime` is separate because it brings in the GPU stack. The app depends on both, never the reverse. New files in `AIThing/` are picked up by Xcode without editing the project.
+
+## Connectors, Things and the shell
+
+- **Connectors** bring data in. `Connector` covers what is on the iPhone: the permission, reading, and changing. `LiveSource` covers accounts, which are only searched. Several Things can use the same one.
+- **Things** are modules. `ThingModule` in the core has the features, tools, suggestions and wording. `ThingInterface` in the app has the design. Photos, Files, Calendar, Mail and People are built this way.
+- **The shell** is everything else. It asks `Things` what exists and never names one.
+
+`Things.swift` is the only list of Things. `ThingData` gives a Thing what the user allowed it, and Things use each other only by feature ID. For example, Calendar shows who is coming if People is on. A Thing without a design of its own gets plain rows, reviews and results. See [Adding a Thing](ADDING_A_THING.md).
 
 ## How a question is answered
 
@@ -40,6 +51,10 @@ Photos aren't kept with the conversation, and camera photos aren't saved to the 
 
 `ActionRunner` reads the source and describes the change. The user approves that description. The source is read again, and `ApprovalLedger` refuses if anything differs. Then the change is made, read back where possible, and logged.
 
+A Thing draws what is above the approval button, and can edit the draft. `ReviewSheet` draws the button and what it says will happen.
+
+**Undo** is a change too: `perform` returns a draft that reverses it, which Activity keeps and offers once. Undoing an album removes the album only, and only if nothing was added since. Undoing an event needs the same name and time. The tools for this are marked as deleting, so nothing else can use them.
+
 ## Suggestions
 
 `Organizer` and `Schedule` compare metadata, hashes, vectors and text without a language model. They run after an analysis that changed something. A suggestion has a key made from its items, so a dismissed one doesn't come back unless the user restores it.
@@ -56,10 +71,10 @@ Photos aren't kept with the conversation, and camera photos aren't saved to the 
 
 ## Custom Things
 
-A `CustomThing` is saved data: searches, instructions, a schedule, a model and the changes it may suggest.
+A `CustomThing` is saved data: up to six features of other Things, instructions, a schedule, a model and the changes it may suggest. Each feature has its own words, period and sources. If nobody chose the sources, those that can be read are used. A feature or source that this version doesn't know is kept, so nothing is lost when a newer version saved it. Older ones held searches, which load as features.
 
 - **On this iPhone:** the default. It can run by hand, by name in Ask, daily, or after something changed.
-- **Another model:** ChatGPT, Ollama or another server. `Engine.run` refuses these. `prepareRemote` searches on the iPhone and sends nothing. The review shows the whole message, and `runRemote` needs the consent from it, even when no item is included. It runs only when a person starts it, and content from Google is never included. If the server fails, the run fails, and no other model takes over. Such a Thing can have no searches, such as one that plans a trip.
+- **Another model:** ChatGPT, Ollama or another server. `Engine.run` refuses these. `prepareRemote` searches on the iPhone and sends nothing. The review shows the whole message, and `runRemote` needs the consent from it, even when no item is included. It runs only when a person starts it, and content from Google and your contacts is never included. If the server fails, the run fails, and no other model takes over. Such a Thing can have no features, such as one that plans a trip.
 - **Suggested changes:** after an answer, a model on the iPhone is asked about one kind of change at a time. `Engine` then builds each change from items that were really found. An event needs a date that is written in the material. Every change goes through the usual approval.
 - **Descriptions:** a model on the iPhone fills in a new Thing. Schedules, sources and changes that are said plainly in English are taken from the words, because small models miss them. The user edits the result, and `validate()` has the last word.
 
@@ -97,10 +112,11 @@ Google's terms require AI tools to use its MCP servers, so there is no REST clie
 | Tasks | `list_tasks`, `get_task` | `tasks.readonly` |
 | Contacts | `search_contacts` | `contacts.readonly` |
 
-- **Things:** the Google Thing uses all five. Mail and Calendar use their own part. Any of them can be a search in a custom Thing, which then runs only by hand.
+- **Things:** Mail uses Gmail, Calendar uses Calendar and Tasks, Files uses Drive, and People uses Contacts. A custom Thing that uses one of them runs only by hand.
 - **Search:** the question becomes a few plain words and dates. All the words are tried first, then any of them. The best three emails or files are read in full. Contacts are looked up only when the question asks for one.
 - **Attachments:** only their names are known. Google's Gmail server has no tool that reads one.
-- **Sign-in:** `GoogleSession` holds one account and the list of services the user allowed, with OAuth and PKCE in the system browser. A service that isn't on the list gets no token. Google can't add to an earlier permission in an iPhone app, so connecting another service asks for all of them again. It also can't withdraw a single one, so access is revoked with the last service.
+- **Accounts:** `GoogleAccounts` holds any number of them, and a search asks each. An item carries the account it came from. If one account fails, the answer says which and uses the others.
+- **Sign-in:** `GoogleSession` holds one account and the list of services the user allowed in it, with OAuth and PKCE in the system browser. A service that isn't on the list gets no token. Google can't add to an earlier permission in an iPhone app, so connecting another service asks for all of them again. It also can't withdraw a single one, so access is revoked with the last service of an account.
 - **Text from strangers:** Google asks apps to screen for prompt injection. `Screening` removes invisible characters and leaves out passages that read like orders to an AI. It can't catch everything, and the connect screen says so. The model has nothing it could be tricked into doing, and links in its answers are removed.
 
 ### Setting up a Google client
@@ -110,13 +126,13 @@ Google's terms require AI tools to use its MCP servers, so there is no REST clie
 1. Open [Google's personal setup](https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=ios&isAgent=true). It makes a client that works only for your own account and needs no verification.
 2. Choose **iOS** and enter the app's bundle ID, `com.thisisnsh.aithing.ios`.
 3. Keep **Use this client for an AI-powered agent** on. Without it, Google refuses every call.
-4. In the app, open **Intelligence > Google**, tap **Connect**, and paste the client ID.
+4. In the app, open **Settings > Connections**, tap **Connect** next to a Google service, and paste the client ID.
 
 To build one in, set `GOOGLE_CLIENT_ID` in `Config/Google.xcconfig`, or in `Config/Google.local.xcconfig`, which git ignores. A client ID isn't a secret.
 
 ## Themes
 
-`Theme` in the core holds a font and two palettes, for light and dark. Tests check the contrast of every palette. In the app, `Themed` is the one place that applies it, and screens use `ThemedList` and `ThemedForm`. Text and buttons keep the system's colors, so a destructive button is always red. `WindowLook` covers what SwiftUI can't reach: light or dark for whole windows, and the font of titles. To add a theme, add it to `Theme.all`.
+`Theme` in the core holds two palettes, for light and dark. Tests check the contrast of every palette. In the app, `ThemePaint` turns a palette into colors such as `.ink`, `.group` and `.themeTint`, and views use no others. `themed()` puts the background behind a screen. `WindowLook` sets light or dark for whole windows. To add a theme, add it to `Theme.all`.
 
 ## Indexing
 
@@ -135,7 +151,7 @@ There is no server, and iOS doesn't let an app keep running. This is when work h
 
 Embeddings need the GPU. On the processor alone, one photo took 50 seconds and a page of text 31 seconds on a Mac, compared with under a second. Until an item has its embedding, search finds it by its words.
 
-Work pauses when the iPhone is hot, and in Low Power Mode unless the user pressed Analyze Now.
+Work pauses when the iPhone is hot, and in Low Power Mode unless the user pressed Check Now.
 
 ## Notifications
 
@@ -145,7 +161,11 @@ A widget wouldn't help here: iOS runs widgets separately, with too little memory
 
 ## People
 
-After an analysis, `inferPeople` lists who shares at least two events with the user, and which files and photos hold their full name. It reads only the index, so nothing from Google is used. Each guess keeps the items it is based on and goes when they go. An answer uses one only if the question names that person.
+People reads the contacts on the iPhone, and searches Google Contacts when the user types a name there. `People` matches entries and guests by email address, never by name alone, so two people with the same name stay apart. The name only decides between contacts that share an address. A person's page adds emails from Mail and events from Calendar, if those are on.
+
+Contacts are found by their words and get no embedding. They are never offered to a model elsewhere unless the user attaches one.
+
+Separately, `inferPeople` lists who shares at least two events with the user, and which files and photos hold their full name. It reads only the index, so nothing from Google is used. Each guess keeps the items it is based on and goes when they go. An answer uses one only if the question names that person.
 
 ## Storage
 

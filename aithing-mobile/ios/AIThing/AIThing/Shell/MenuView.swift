@@ -50,6 +50,7 @@ struct MenuList: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
+    @Environment(\.dynamicTypeSize) private var size
     let things: [Entry]
     let chats: [Entry]
     let hasMoreChats: Bool
@@ -98,6 +99,8 @@ struct MenuList: View {
                     .labelStyle(.iconOnly).font(.body.weight(.medium)).frame(width: 46, height: 46).contentShape(.circle)
                     .buttonStyle(.row).glassEffect(.regular.interactive(), in: .circle)
             }
+            // They float over the list, so they stay about their size.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .padding(.horizontal, 20).padding(.bottom, 8)
         }
         .foregroundStyle(.ink)
@@ -110,10 +113,15 @@ struct MenuList: View {
     private func row(_ entry: Entry, isStrong: Bool = false) -> some View {
         Button(action: entry.open) {
             HStack(spacing: 13) {
-                if let symbol = entry.symbol { RowSymbol(symbol) }
-                Text(entry.name).fontWeight(isStrong ? .semibold : .regular).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                if let value = entry.value { Text(value).font(.subheadline).foregroundStyle(.secondaryText) }
+                // Names need the width more than symbols do once the text is very large.
+                if let symbol = entry.symbol, !size.isAccessibilitySize || entry.id == "new" { RowSymbol(symbol) }
+                let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 13))
+                layout {
+                    Text(entry.name).fontWeight(isStrong ? .semibold : .regular).lineLimit(size.isAccessibilitySize ? 2 : 1).frame(maxWidth: .infinity, alignment: .leading)
+                    if let value = entry.value { Text(value).font(.subheadline).foregroundStyle(.secondaryText) }
+                }
             }
+            .padding(.vertical, size.isAccessibilitySize ? 8 : 0)
             .frame(minHeight: 48)
         }
         .buttonStyle(.row)

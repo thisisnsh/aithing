@@ -123,6 +123,4 @@ final class CalendarSource: @unchecked Sendable {
         try store.save(changed, span: span == .this ? .thisEvent : .futureEvents, commit: true)
         return "\(changed.eventIdentifier ?? "")|\(Int(start.timeIntervalSince1970))"
     }
-
-    func isRepeating(_ identifier: String) -> Bool { event(identifier)?.hasRecurrenceRules ?? false }
 }
