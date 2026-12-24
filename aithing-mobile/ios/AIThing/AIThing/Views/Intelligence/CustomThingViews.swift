@@ -20,7 +20,7 @@ extension CustomThing.Problem {
         case .tooManySteps: "Use up to six searches."
         case .unsupportedVersion: "This was made with a newer version of AI Thing."
         case .emptyQuery(let source): "Say what to look for in \(source.name)."
-        case .gated(let source): "\(source.name) isn’t available yet."
+        case .needsManualRun(let source): "\(source.name) can only be read when you run a Thing yourself. Set Run to “When I run it”."
         }
     }
 }
@@ -131,8 +131,8 @@ struct CustomThingEditor: View {
                     ForEach($thing.steps.indices, id: \.self) { index in step($thing.steps[index]) }
                         .onDelete { thing.steps.remove(atOffsets: $0) }
                     Menu("Add Search", systemImage: "plus") {
-                        ForEach(SourceKind.allCases.filter { $0.gate == nil }, id: \.self) { source in
-                            Button(source.name) { thing.steps.append(.init(source: source, query: "", days: source == .nativeCalendar ? 14 : nil)) }
+                        ForEach(SourceKind.allCases, id: \.self) { source in
+                            Button(source.name) { thing.steps.append(.init(source: source, query: "", days: source.isCalendar ? 14 : nil)) }
                         }
                     }
                 } header: { Text("Look For") } footer: { Text("It can read only these sources, and only while they’re turned on.") }
@@ -174,7 +174,7 @@ struct CustomThingEditor: View {
             Picker("From", selection: step.days) {
                 Text("Any time").tag(Int?.none)
                 ForEach([1, 7, 14, 30, 90, 365], id: \.self) { days in
-                    Text(step.wrappedValue.source == .nativeCalendar ? "Next \(days) days" : "Last \(days) days").tag(Optional(days))
+                    Text(step.wrappedValue.source.isCalendar ? "Next \(days) days" : "Last \(days) days").tag(Optional(days))
                 }
             }
         }

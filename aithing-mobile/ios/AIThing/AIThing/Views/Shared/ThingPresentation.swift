@@ -11,16 +11,11 @@ extension ThingContract {
         default: "square.dashed"
         }
     }
-
-    var isAvailable: Bool {
-        sources.contains { $0.gate == nil }
-    }
 }
 
 extension ThingStatus {
     var label: String {
         switch self {
-        case .gated: "Not available yet"
         case .off: "Off"
         case .needsAccess: "Needs access"
         case .blocked: "No access"
@@ -32,7 +27,7 @@ extension ThingStatus {
     /// Paired with the label everywhere, so color never carries meaning alone.
     var tint: Color {
         switch self {
-        case .gated, .off: .secondary
+        case .off: .secondary
         case .needsAccess, .blocked, .partial: .orange
         case .ready: .green
         }
@@ -51,16 +46,6 @@ extension SourceKind {
     }
 }
 
-extension ReleaseGate {
-    var explanation: String {
-        switch self {
-        case .googleWorkspace:
-            "Google has to approve this app before it can read your account. "
-                + "Until then, this connection stays off."
-        }
-    }
-}
-
 struct ThingRow: View {
     let thing: ThingContract
     let status: ThingStatus
@@ -75,7 +60,7 @@ struct ThingRow: View {
             }
         } icon: {
             Image(systemName: thing.symbol)
-                .foregroundStyle(thing.isAvailable ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .foregroundStyle(.tint)
         }
         .accessibilityElement(children: .combine)
     }

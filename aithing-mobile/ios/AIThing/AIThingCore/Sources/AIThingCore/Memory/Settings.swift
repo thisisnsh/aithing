@@ -15,6 +15,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var hiddenCalendars: Set<String> = []
     public var assignments: [ModelRole: ModelID] = [:]
     public var providers: [Provider] = []
+    /// The user's own Google client, for builds that come without one. Not a secret.
+    public var googleClientID = ""
     /// Identifies this installation to ChatGPT sign-in. Random, and not tied to the user.
     public var installationID = "urn:uuid:\(UUID().uuidString.lowercased())"
 
@@ -36,6 +38,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         hiddenCalendars = value(.hiddenCalendars, missing: [], damaged: [])
         assignments = value(.assignments, missing: [:], damaged: [:])
         providers = value(.providers, missing: [], damaged: [])
+        googleClientID = value(.googleClientID, missing: "", damaged: "")
         installationID = value(.installationID, missing: defaults.installationID, damaged: defaults.installationID)
     }
 }

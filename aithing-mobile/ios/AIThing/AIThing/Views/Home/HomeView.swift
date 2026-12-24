@@ -9,7 +9,7 @@ struct HomeView: View {
     @State private var opened: Suggestion?
 
     private var enabled: [ThingContract] {
-        ThingContract.builtIn.filter { $0.isAvailable && model.isEnabled($0) }
+        ThingContract.builtIn.filter(model.isEnabled)
     }
 
     var body: some View {
@@ -19,7 +19,7 @@ struct HomeView: View {
                     ContentUnavailableView {
                         Label("Nothing Turned On", systemImage: "square.stack.3d.up")
                     } description: {
-                        Text("Turn on Photos, Files or Calendar to get started.")
+                        Text("Turn on Photos, Files, Calendar or Mail to get started.")
                     } actions: {
                         Button("Choose Things", action: openIntelligence).buttonStyle(.borderedProminent)
                     }
@@ -38,7 +38,7 @@ struct HomeView: View {
         List {
             NeedsAccessSection()
             if let briefing = services.briefing {
-                if model.scope.readableSources.contains(.nativeCalendar) {
+                if model.scope.readableSources.contains(where: \.isCalendar) {
                     Section("Today") {
                         if briefing.today.isEmpty {
                             Text("Nothing else on your calendar today.").foregroundStyle(.secondary)

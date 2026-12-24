@@ -71,7 +71,7 @@ struct ResourceRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(resource.title)
                     .lineLimit(2)
-                Text([resource.when, resource.details["location"] ?? resource.details["folder"]]
+                Text([resource.when, resource.details["location"] ?? resource.details["folder"] ?? resource.details["from"]]
                     .compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -102,7 +102,7 @@ struct EvidenceList: View {
                 .accessibilityHint("Opens the original")
         }
         .task(id: references) {
-            resources = (try? await services.library.resources(references)) ?? []
+            resources = await services.resources(references)
         }
         .sheet(item: $opened) { OriginalView(resource: $0) }
     }
@@ -125,7 +125,7 @@ struct OriginalView: View {
             } else {
                 framed { missing("This event has changed or been deleted.") }
             }
-        default: framed { missing("This source isn’t available.") }
+        case .gmail, .googleCalendar: framed { GoogleOriginal(resource: resource) }
         }
     }
 
@@ -141,6 +141,29 @@ struct OriginalView: View {
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
                 }
+        }
+    }
+}
+
+/// What is known about an item in a Google account, and the way to it.
+private struct GoogleOriginal: View {
+    let resource: Resource
+
+    var body: some View {
+        List {
+            Section {
+                Text(resource.title)
+                if let sender = resource.details["from"] { LabeledContent("From", value: sender) }
+                LabeledContent(resource.kind == .event ? "When" : "Received", value: resource.when)
+                if let place = resource.details["location"], !place.isEmpty { LabeledContent("Where", value: place) }
+                LabeledContent("Account", value: resource.reference.account)
+            }
+            if let notes = resource.details["notes"], !notes.isEmpty {
+                Section("Notes") { Text(notes).textSelection(.enabled) }
+            }
+            if let url = resource.details["url"].flatMap(URL.init) {
+                Section { Link("Open in \(resource.reference.source.name)", destination: url) }
+            }
         }
     }
 }

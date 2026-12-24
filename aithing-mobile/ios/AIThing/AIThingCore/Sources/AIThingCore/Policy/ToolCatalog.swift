@@ -4,6 +4,8 @@ extension ToolID {
     public static let searchPhotos = ToolID(rawValue: "photos.search")
     public static let searchFiles = ToolID(rawValue: "files.search")
     public static let searchEvents = ToolID(rawValue: "calendar.search")
+    public static let searchMail = ToolID(rawValue: "mail.search")
+    public static let searchGoogleEvents = ToolID(rawValue: "googleCalendar.search")
 
     public static let createAlbum = ToolID(rawValue: "photos.createAlbum")
     public static let addToAlbum = ToolID(rawValue: "photos.addToAlbum")
@@ -21,14 +23,18 @@ extension CapabilityRegistry {
         "before": .init(.date, required: false),
     ]
 
-    /// Every tool in the app. Mail has none while its source is gated, and there is
-    /// no tool that deletes files.
+    /// Every tool in the app. Google sources can only be searched, and there is no tool
+    /// that deletes files.
     public static let standard = CapabilityRegistry([
         ToolDefinition(id: .searchPhotos, thing: .photos, source: .photos, effect: .read,
                        parameters: searchParameters),
         ToolDefinition(id: .searchFiles, thing: .files, source: .files, effect: .read,
                        parameters: searchParameters),
         ToolDefinition(id: .searchEvents, thing: .calendar, source: .nativeCalendar, effect: .read,
+                       parameters: searchParameters),
+        ToolDefinition(id: .searchMail, thing: .mail, source: .gmail, effect: .read,
+                       parameters: searchParameters),
+        ToolDefinition(id: .searchGoogleEvents, thing: .calendar, source: .googleCalendar, effect: .read,
                        parameters: searchParameters),
         ToolDefinition(id: .createAlbum, thing: .photos, source: .photos, effect: .modify,
                        parameters: ["name": .init(.string), "photos": .init(.strings)]),
@@ -47,12 +53,13 @@ extension CapabilityRegistry {
                        parameters: ["event": .init(.string), "start": .init(.date), "end": .init(.date)]),
     ])
 
-    public static func searchTool(for source: SourceKind) -> ToolID? {
+    public static func searchTool(for source: SourceKind) -> ToolID {
         switch source {
         case .photos: .searchPhotos
         case .files: .searchFiles
         case .nativeCalendar: .searchEvents
-        case .gmail, .googleCalendar: nil
+        case .gmail: .searchMail
+        case .googleCalendar: .searchGoogleEvents
         }
     }
 }

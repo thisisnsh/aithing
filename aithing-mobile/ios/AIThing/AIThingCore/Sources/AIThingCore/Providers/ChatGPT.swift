@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 import Security
 
@@ -60,9 +59,9 @@ public enum ChatGPT {
         public init(hostID: String, redirectURI: String, savedClientID: String?, email: String? = nil) {
             self.redirectURI = redirectURI
             self.savedClientID = savedClientID
-            state = Self.random()
-            nonce = Self.random()
-            verifier = Self.random()
+            state = OAuth.random()
+            nonce = OAuth.random()
+            verifier = OAuth.random()
             var items = [
                 URLQueryItem(name: "client_id", value: savedClientID ?? registrationClientID),
                 URLQueryItem(name: "ext_agent_host_id", value: hostID),
@@ -73,29 +72,16 @@ public enum ChatGPT {
                 URLQueryItem(name: "state", value: state),
                 URLQueryItem(name: "nonce", value: nonce),
                 URLQueryItem(name: "code_challenge_method", value: "S256"),
-                URLQueryItem(name: "code_challenge", value: base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))),
+                URLQueryItem(name: "code_challenge", value: OAuth.challenge(verifier)),
             ]
             if savedClientID == nil { items.append(URLQueryItem(name: "agent_name_hint", value: appName)) }
             if let email { items.append(URLQueryItem(name: "login_hint", value: email)) }
-            var parts = URLComponents(url: authorizeURL, resolvingAgainstBaseURL: false)!
-            parts.queryItems = items
-            // "+" is legal in a query but often read as a space.
-            parts.percentEncodedQuery = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
-            url = parts.url!
-        }
-
-        private static func random() -> String {
-            var generator = SystemRandomNumberGenerator()
-            return base64URL(Data((0..<32).map { _ in UInt8.random(in: .min ... .max, using: &generator) }))
+            url = OAuth.url(authorizeURL, items)
         }
 
         /// Reads the callback, checking the state before anything else in it.
         func code(from callback: URL) throws -> (code: String, clientID: String) {
-            let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
-            func value(_ name: String) -> String? {
-                let values = items.filter { $0.name == name }.compactMap(\.value)
-                return values.count == 1 ? values[0] : nil
-            }
+            func value(_ name: String) -> String? { OAuth.value(name, in: callback) }
             guard value("state") == state else { throw SignInError.invalidCallback }
             if let error = value("error") {
                 throw error == "access_denied" ? SignInError.declined : SignInError.invalidCallback
@@ -202,7 +188,7 @@ public actor ChatGPTSession {
         if let reply = try? await transport.data(for: URLRequest(url: ChatGPT.discoveryURL)),
            let endpoint = try? JSONDecoder().decode(Discovery.self, from: reply.body).revocation_endpoint,
            endpoint.scheme == "https", endpoint.host == "auth.openai.com",
-           let result = try? await transport.data(for: Self.form(endpoint, [
+           let result = try? await transport.data(for: OAuth.form(endpoint, [
                "token": current.refreshToken, "token_type_hint": "refresh_token", "client_id": current.clientID])) {
             isRevoked = result.status == 200
         }
@@ -216,7 +202,7 @@ public actor ChatGPTSession {
     }
 
     private func token(_ fields: [String: String]) async throws -> TokenReply {
-        let reply = try await transport.data(for: Self.form(ChatGPT.tokenURL, fields))
+        let reply = try await transport.data(for: OAuth.form(ChatGPT.tokenURL, fields))
         guard reply.status == 200 else {
             let ended = [
                 "invalid_grant", "invalid_refresh_token", "token_expired", "refresh_token_expired",
@@ -232,18 +218,6 @@ public actor ChatGPTSession {
             throw ProviderError.invalidResponse
         }
         return decoded
-    }
-
-    private static func form(_ url: URL, _ fields: [String: String]) -> URLRequest {
-        var allowed = CharacterSet.alphanumerics
-        allowed.insert(charactersIn: "-._~")
-        func encode(_ text: String) -> String { text.addingPercentEncoding(withAllowedCharacters: allowed)! }
-        var request = URLRequest(url: url, timeoutInterval: 30)
-        request.httpMethod = "POST"
-        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        request.httpBody = Data(fields.sorted { $0.key < $1.key }
-            .map { "\(encode($0.key))=\(encode($0.value))" }.joined(separator: "&").utf8)
-        return request
     }
 
     // MARK: Models

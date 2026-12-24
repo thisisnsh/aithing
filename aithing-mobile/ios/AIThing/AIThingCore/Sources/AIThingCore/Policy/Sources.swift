@@ -13,16 +13,10 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
         self == .gmail || self == .googleCalendar
     }
 
-    /// Whether this build is allowed to connect the source at all.
-    public var gate: ReleaseGate? {
-        isGoogleDerived ? .googleWorkspace : nil
-    }
-}
+    public var isCalendar: Bool { self == .nativeCalendar || self == .googleCalendar }
 
-/// An external condition that must be met before a feature may operate.
-/// See docs/MILESTONES.md for what clears each gate.
-public enum ReleaseGate: String, Codable, Sendable {
-    case googleWorkspace
+    /// Searched where it lives when the user asks. Nothing from it is indexed.
+    public var isLive: Bool { isGoogleDerived }
 }
 
 /// What the app may currently do with a source, normalized across platform APIs.
@@ -39,7 +33,6 @@ public enum SourceAuthorization: Equatable, Sendable {
     case restricted
     /// Previously authorized, but it can't be reached now, such as a moved folder.
     case unavailable
-    case gated(ReleaseGate)
 
     public var canRead: Bool {
         self == .granted || self == .limited
@@ -48,7 +41,7 @@ public enum SourceAuthorization: Equatable, Sendable {
     /// The one step that could improve this state (UX-24).
     public var recovery: Recovery? {
         switch self {
-        case .granted, .restricted, .gated: nil
+        case .granted, .restricted: nil
         case .notRequested: .request
         case .limited, .insufficient, .denied: .openSettings
         case .unavailable: .reselect

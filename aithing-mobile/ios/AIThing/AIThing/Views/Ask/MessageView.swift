@@ -33,9 +33,13 @@ struct MessageView: View {
     }
 
     private var formatted: AttributedString {
-        (try? AttributedString(
-            markdown: message.text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
-            ?? AttributedString(message.text)
+        guard var text = try? AttributedString(
+            markdown: message.text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
+        else { return AttributedString(message.text) }
+        // An email could talk the model into a link that carries what it read elsewhere.
+        // The sources are listed below the answer, so it needs no links of its own.
+        if message.environment == .onDevice { text.link = nil }
+        return text
     }
 
     private var provenance: some View {
@@ -109,7 +113,7 @@ private struct EvidenceCard: View {
         }
         .padding(12)
         .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 14))
-        .task(id: references) { resources = (try? await services.library.resources(references)) ?? [] }
+        .task(id: references) { resources = await services.resources(references) }
         .sheet(item: $opened) { OriginalView(resource: $0) }
         .sheet(item: $change) { ApprovalView(title: $0.title, draft: $0.draft, photos: $0.photos) }
         .sheet(item: $moving) { file in

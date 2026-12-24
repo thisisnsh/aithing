@@ -154,16 +154,21 @@ final class ChatModel {
     ) async throws {
         let model = local
         let attached = included.map(\.text).joined(separator: "\n\n")
-        let full = attached.isEmpty ? question : "\(question)\n\nAttached by the user:\n\(attached.prefix(6_000))"
         let events = services.engine.ask(
-            full, history: history, scope: services.app.scope, model: model, embedder: services.models.embedder(),
+            question, attachments: String(attached.prefix(6_000)), history: history, scope: services.app.scope, model: model, embedder: services.models.embedder(),
             usesMemory: services.app.settings.usesPersonalization)
         for try await event in events {
             switch event {
-            case .searching(let sources): activity = .searching(sources)
+            case .searching(let sources):
+                activity = .searching(sources)
+                for source in sources { services.note(nil, for: source) }
             case .evidence(let hits):
+                services.remember(hits.map(\.resource))
                 reply.evidence = hits.map(\.id)
                 activity = .writing
+            case .unavailable(let source, let reason):
+                if !reply.missing.contains(source) { reply.missing.append(source) }
+                services.note(reason, for: source)
             case .text(let part):
                 reply.text += part
                 activity = .writing

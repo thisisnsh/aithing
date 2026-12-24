@@ -148,7 +148,8 @@ private final class ScriptedModel: LanguageModel, @unchecked Sendable {
             try await engine.run(thing, scope: noFiles, model: nil, embedder: nil)
         }
         thing.steps = [.init(source: .gmail, query: "x")]
-        await #expect(throws: EngineError.customThing(.gated(.gmail))) {
+        thing.trigger = .daily
+        await #expect(throws: EngineError.customThing(.needsManualRun(.gmail))) {
             try await engine.run(thing, scope: fullScope, model: nil, embedder: nil)
         }
     }

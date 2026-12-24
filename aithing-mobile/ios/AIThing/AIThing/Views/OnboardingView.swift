@@ -23,7 +23,7 @@ struct OnboardingView: View {
                 }
 
                 Section {
-                    ForEach(ThingContract.builtIn.filter(\.isAvailable)) { thing in
+                    ForEach(ThingContract.builtIn.filter { $0.id != .mail }) { thing in
                         Toggle(isOn: Binding(
                             get: { model.isEnabled(thing) },
                             set: { isOn in
@@ -51,7 +51,7 @@ struct OnboardingView: View {
                 } header: {
                     Text("Choose where to start")
                 } footer: {
-                    Text("iOS will ask you to allow Photos and Calendar. For Files, you pick folders later in Intelligence. You can change this any time.")
+                    Text("iOS will ask you to allow Photos and Calendar. For Files, you pick folders later in Intelligence, where you can also connect Gmail and Google Calendar. You can change this any time.")
                 }
 
                 Section {

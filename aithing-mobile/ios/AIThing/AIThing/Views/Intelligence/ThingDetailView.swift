@@ -8,25 +8,18 @@ struct ThingDetailView: View {
     var body: some View {
         List {
             Section {
-                if thing.isAvailable {
-                    Toggle("Use \(thing.name)", isOn: Binding(
-                        get: { model.isEnabled(thing) },
-                        set: { model.setEnabled($0, for: thing) }))
-                } else {
-                    LabeledContent("Status", value: ThingStatus.gated(.googleWorkspace).label)
-                }
+                Toggle("Use \(thing.name)", isOn: Binding(
+                    get: { model.isEnabled(thing) },
+                    set: { model.setEnabled($0, for: thing) }))
             } footer: {
                 Text(thing.purpose)
             }
 
-            ForEach(thing.sources, id: \.self) { source in
-                if let gate = source.gate {
-                    Section(source.name) {
-                        Text(gate.explanation)
-                            .foregroundStyle(.secondary)
-                    }
-                } else if model.isEnabled(thing) {
-                    if source == .files {
+            if model.isEnabled(thing) {
+                ForEach(thing.sources, id: \.self) { source in
+                    if source.isLive {
+                        GoogleSection(source: source)
+                    } else if source == .files {
                         FoldersSection()
                     } else {
                         SourceSection(source: source)
@@ -148,7 +141,6 @@ private extension SourceAuthorization {
         case .denied: "Not allowed"
         case .restricted: "Restricted"
         case .unavailable: "Unavailable"
-        case .gated: "Not available yet"
         }
     }
 
@@ -161,7 +153,6 @@ private extension SourceAuthorization {
         case .denied: "Access is turned off. You can allow it in Settings."
         case .restricted: "Screen Time or a device profile is blocking access on this iPhone."
         case .unavailable: "This source can’t be reached right now."
-        case .gated(let gate): gate.explanation
         }
     }
 }

@@ -155,10 +155,12 @@ private struct ChatView: View {
                 Text("It can’t see your photos, files, events or memories. It receives only what you type and what you attach and approve.")
                     .foregroundStyle(.secondary)
             } else {
-                Text("Ask about your photos, files and events").font(.title2.bold())
+                Text("Ask about what’s yours").font(.title2.bold())
                 Text(model.scope.readableSources.isEmpty
                     ? "Nothing is connected yet. Turn on a Thing in Intelligence to search your own items."
-                    : "Searches run on this iPhone, and answers list the items they came from.")
+                    : services.googleAccounts.isEmpty
+                        ? "Searches run on this iPhone, and answers list the items they came from."
+                        : "Answers are written on this iPhone and list the items they came from. To search your Google account, words from this conversation go to Google.")
                     .foregroundStyle(.secondary)
                 if chat.local == nil {
                     Text("No language model is installed, so you’ll see matching items without a written answer.")

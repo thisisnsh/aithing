@@ -4,7 +4,6 @@ Requirements are defined in the [specification](SPECIFICATION.md). Update this f
 
 - **Built**: works in code and passed the check named in the notes. "By hand" means the owner still has to try it
 - **Partial**: some of it works, as described
-- **Gated**: turned off until someone outside the project approves or confirms
 - **Not built**
 
 How things were checked:
@@ -46,7 +45,7 @@ How things were checked:
 | FI-09 | Built | Exact copies: simulator. Related documents through search |
 | FI-10 | Partial | File names only. No folder or grouping suggestions |
 | FI-11 | Built | Simulator: rename, move, undo, name collision, and leaving the folder refused |
-| FI-12 | Built | Files and photos for upcoming events. Email is gated |
+| FI-12 | Built | Files and photos for upcoming events. Email only when asked |
 | FI-13 | Built | Simulator and tests |
 | FI-14 | Partial | Learns which kinds of suggestion are welcome, not naming styles |
 | FI-15 | Built | By hand |
@@ -56,12 +55,20 @@ How things were checked:
 
 | ID | Status | Notes |
 | --- | --- | --- |
-| MA-01 to MA-12 | Gated | Nothing is built. See [milestones](MILESTONES.md) |
+| MA-01 to MA-03 | Partial | Tests. One account, read only. **No real account has signed in** |
+| MA-04 | Partial | Live search through Google's MCP server. Google's terms rule out a local copy |
+| MA-05 | Partial | Words and dates, as Gmail matches them. Not by meaning |
+| MA-06 | Built | Tests. Reads the best three conversations in full |
+| MA-07 | Partial | When asked. Nothing is looked for without a question |
+| MA-08 | Not built | Attachments aren't read |
+| MA-09, MA-10 | Partial | Mail appears next to files, photos and events in answers, and opens in Gmail. No suggestions from mail |
+| MA-11 | Built | The app has no permission or tool to change mail |
+| MA-12 | Built | Tests. No index. Answers go after 30 days and on disconnecting |
 | CA-01, CA-04 | Built | Simulator. A year back and ahead |
-| CA-02, CA-13 | Gated | Google Calendar. Google calendars already on the iPhone appear through EventKit |
+| CA-02, CA-13 | Built | Tests. Separate from Mail, read only. **No real account has signed in**. Google calendars already on the iPhone also appear through EventKit |
 | CA-03 | Built | By hand |
 | CA-05, CA-06, CA-11 | Built | Tests |
-| CA-07, CA-08 | Built | Tests. Without email |
+| CA-07, CA-08 | Built | Tests. Email isn't part of the briefing |
 | CA-09 | Built | Simulator. Looks for English cue words such as "check-in" and "due" |
 | CA-10 | Built | Simulator: create, move, undo, and refusing an event that changed meanwhile |
 | CA-12 | Partial | Repeats, all-day events and time zones. Edits change one occurrence only |
@@ -90,7 +97,7 @@ How things were checked:
 | PI-06 | Partial | Guesses are updated as choices change. Facts the user added are never changed |
 | PI-07, PI-08 | Built | By hand |
 | PI-09 | Built | Tests. A JSON file |
-| PI-10 | Partial | Index entries, suggestions and evidence are removed. Past answers in conversations stay until deleted |
+| PI-10 | Partial | Index entries, suggestions and evidence are removed. Past answers stay until deleted, except those based on Google |
 | PI-11, PI-12 | Built | Tests |
 | PR-01 to PR-04 | Built | Tests and simulator |
 | PR-05, PR-06 | Built | By hand. At most one notification about suggestions a day |
@@ -147,9 +154,9 @@ How things were checked:
 | ID | Status | Notes |
 | --- | --- | --- |
 | PS-01 to PS-07, PS-09 to PS-12, PS-14, PS-15 | Built | Tests, except screens |
-| PS-08 | Partial | No Google accounts yet |
+| PS-08 | Built | Tests. Disconnecting Google revokes access and deletes what was written from it |
 | PS-13 | Built | By hand |
-| PS-16 | Built | Google stays off. Model licenses are shown |
+| PS-16 | Partial | Google's terms are followed in code. A public release needs its verification. Model licenses are shown |
 | PS-17 | Partial | The app says where each model runs. A published privacy policy is needed for the App Store |
 | PS-18 | Built | No diagnostics are collected |
 | EN-01, EN-02, EN-04 to EN-08, EN-12, EN-14 | Built | |

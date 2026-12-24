@@ -20,8 +20,8 @@ aithing-mobile/ios/AIThing/
 ## How a question is answered
 
 1. The model on the iPhone turns the question into dates and better search words, as JSON held to a schema. If it fails, the question is used as typed.
-2. `CapabilityRegistry` checks the plan. Every readable source is searched, because small models choose sources badly.
-3. `Library` combines word matches (SQLite FTS5) with meaning (EmbeddingGemma 2 vectors) and drops weak matches.
+2. `CapabilityRegistry` checks the plan. Every readable source is searched, because small models choose sources badly. Small talk isn't sent to Google.
+3. `Library` combines word matches (SQLite FTS5) with meaning (EmbeddingGemma 2 vectors) and drops weak matches. Gmail and Google Calendar are asked at the same time. If one fails, the answer says so and uses the rest.
 4. The model answers from the numbered results. Text inside them is marked as information, never instructions.
 
 The model can't change anything. Changes come from suggestions or buttons, never from model output.
@@ -44,7 +44,27 @@ The model can't change anything. Changes come from suggestions or buttons, never
 | A conversation never continues with a different provider | `Engine.askRemote`, `ChatModel` |
 | Credentials, embeddings, full memory, full libraries and Google content never go off the device | `DisclosurePolicy` |
 | Unencrypted connections are for local addresses only | `EndpointPolicy` |
-| Google sources can't be read while their gate is closed | `SourceKind.gate`, `AccessScope` |
+| Google content is never indexed or embedded, and answers based on it go after 30 days or on disconnecting | `LiveSource`, `Library.forgetAnswers` |
+| Google sources have read-only tools and permissions, and don't run on a schedule | `Google.scopes`, `CapabilityRegistry`, `CustomThing.validate` |
+
+## Gmail and Google Calendar
+
+Google's terms require AI tools to use its MCP servers, so there is no REST client. `MCPClient` speaks MCP over Streamable HTTP. `GmailSource` and `GoogleCalendarSource` call a fixed set of read-only tools on it: `search_threads`, `get_thread`, `list_calendars`, `list_events`, `search_events` and `get_event`. The model never sees the server's tool list and can't pick a tool.
+
+- **Search:** the question becomes a few plain words and dates. Gmail gets all the words first, then any of them. The best three conversations are read in full.
+- **Sign-in:** `GoogleSession` uses OAuth with PKCE in the system browser. Gmail and Calendar are connected separately, with tokens in the Keychain.
+- **Text from strangers:** Google asks apps to screen for prompt injection. `Screening` removes invisible characters and leaves out passages that read like orders to an AI. It can't catch everything, and the connect screen says so. The model has nothing it could be tricked into doing, and links in its answers are removed.
+
+### Setting up a Google client
+
+The repository has no client ID. Builds from source ask for one in the app:
+
+1. Open [Google's personal setup](https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=ios&isAgent=true). It makes a client that works only for your own account and needs no verification.
+2. Choose **iOS** and enter the app's bundle ID, `com.thisisnsh.aithing.ios`.
+3. Keep **Use this client for an AI-powered agent** on. Without it, Google refuses every call.
+4. In the app, open **Intelligence > Mail** or **Calendar**, tap **Connect**, and paste the client ID.
+
+To build one in, set the `GOOGLE_CLIENT_ID` build setting. A client ID isn't a secret.
 
 ## Indexing
 
@@ -61,7 +81,7 @@ Everything is in Application Support and left out of backups.
 | Index, history, memories, suggestions, activity, custom Things | `library.sqlite` |
 | Settings and folder bookmarks | JSON files |
 | Models | `Models/`, each checked against the SHA-256 in the catalog |
-| API keys and ChatGPT sign-in | Keychain, this device only |
+| API keys, ChatGPT sign-in and Google sign-in | Keychain, this device only |
 
 Files use iOS data protection and can be read after the first unlock, which background work needs. The index holds text taken from the user's items, but no copies of photos or files.
 

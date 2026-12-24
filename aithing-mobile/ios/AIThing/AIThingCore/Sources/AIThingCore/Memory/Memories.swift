@@ -86,7 +86,13 @@ extension Library {
         }
         let conversations = try conversations().map { conversation in
             var copy = conversation
-            copy.messages = try messages(in: conversation.id).filter { isExportable($0.evidence) }
+            // Later messages may repeat what an answer from Google said, so those go too.
+            copy.messages = Array(try messages(in: conversation.id).prefix { isExportable($0.evidence) })
+            return copy
+        }
+        let customThings = try customThings().map { thing in
+            var copy = thing
+            if let run = thing.lastRun, !isExportable(run.evidence) { copy.lastRun = nil }
             return copy
         }
         let encoder = JSONEncoder()
@@ -94,6 +100,6 @@ extension Library {
         encoder.dateEncodingStrategy = .iso8601
         return try encoder.encode(Export(
             memories: try memories().filter { isExportable($0.evidence) },
-            conversations: conversations, customThings: try customThings()))
+            conversations: conversations, customThings: customThings))
     }
 }

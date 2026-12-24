@@ -45,8 +45,8 @@ final class AppModel {
                 try settingsStore.save(settings)
             }
             resolveFolders(try folderStore.load() ?? [])
-            refreshAuthorizations()
             services = try services ?? Services(app: self, directory: directory)
+            refreshAuthorizations()
         } catch {
             services = nil
         }
@@ -90,8 +90,8 @@ final class AppModel {
     private func refreshAuthorizations() {
         var states: [SourceKind: SourceAuthorization] = [:]
         for source in SourceKind.allCases {
-            if let gate = source.gate {
-                states[source] = .gated(gate)
+            if source.isLive {
+                states[source] = services?.googleAccounts[source] == nil ? .notRequested : .granted
             } else if source == .files {
                 states[source] = .folders(
                     reachable: folders.count(where: \.isReachable), total: folders.count)
@@ -114,8 +114,7 @@ final class AppModel {
 
     /// Sources that are on but can't be read, so answers can say what they missed.
     var unreadableSources: [SourceKind] {
-        ThingContract.builtIn.filter(isEnabled).flatMap(\.sources)
-            .filter { $0.gate == nil && !scope.readableSources.contains($0) }
+        scope.unreadableSources
     }
 
     func status(of thing: ThingContract) -> ThingStatus {
@@ -143,8 +142,14 @@ final class AppModel {
     }
 
     func requestAccess(to source: SourceKind) async {
-        guard source.gate == nil, let authorizer = authorizers[source] else { return }
+        guard let authorizer = authorizers[source] else { return }
         authorizations[source] = await authorizer.request()
+        scopeChanged()
+    }
+
+    /// A Google source was connected or disconnected, here or at Google.
+    func googleChanged() {
+        refreshAuthorizations()
         scopeChanged()
     }
 

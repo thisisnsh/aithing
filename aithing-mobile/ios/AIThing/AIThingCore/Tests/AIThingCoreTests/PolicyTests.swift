@@ -9,11 +9,8 @@ private let search = ToolDefinition(
 private let createAlbum = ToolDefinition(
     id: ToolID(rawValue: "test.createAlbum"), thing: .photos, source: .photos, effect: .modify,
     parameters: ["name": .init(.string), "assets": .init(.strings)])
-private let searchMail = ToolDefinition(
-    id: ToolID(rawValue: "test.searchMail"), thing: .mail, source: .gmail, effect: .read,
-    parameters: [:])
 
-private let registry = CapabilityRegistry([search, createAlbum, searchMail])
+private let registry = CapabilityRegistry([search, createAlbum])
 private let scope = AccessScope(enabledThings: [.photos], authorizations: [.photos: .granted])
 private let validSearch = ToolCall(tool: search.id, arguments: ["query": .string("mountains")])
 
@@ -74,11 +71,10 @@ private let validSearch = ToolCall(tool: search.id, arguments: ["query": .string
         }
     }
 
-    @Test func gatedSourceIsRefusedEvenIfMarkedGranted() {
-        let forced = AccessScope(enabledThings: [.mail], authorizations: [.gmail: .granted])
-        #expect(throws: PlanViolation.sourceNotAuthorized(.gmail)) {
-            try registry.validateReadPlan(
-                [ToolCall(tool: searchMail.id, arguments: [:])], in: forced)
+    @Test func everySourceHasAReadOnlySearch() {
+        for source in SourceKind.allCases {
+            let tool = CapabilityRegistry.standard.definition(CapabilityRegistry.searchTool(for: source))
+            #expect(tool?.source == source && tool?.effect == .read)
         }
     }
 }

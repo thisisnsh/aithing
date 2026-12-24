@@ -13,12 +13,14 @@ import Testing
         .derive(for: contract(id), isEnabled: enabled, authorizations: states)
     }
 
-    @Test func mailIsGatedWhateverTheSettingsSay() {
-        #expect(status(.mail, enabled: true, [.gmail: .granted]) == .gated(.googleWorkspace))
-    }
-
-    @Test func calendarWorksWithoutItsGatedGoogleSource() {
+    @Test func aSourceThatWasNeverConnectedIsNotMissed() {
         #expect(status(.calendar, [.nativeCalendar: .granted]) == .ready)
+        #expect(status(.calendar, [.googleCalendar: .granted]) == .ready)
+        #expect(status(.calendar, [.googleCalendar: .granted, .nativeCalendar: .denied]) == .partial)
+        #expect(status(.mail) == .needsAccess)
+        #expect(status(.mail, [.gmail: .granted]) == .ready)
+        let scope = AccessScope(enabledThings: [.calendar, .mail], authorizations: [.nativeCalendar: .granted])
+        #expect(scope.unreadableSources == [.gmail])
     }
 
     @Test func accessDoesNotTurnAThingOn() {

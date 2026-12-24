@@ -32,7 +32,7 @@ struct IntelligenceView: View {
                 } header: {
                     Text("Your Things")
                 } footer: {
-                    Text("Combine searches of your photos, files and calendar into something you can run again.")
+                    Text("Combine searches of your photos, files, calendar and mail into something you can run again.")
                 }
                 Section("Models") {
                     NavigationLink { ModelsView() } label: {

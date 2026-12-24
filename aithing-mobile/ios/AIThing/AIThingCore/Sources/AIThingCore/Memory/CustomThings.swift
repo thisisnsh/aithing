@@ -76,7 +76,8 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
     public enum Problem: Error, Equatable {
         case missingName, missingInstructions, noSteps, tooManySteps, unsupportedVersion
         case emptyQuery(SourceKind)
-        case gated(SourceKind)
+        /// Google content may only be read for something the user is doing.
+        case needsManualRun(SourceKind)
     }
 
     /// Checked when saving and again before every run (CT-07).
@@ -88,23 +89,22 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
         guard !steps.isEmpty else { throw .noSteps }
         guard steps.count <= 6 else { throw .tooManySteps }
         for step in steps {
-            guard step.source.gate == nil else { throw .gated(step.source) }
+            guard !step.source.isLive || trigger == .manual else { throw .needsManualRun(step.source) }
             guard !isBlank(step.query) else { throw .emptyQuery(step.source) }
         }
     }
 
     /// The same tool calls the engine validates for any other request (CT-09).
     public func calls(now: Date = .now) -> [ToolCall] {
-        steps.compactMap { step in
-            guard let tool = CapabilityRegistry.searchTool(for: step.source) else { return nil }
+        steps.map { step in
             var arguments: [String: ArgumentValue] = ["query": .string(step.query)]
             if let days = step.days {
                 let span = Double(days) * 86_400
-                let isCalendar = step.source == .nativeCalendar
+                let isCalendar = step.source.isCalendar
                 arguments["after"] = .date(isCalendar ? now : now.addingTimeInterval(-span))
                 if isCalendar { arguments["before"] = .date(now.addingTimeInterval(span)) }
             }
-            return ToolCall(tool: tool, arguments: arguments)
+            return ToolCall(tool: CapabilityRegistry.searchTool(for: step.source), arguments: arguments)
         }
     }
 }

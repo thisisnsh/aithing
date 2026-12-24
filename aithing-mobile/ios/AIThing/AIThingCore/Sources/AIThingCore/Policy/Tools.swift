@@ -89,11 +89,17 @@ public struct AccessScope: Sendable {
         self.authorizations = authorizations
     }
 
-    /// Sources that may be read right now: open, authorized, and used by a Thing
+    /// Sources that may be read right now: authorized, and used by a Thing
     /// that is turned on.
     public var readableSources: Set<SourceKind> {
         let used = ThingContract.builtIn.filter { enabledThings.contains($0.id) }.flatMap(\.sources)
-        return Set(used.filter { $0.gate == nil && authorizations[$0]?.canRead == true })
+        return Set(used.filter { authorizations[$0]?.canRead == true })
+    }
+
+    /// Sources that are on but can't be read, so answers can say what they missed.
+    public var unreadableSources: [SourceKind] {
+        ThingContract.builtIn.filter { enabledThings.contains($0.id) }
+            .flatMap { $0.expectedSources(authorizations) }.filter { authorizations[$0]?.canRead != true }
     }
 
     /// A narrower scope, for a custom Thing or a single question. It can't add access.
@@ -107,7 +113,7 @@ public struct AccessScope: Sendable {
         guard enabledThings.contains(tool.thing) else {
             throw .thingDisabled(tool.thing)
         }
-        guard tool.source.gate == nil, authorizations[tool.source]?.canRead == true else {
+        guard authorizations[tool.source]?.canRead == true else {
             throw .sourceNotAuthorized(tool.source)
         }
     }

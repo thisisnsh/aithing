@@ -8,29 +8,32 @@ The order follows section 15 of the [specification](SPECIFICATION.md). Status by
 | 2 | Models running on a physical iPhone | MP-01 to MP-05, PF-10 to PF-12 | Built. Measured on a Mac, not yet on an iPhone |
 | 3 | Photos | PH, DR, IE-02 to IE-10 | Built |
 | 4 | Files | FI, DR-03, DR-04 | Built |
-| 5 | Calendar and Gmail | CA, MA | Calendar built. Google gated |
+| 5 | Calendar and Gmail | CA, MA | Built. Google not yet tried with a real account |
 | 6 | Cross-Thing workflows | XT | Built |
 | 7 | Personal intelligence and proactive work | PI, PR | Built |
 | 8 | Providers and custom Things | MP-09 to MP-33, CT | Built. ChatGPT in beta |
 | 9 | Release hardening | PF, PS, EN-10, EN-11 | Started |
 
-**All built milestones still need testing by hand.** Before a release: test on an iPhone with a real library, run Test Speed on more than one iPhone, sign in to ChatGPT with a real account, try a real Ollama server, publish a privacy policy, and settle the two license questions below.
+**All built milestones still need testing by hand.** Before a release: test on an iPhone with a real library, run Test Speed on more than one iPhone, sign in to ChatGPT and Google with real accounts, try a real Ollama server, publish a privacy policy, and settle the two license questions below.
 
 ## External gates
 
 Checked on December 23, 2026 against the linked pages. Recheck before building on them.
 
-### Google: Gmail and Google Calendar — closed
+### Google: Gmail and Google Calendar — open for testing, closed for release
 
-Sources: [AI Tools Addendum](https://workspace.google.com/terms/ai-tools/), [user data policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy), [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes)
+Sources: [MCP servers](https://developers.google.com/workspace/guides/configure-mcp-servers), [MCP security](https://developers.google.com/workspace/guides/configure-mcp-security), [AI Tools Addendum](https://workspace.google.com/terms/ai-tools/), [user data policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy), [exemptions](https://support.google.com/cloud/answer/13464323)
 
-- The Addendum says a tool driven by an AI model, or one that systematically retrieves user data to index, embed or query it, **must use a Google MCP**. We found no exception for on-device processing. Reading Gmail through the REST API and indexing it locally, as MA-04 and MA-05 might suggest, appears not to be allowed.
-- Vector embeddings and memory indexes are named in the Addendum's definition of Google Technical Information, which can't be kept for more than 30 days. Nothing may be kept after disconnecting.
-- Every Gmail scope that reads the mailbox is restricted. That means verification, and possibly a periodic third-party security assessment. The pages tie the assessment to storing or sending data on servers, but don't clearly exempt device-only apps.
+- The Addendum says AI tools **must use a Google MCP**. Gmail and Calendar have official MCP servers, and the app uses only those.
+- Data may be processed only for active tasks the user authorized. Embeddings and memory indexes are named among the things that can't be kept for more than 30 days, and nothing may be kept after disconnecting. So the app searches live and keeps no index. This replaces the local mail index that MA-04 and MA-05 describe.
 - Google data can't be used for training, fine-tuning or evaluation sets.
-- The page we read shows "Last modified: December 21, 2026" and no effective date. The specification says February 1, 2027.
+- The pages don't say whether answers kept in conversations on the device are allowed. The app deletes them after 30 days and on disconnecting.
+- The servers were asked for their tools without an account, and tests use replies in that shape. **No real account has signed in.**
+- Google's pages disagree about returning to an iOS app through its own URL scheme. The app does it, and a real sign-in will show whether it works.
 
-**To open it:** confirm with Google which MCP an iOS app may use, whether device-only processing needs an assessment, and whether a local index of mail is permitted. Until then `ReleaseGate.googleWorkspace` keeps both sources off.
+**To use it now:** make a client for your own account, as described in [ARCHITECTURE.md](ARCHITECTURE.md#setting-up-a-google-client). Google allows this without verification.
+
+**To release it:** make a client for the public, publish a privacy policy that covers this app, and pass Google's verification. Reading Gmail is a restricted permission, and Google's page asks for a yearly security assessment with no exception for apps that keep data on the device. Until then, at most 100 people can use an unverified client.
 
 ### ChatGPT plan usage — built, unconfirmed on iOS
 

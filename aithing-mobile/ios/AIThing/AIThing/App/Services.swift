@@ -16,6 +16,13 @@ final class Services {
     let chatGPT: ChatGPTSession
     private let signIn = ChatGPTSignIn()
     private(set) var chatGPTAccount: ChatGPT.Credentials?
+    private let google: [SourceKind: GoogleSession]
+    private let live: [SourceKind: any LiveSource]
+    private let googleSignIn = GoogleSignIn()
+    /// The address of the account each Google source is connected to.
+    private(set) var googleAccounts: [SourceKind: String] = [:]
+    /// Why a Google source last failed. Cleared when it works again.
+    private(set) var googleProblems: [SourceKind: String] = [:]
 
     private(set) var suggestions: [Suggestion] = []
     private(set) var briefing: Briefing?
@@ -23,13 +30,15 @@ final class Services {
     private(set) var runningThings: Set<CustomThing.ID> = []
 
     @ObservationIgnored unowned let app: AppModel
+    /// Items from live sources seen since launch. In memory only.
+    @ObservationIgnored private var liveItems: [ResourceReference: Resource] = [:]
+    @ObservationIgnored private var liveToday: (events: [Resource], read: Date)?
     /// Suggestions are looked for once per launch and after something changed.
     @ObservationIgnored private var needsInsights = true
 
     init(app: AppModel, directory: URL) throws {
         self.app = app
         library = try Library(url: directory.appending(path: "library.sqlite"))
-        engine = Engine(library: library)
         models = ModelStore(directory: directory.appending(path: "Models"), runtime: ModelRuntime())
         indexer = Indexer(library: library, models: models, calendar: calendar)
         actions = ActionRunner(library: library, calendar: calendar) { [unowned app] in app.folders.map(\.folder) }
@@ -40,10 +49,30 @@ final class Services {
         chatGPT = ChatGPTSession(credentials: saved) {
             try Keychain.write(try $0.map { try JSONEncoder().encode($0) }, ChatGPT.providerID)
         }
+        let ended = GoogleEnding()
+        var google: [SourceKind: GoogleSession] = [:], accounts: [SourceKind: String] = [:]
+        for source in SourceKind.allCases where source.isGoogleDerived {
+            let key = "google.\(source.rawValue)"
+            let saved = Keychain.read(key).flatMap { try? JSONDecoder().decode(Google.Credentials.self, from: $0) }
+            accounts[source] = saved?.email
+            google[source] = GoogleSession(source: source, credentials: saved) { credentials in
+                try Keychain.write(try credentials.map { try JSONEncoder().encode($0) }, key)
+                if credentials == nil { Task { @MainActor in await ended.action?(source) } }
+            }
+        }
+        self.google = google
+        live = [
+            .gmail: GmailSource(session: google[.gmail]!), .googleCalendar: GoogleCalendarSource(session: google[.googleCalendar]!),
+        ]
+        engine = Engine(library: library, live: live)
+        googleAccounts = accounts
+        ended.action = { [weak self] in await self?.googleEnded($0) }
         indexer.onFinished = { [weak self] didChange in await self?.finishedAnalysis(didChange) }
         models.onInstalled = { [weak self] in self?.analyze(.automatic) }
         Task {
             try? await library.pruneHistory(olderThan: app.settings.historyDays)
+            try? await library.forgetAnswers(
+                from: Set(google.keys), before: .now.addingTimeInterval(-Google.longestRetention))
             customThings = (try? await library.customThings()) ?? []
             await refreshHome()
         }
@@ -111,11 +140,12 @@ final class Services {
     func refreshHome() async {
         let scope = app.scope
         suggestions = (try? await library.pendingSuggestions(scope: scope, usesFeedback: app.settings.usesPersonalization)) ?? []
-        // Today's events show at once. Related items follow when the model has loaded.
-        briefing = try? await engine.briefing(scope: scope, embedder: nil)
-        if app.isActive, let embedder = models.embedder() {
-            briefing = (try? await engine.briefing(scope: scope, embedder: embedder)) ?? briefing
-        }
+        // Today's events show at once. Google's follow when it replies, and related items
+        // when the model has loaded.
+        briefing = try? await engine.briefing(scope: scope, embedder: nil, liveEvents: liveToday?.events ?? [])
+        guard app.isActive else { return }
+        let today = await googleEventsToday()
+        briefing = (try? await engine.briefing(scope: app.scope, embedder: models.embedder(), liveEvents: today)) ?? briefing
     }
 
     func dismiss(_ suggestion: Suggestion) async {
@@ -199,6 +229,86 @@ final class Services {
 
     func refreshChatGPTAccount() async { chatGPTAccount = await chatGPT.credentials }
 
+    // MARK: Google
+
+    func connectGoogle(_ source: SourceKind, client: Google.ClientID) async throws {
+        guard let session = google[source], let live = live[source] else { return }
+        try await googleSignIn.run(session: session, client: client)
+        do {
+            // Finds out now, not at the first question, if Google won't allow this client.
+            _ = try await live.search("", after: .now, before: .now.addingTimeInterval(86_400), limit: 1)
+        } catch {
+            _ = try? await session.disconnect()
+            throw error as? ProviderError == .unauthorized ? Google.SignInError.clientNotAccepted : error
+        }
+        googleAccounts[source] = await session.credentials?.email
+        googleProblems[source] = nil
+        app.googleChanged()
+    }
+
+    /// Returns false if Google couldn't confirm that access ended.
+    func disconnectGoogle(_ source: SourceKind) async throws -> Bool {
+        guard let session = google[source] else { return true }
+        return try await session.disconnect()
+    }
+
+    /// Google's terms allow nothing to be kept once access ends, whoever ended it.
+    private func googleEnded(_ source: SourceKind) async {
+        guard googleAccounts.removeValue(forKey: source) != nil else { return }
+        liveItems = liveItems.filter { $0.key.source != source }
+        if source == .googleCalendar { liveToday = nil }
+        googleProblems[source] = nil
+        do { try await library.forgetAnswers(from: [source]) } catch {
+            app.alert = "Some answers based on \(source.name) couldn’t be deleted. \(error.localizedDescription)"
+        }
+        customThings = (try? await library.customThings()) ?? customThings
+        app.googleChanged()
+    }
+
+    func note(_ problem: String?, for source: SourceKind) {
+        if source.isLive, googleAccounts[source] != nil { googleProblems[source] = problem }
+    }
+
+    /// Today's events for Home. Read only while the app is open, at most every five minutes.
+    private func googleEventsToday() async -> [Resource] {
+        guard app.isActive, app.scope.readableSources.contains(.googleCalendar),
+              let calendar = live[.googleCalendar] as? GoogleCalendarSource else { return [] }
+        let start = Calendar.current.startOfDay(for: .now)
+        if let liveToday, liveToday.read > max(start, .now.addingTimeInterval(-300)) { return liveToday.events }
+        do {
+            let events = try await calendar.events(from: start, to: Calendar.current.date(byAdding: .day, value: 1, to: start)!)
+            guard googleAccounts[.googleCalendar] != nil else { return [] }
+            remember(events)
+            liveToday = (events, .now)
+            note(nil, for: .googleCalendar)
+            return events
+        } catch {
+            note(error.localizedDescription, for: .googleCalendar)
+            return liveToday?.events ?? []
+        }
+    }
+
+    func remember(_ items: [Resource]) {
+        for item in items where item.reference.source.isLive && googleAccounts[item.reference.source] != nil {
+            liveItems[item.reference] = item
+        }
+    }
+
+    /// Items an answer cites, in the same order. Ones that are gone are left out.
+    func resources(_ references: [ResourceReference]) async -> [Resource] {
+        var found = liveItems
+        for resource in (try? await library.resources(references)) ?? [] { found[resource.reference] = resource }
+        let readable = app.scope.readableSources
+        // Asked for again after a relaunch, because nothing from Google is stored.
+        for reference in references where found[reference] == nil && reference.source.isLive && readable.contains(reference.source) {
+            guard !Task.isCancelled else { break }
+            guard let item = try? await live[reference.source]?.resource(reference) else { continue }
+            remember([item])
+            found[reference] = item
+        }
+        return references.compactMap { found[$0] }
+    }
+
     // MARK: Custom Things
 
     func save(_ thing: CustomThing) async throws {
@@ -275,6 +385,11 @@ final class Services {
         try await library.eraseAll()
         await models.removeAll()
         _ = try? await chatGPT.disconnect()
+        googleAccounts = [:]
+        googleProblems = [:]
+        liveItems = [:]
+        liveToday = nil
+        for session in google.values { _ = try? await session.disconnect() }
         Keychain.eraseAll()
         chatGPTAccount = nil
         customThings = []
@@ -282,4 +397,10 @@ final class Services {
         briefing = nil
         await indexer.refreshCounts()
     }
+}
+
+/// Lets a session report that it ended before `Services` exists to hear it.
+@MainActor
+private final class GoogleEnding {
+    var action: ((SourceKind) async -> Void)?
 }

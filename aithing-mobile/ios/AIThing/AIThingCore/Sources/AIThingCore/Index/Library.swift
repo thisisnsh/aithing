@@ -394,10 +394,14 @@ public actor Library {
 
     /// Quotes every word, so punctuation in a question can't act as search syntax.
     static func matchExpression(_ text: String) -> String? {
-        let words = text.lowercased()
+        let words = keywords(text)
+        return words.isEmpty ? nil : words.map { "\"\($0)\"" }.joined(separator: " OR ")
+    }
+
+    static func keywords(_ text: String) -> [String] {
+        text.lowercased()
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
             .filter { $0.count > 1 && !stopWords.contains($0) }
-        return words.isEmpty ? nil : words.map { "\"\($0)\"" }.joined(separator: " OR ")
     }
 
     private static let stopWords: Set<String> = [

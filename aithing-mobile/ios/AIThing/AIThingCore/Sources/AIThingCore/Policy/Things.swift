@@ -50,6 +50,13 @@ public struct ThingContract: Identifiable, Equatable, Sendable {
         self.triggers = triggers
     }
 
+    /// The sources to count on. One the user never connected isn't missed while the
+    /// Thing has another, such as Google Calendar next to the iPhone's calendars.
+    public func expectedSources(_ authorizations: [SourceKind: SourceAuthorization]) -> [SourceKind] {
+        let used = sources.filter { (authorizations[$0] ?? .notRequested) != .notRequested }
+        return used.isEmpty ? sources : used
+    }
+
     /// Tool lists stay empty until a milestone implements and registers them.
     public static let builtIn: [ThingContract] = [
         ThingContract(
@@ -73,8 +80,6 @@ public struct ThingContract: Identifiable, Equatable, Sendable {
 
 /// What to tell the user about a Thing as a whole.
 public enum ThingStatus: Equatable, Sendable {
-    /// None of its sources can be connected in this build.
-    case gated(ReleaseGate)
     case off
     case needsAccess
     /// On, but every source has been refused or has gone away.
@@ -88,13 +93,9 @@ public enum ThingStatus: Equatable, Sendable {
         isEnabled: Bool,
         authorizations: [SourceKind: SourceAuthorization]
     ) -> ThingStatus {
-        let open = thing.sources.filter { $0.gate == nil }
-        if open.isEmpty, let gate = thing.sources.lazy.compactMap(\.gate).first {
-            return .gated(gate)
-        }
         guard isEnabled else { return .off }
 
-        let states = open.map { authorizations[$0] ?? .notRequested }
+        let states = thing.expectedSources(authorizations).map { authorizations[$0] ?? .notRequested }
         if states.contains(where: \.canRead) {
             return states.allSatisfy { $0 == .granted } ? .ready : .partial
         }

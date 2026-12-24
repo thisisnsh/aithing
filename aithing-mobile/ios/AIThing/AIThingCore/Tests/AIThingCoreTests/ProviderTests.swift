@@ -98,27 +98,37 @@ private func collect(_ model: some LanguageModel, web: Bool = false) async throw
     }
 }
 
-@Suite struct ChatGPTTests {
+/// Signs ID tokens the way a real identity provider does.
+enum TestIdentity {
     private nonisolated(unsafe) static let privateKey = SecKeyCreateRandomKey(
         [kSecAttrKeyType: kSecAttrKeyTypeRSA, kSecAttrKeySizeInBits: 2_048] as CFDictionary, nil)!
 
-    private func keys() -> Data {
+    static func keys() -> Data {
         // PKCS#1: SEQUENCE { INTEGER n, INTEGER e }, with a fixed layout for 2048 bits.
-        let der = SecKeyCopyExternalRepresentation(SecKeyCopyPublicKey(Self.privateKey)!, nil)! as Data
+        let der = SecKeyCopyExternalRepresentation(SecKeyCopyPublicKey(privateKey)!, nil)! as Data
         let n = der[(der.startIndex + 9)..<(der.startIndex + 9 + 256)]
         return Data(#"{"keys":[{"kty":"RSA","kid":"1","n":"\#(ChatGPT.base64URL(Data(n)))","e":"AQAB"}]}"#.utf8)
     }
 
-    private func token(
+    static func token(
         issuer: String = ChatGPT.issuer, audience: String = "oaiapp_1", nonce: String, expires: Double = 3_600, algorithm: String = "RS256"
     ) -> String {
         let header = ChatGPT.base64URL(Data(#"{"alg":"\#(algorithm)","kid":"1"}"#.utf8))
         let claims = ChatGPT.base64URL(Data(
             #"{"iss":"\#(issuer)","aud":"\#(audience)","sub":"u","email":"a@b.c","nonce":"\#(nonce)","exp":\#(Date.now.timeIntervalSince1970 + expires)}"#.utf8))
         let signature = SecKeyCreateSignature(
-            Self.privateKey, .rsaSignatureMessagePKCS1v15SHA256, Data("\(header).\(claims)".utf8) as CFData, nil)! as Data
+            privateKey, .rsaSignatureMessagePKCS1v15SHA256, Data("\(header).\(claims)".utf8) as CFData, nil)! as Data
         return "\(header).\(claims).\(ChatGPT.base64URL(signature))"
     }
+}
+
+@Suite struct ChatGPTTests {
+    private func token(
+        issuer: String = ChatGPT.issuer, audience: String = "oaiapp_1", nonce: String, expires: Double = 3_600, algorithm: String = "RS256"
+    ) -> String {
+        TestIdentity.token(issuer: issuer, audience: audience, nonce: nonce, expires: expires, algorithm: algorithm)
+    }
+
 
     private let attempt = ChatGPT.Attempt(hostID: "urn:uuid:1", redirectURI: ChatGPT.redirectURI(port: 1455), savedClientID: nil)
 
@@ -128,7 +138,7 @@ private func collect(_ model: some LanguageModel, web: Bool = false) async throw
 
     private func transport(idToken: String, scope: String = ChatGPT.scopes) -> FakeTransport {
         let transport = FakeTransport()
-        transport.replies["jwks.json"] = HTTPReply(status: 200, body: keys())
+        transport.replies["jwks.json"] = HTTPReply(status: 200, body: TestIdentity.keys())
         transport.replies["token"] = HTTPReply(status: 200, body: Data(
             #"{"access_token":"at","refresh_token":"rt","id_token":"\#(idToken)","expires_in":3600,"scope":"\#(scope)"}"#.utf8))
         return transport
