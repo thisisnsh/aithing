@@ -52,8 +52,29 @@ public struct CompatibleModel: LanguageModel {
         descriptor = client.provider.descriptor(model)
     }
 
-    private struct Request: Encodable {
-        struct Message: Encodable { let role, content: String }
+    struct Request: Encodable {
+        struct Message: Encodable {
+            struct Part: Encodable {
+                struct Image: Encodable { let url: String }
+                let type: String
+                var text: String?
+                var image_url: Image?
+            }
+            let message: PromptMessage
+
+            private enum CodingKeys: CodingKey { case role, content }
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode(message.role.rawValue, forKey: .role)
+                // Many servers accept only plain text, so parts are used only for images.
+                guard !message.images.isEmpty else { return try container.encode(message.text, forKey: .content) }
+                try container.encode(
+                    [Part(type: "text", text: message.text)]
+                        + message.images.map { Part(type: "image_url", image_url: .init(url: $0.jpegURL)) },
+                    forKey: .content)
+            }
+        }
         let model: String
         let messages: [Message]
         let stream = true
@@ -77,7 +98,7 @@ public struct CompatibleModel: LanguageModel {
             let task = Task {
                 do {
                     let body = Request(
-                        model: model, messages: messages.map { .init(role: $0.role.rawValue, content: $0.text) },
+                        model: model, messages: messages.map(Request.Message.init),
                         max_tokens: options.maxTokens, temperature: options.temperature)
                     let (failure, lines) = try await client.transport.lines(
                         for: try client.request("chat/completions", body: JSONEncoder().encode(body)))
@@ -101,6 +122,10 @@ public struct CompatibleModel: LanguageModel {
             continuation.onTermination = { _ in task.cancel() }
         }
     }
+}
+
+extension Data {
+    var jpegURL: String { "data:image/jpeg;base64,\(base64EncodedString())" }
 }
 
 enum ServerEvents {

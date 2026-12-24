@@ -139,12 +139,14 @@
     "summary": "Small and quick. Answers are simpler and less reliable.",
     "capabilities": [
       "textGeneration",
-      "structuredOutput"
+      "structuredOutput",
+      "vision"
     ],
     "roles": [
       "chat",
       "reasoning",
-      "workflow"
+      "workflow",
+      "vision"
     ],
     "estimatedMemory": 900000000
   },
@@ -203,12 +205,14 @@
     "capabilities": [
       "textGeneration",
       "structuredOutput",
+      "vision",
       "reasoning"
     ],
     "roles": [
       "chat",
       "reasoning",
-      "workflow"
+      "workflow",
+      "vision"
     ],
     "estimatedMemory": 2000000000
   },
@@ -267,12 +271,14 @@
     "capabilities": [
       "textGeneration",
       "structuredOutput",
+      "vision",
       "reasoning"
     ],
     "roles": [
       "chat",
       "reasoning",
-      "workflow"
+      "workflow",
+      "vision"
     ],
     "estimatedMemory": 3500000000
   }

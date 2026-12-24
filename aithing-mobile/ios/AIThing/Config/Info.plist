@@ -15,6 +15,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo to ask about it. It isn’t saved to your library.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>AI Thing connects to model servers you add on your own network.</string>
 	<key>GoogleClientID</key>

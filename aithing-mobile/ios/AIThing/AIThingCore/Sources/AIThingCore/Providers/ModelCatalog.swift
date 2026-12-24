@@ -96,4 +96,15 @@ public enum ModelFiles {
         guard importableTypes.contains(config.model_type) else { throw Problem.unsupportedArchitecture(config.model_type) }
         return config.model_type
     }
+
+    /// What an imported model can do. Images only with the type that was tried with them.
+    public static func capabilities(of folder: URL) -> Set<ModelCapability> {
+        struct Config: Decodable {
+            struct Vision: Decodable {}
+            let model_type: String
+            let vision_config: Vision?
+        }
+        let config = (try? Data(contentsOf: folder.appending(path: "config.json"))).flatMap { try? JSONDecoder().decode(Config.self, from: $0) }
+        return config?.model_type == "qwen3_5" && config?.vision_config != nil ? [.textGeneration, .vision] : [.textGeneration]
+    }
 }

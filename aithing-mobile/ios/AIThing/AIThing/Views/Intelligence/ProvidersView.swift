@@ -139,8 +139,16 @@ private struct ProviderEditor: View {
                 Section {
                     Button("Find Models") { findModels() }.disabled(isWorking || (try? checkedURL.get()) == nil)
                     if let status { Text(status).font(.subheadline).foregroundStyle(.secondaryText) }
-                    ForEach(provider.models) { Text($0.name) }
-                        .onDelete { provider.models.remove(atOffsets: $0) }
+                    ForEach($provider.models) { $model in
+                        Toggle(isOn: Binding(
+                            get: { model.capabilities.contains(.vision) },
+                            set: { if $0 { model.capabilities.insert(.vision) } else { model.capabilities.remove(.vision) } })
+                        ) {
+                            Text(model.name)
+                            Text("Can look at photos")
+                        }
+                    }
+                    .onDelete { provider.models.remove(atOffsets: $0) }
                     HStack {
                         TextField("Add a model by name", text: $manualModel)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -151,7 +159,9 @@ private struct ProviderEditor: View {
                         }
                         .disabled(manualModel.allSatisfy(\.isWhitespace))
                     }
-                } header: { Text("Models") }
+                } header: { Text("Models") } footer: {
+                    Text("Servers don’t say which models accept photos. Turn it on for the ones that do. You still approve every photo before it’s sent.")
+                }
                 Section {
                     Toggle("Use in Ask", isOn: $agrees)
                 } footer: {
@@ -186,7 +196,8 @@ private struct ProviderEditor: View {
             defer { isWorking = false }
             do {
                 let found = try await services.client(provider, key: enteredKey).models()
-                provider.models = found
+                // Keeps what the user said about models that are still there.
+                provider.models = found.map { model in provider.models.first { $0.id == model.id } ?? model }
                 status = found.isEmpty ? "The server has no models." : "Found \(found.count)."
             } catch { status = error.localizedDescription }
         }

@@ -4,10 +4,13 @@ public struct PromptMessage: Hashable, Codable, Sendable {
     public enum Role: String, Codable, Sendable { case system, user, assistant }
     public let role: Role
     public let text: String
+    /// JPEG data. Only for models that declare the vision capability.
+    public let images: [Data]
 
-    public init(_ role: Role, _ text: String) {
+    public init(_ role: Role, _ text: String, images: [Data] = []) {
         self.role = role
         self.text = text
+        self.images = images
     }
 }
 

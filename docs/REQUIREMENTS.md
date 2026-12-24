@@ -110,7 +110,7 @@ How things were checked:
 | ID | Status | Notes |
 | --- | --- | --- |
 | MP-01, MP-03 to MP-08 | Built | Tests |
-| MP-02 | Partial | Search, Ask and custom Things. No separate reasoning or vision role: Ask can't look at a picture, only at its text and what it resembles |
+| MP-02 | Built | Tests, and models on test pictures. Search, Ask, custom Things and vision: the Qwen3.5 models look at attached photos on the iPhone. Without one, the answer uses the text in the photo and similar photos, and says so. Indexed photos are still found by text and look, not by a language model. No separate reasoning role |
 | MP-09 | Built | By hand |
 | MP-10 | Built | Simulator: download, pause, resume, check, install, and rejecting a damaged file |
 | MP-11, MP-12 | Built | By hand |
@@ -140,7 +140,7 @@ How things were checked:
 | First launch | Built | Three steps: welcome, Things, models. Tests for resuming. Screens by hand |
 | Walkthrough tips | Built | Home, changes, Ask, Intelligence, a new Thing and models. Tests for what is shown when. Positions and VoiceOver by hand |
 | UX-01 to UX-05 | Built | Home checked with a screenshot. The rest by hand |
-| UX-06 to UX-12 | Built | By hand. Attachments are text documents only |
+| UX-06 to UX-12 | Built | By hand. Photos from the library or camera, and text documents. A server gets a photo only after a review that shows it. **No real server has been sent one** |
 | UX-13 to UX-18 | Built | By hand. One Settings screen, opened from all three main screens, with four themes. Tests check that every theme can be read in light and dark. The privacy policy is written but not published |
 | UX-19 to UX-24 | Built | By hand |
 

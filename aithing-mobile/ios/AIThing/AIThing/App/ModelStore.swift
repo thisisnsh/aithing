@@ -14,7 +14,10 @@ final class ModelStore {
         let isImported: Bool
 
         var descriptor: ModelDescriptor {
-            ModelDescriptor(id: id, name: name, environment: .onDevice, capabilities: capabilities, isAvailable: true)
+            // The catalog may have learned more about a model since it was installed.
+            ModelDescriptor(
+                id: id, name: name, environment: .onDevice,
+                capabilities: CatalogModel.all.first { $0.id == id }?.capabilities ?? capabilities, isAvailable: true)
         }
     }
 
@@ -153,18 +156,19 @@ final class ModelStore {
         let staged = root.appending(path: "Incoming/import-\(UUID().uuidString)")
         let name = folder.lastPathComponent
         do {
-            let size = try await Task.detached {
+            let (size, capabilities) = try await Task.detached {
                 let isScoped = folder.startAccessingSecurityScopedResource()
                 defer { if isScoped { folder.stopAccessingSecurityScopedResource() } }
                 _ = try ModelFiles.validateImport(folder)
                 try FileManager.default.createDirectory(at: staged.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try FileManager.default.copyItem(at: folder, to: staged)
-                return try FileManager.default.contentsOfDirectory(at: staged, includingPropertiesForKeys: [.fileSizeKey])
+                let size = try FileManager.default.contentsOfDirectory(at: staged, includingPropertiesForKeys: [.fileSizeKey])
                     .reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }
+                return (size, ModelFiles.capabilities(of: staged))
             }.value
             try install(staged, Installed(
                 id: ModelID(rawValue: "imported-\(Organizer.sanitizedFileName(name))"), name: name,
-                capabilities: [.textGeneration], size: size, isImported: true))
+                capabilities: capabilities, size: size, isImported: true))
         } catch {
             try? FileManager.default.removeItem(at: staged)
             throw error

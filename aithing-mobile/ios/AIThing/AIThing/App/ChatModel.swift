@@ -19,6 +19,10 @@ final class ChatModel {
     /// Items the user chose to include. They stay with the conversation until removed,
     /// so follow-up questions can use them.
     var attachments: [ContextItem] = []
+    /// What the iPhone knows about attached photos. Never sent anywhere.
+    private var photos: [ContextItem.ID: AttachedPhoto] = [:]
+    /// Whether a photo is being read.
+    private(set) var isAttaching = false
     /// What the user agreed to send, and to whom.
     private var consent: DisclosureConsent?
     var usesWebSearch = false
@@ -74,6 +78,33 @@ final class ChatModel {
         Task { try? await services.library.save(conversation) }
     }
 
+    // MARK: Photos
+
+    static let maximumPhotos = 4
+
+    var hasPhotos: Bool { attachments.contains { $0.image != nil } }
+    /// A server's model that takes only text can't be asked about a photo at all. On the
+    /// iPhone, its text and similar photos still help.
+    var cannotSendPhotos: Bool { hasPhotos && remote.map { !$0.model.capabilities.contains(.vision) } ?? false }
+
+    func attach(photo data: Data, identifier: String? = nil) async {
+        guard attachments.filter({ $0.image != nil }).count < Self.maximumPhotos else { return }
+        isAttaching = true
+        defer { isAttaching = false }
+        do {
+            let (item, photo) = try await PhotoAttachment.make(data, identifier: identifier)
+            photos[item.id] = photo
+            attachments.append(item)
+        } catch { services.app.alert = "That photo couldn’t be attached. \(error.localizedDescription)" }
+    }
+
+    /// The model for this question. "Automatic" uses one that can look at a photo.
+    private func localModel(for included: [ContextItem]) -> LocalLanguageModel? {
+        guard conversation.model == nil, included.contains(where: { $0.image != nil }),
+              local?.descriptor.capabilities.contains(.vision) != true else { return local }
+        return services.localModel(.vision) ?? local
+    }
+
     // MARK: Sending
 
     func approve(_ items: [ContextItem], of review: DisclosureRequest) {
@@ -84,7 +115,7 @@ final class ChatModel {
 
     func send(_ text: String) {
         let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !question.isEmpty, activity == nil else { return }
+        guard !question.isEmpty, activity == nil, !cannotSendPhotos else { return }
         if let command = ThingCommand(question, things: services.customThings), run(command, question) { return }
         if let remote, case .needsConsent = DisclosurePolicy.evaluate(
             attachments, to: remote.provider.destination, consent: consent) {
@@ -99,9 +130,12 @@ final class ChatModel {
         task = Task {
             var reply = ChatMessage(role: .assistant, text: "")
             do {
-                try await store(ChatMessage(role: .user, text: question))
+                var message = ChatMessage(role: .user, text: question)
+                let count = included.count { $0.image != nil }
+                if count > 0 { message.photos = count }
+                try await store(message)
                 reply = ChatMessage(
-                    role: .assistant, text: "", model: modelName, environment: environment,
+                    role: .assistant, text: "", model: remote?.model.name ?? localModel(for: included)?.descriptor.name ?? modelName, environment: environment,
                     provider: remote?.provider.id,
                     missing: remote == nil ? services.app.unreadableSources : [])
                 conversation.messages.append(reply)
@@ -220,10 +254,11 @@ final class ChatModel {
     private func askLocal(
         _ question: String, _ history: [ChatMessage], _ included: [ContextItem], _ reply: inout ChatMessage
     ) async throws {
-        let model = local
-        let attached = included.map(\.text).joined(separator: "\n\n")
+        let model = localModel(for: included)
+        let photos = included.compactMap { photos[$0.id] }
+        let attached = included.filter { $0.image == nil }.map(\.text).joined(separator: "\n\n")
         let events = services.engine.ask(
-            question, attachments: String(attached.prefix(6_000)), history: history, scope: services.app.scope, model: model, embedder: services.models.embedder(),
+            question, attachments: String(attached.prefix(6_000)), photos: photos, history: history, scope: services.app.scope, model: model, embedder: services.models.embedder(),
             usesMemory: services.app.settings.usesPersonalization)
         for try await event in events {
             switch event {
@@ -233,6 +268,9 @@ final class ChatModel {
             case .evidence(let hits):
                 services.remember(hits.map(\.resource))
                 reply.evidence = hits.map(\.id)
+                activity = .writing
+            case .photo(let basis):
+                reply.basis = basis
                 activity = .writing
             case .unavailable(let source, let reason):
                 if !reply.missing.contains(source) { reply.missing.append(source) }
@@ -245,6 +283,11 @@ final class ChatModel {
         }
         try Task.checkCancellation()
         if model == nil {
+            let written = photos.map(\.text).filter { !$0.isEmpty }.joined(separator: "\n\n")
+            if !written.isEmpty {
+                reply.text = "Text in the photo:\n\(written.prefix(2_000))"
+                return
+            }
             reply.text = reply.evidence.isEmpty
                 ? "Nothing matched. Try other words." : "These items match. Install a language model to get written answers."
         }

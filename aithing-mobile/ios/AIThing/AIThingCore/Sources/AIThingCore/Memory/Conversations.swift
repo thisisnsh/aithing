@@ -17,6 +17,10 @@ public struct ChatMessage: Identifiable, Hashable, Codable, Sendable {
     public var failure: String?
     /// The user's own Thing that wrote this, where any changes it proposes are waiting.
     public var thing: CustomThing.ID?
+    /// How many photos went with a question. The photos themselves aren't kept.
+    public var photos: Int?
+    /// What an answer about a photo rests on.
+    public var basis: PhotoBasis?
     public let created: Date
 
     public init(

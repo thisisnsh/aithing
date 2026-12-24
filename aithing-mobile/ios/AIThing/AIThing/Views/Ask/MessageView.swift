@@ -9,10 +9,16 @@ struct MessageView: View {
 
     var body: some View {
         if message.role == .user {
-            Text(message.text)
-                .textSelection(.enabled)
-                .padding(.horizontal, 14).padding(.vertical, 10)
-                .background(.tint.opacity(0.15), in: .rect(cornerRadius: 18))
+            VStack(alignment: .trailing, spacing: 6) {
+                Text(message.text)
+                    .textSelection(.enabled)
+                    .padding(.horizontal, 14).padding(.vertical, 10)
+                    .background(.tint.opacity(0.15), in: .rect(cornerRadius: 18))
+                if let photos = message.photos {
+                    Label(photos == 1 ? "1 photo" : "\(photos) photos", systemImage: "photo")
+                        .font(.caption).foregroundStyle(.secondaryText)
+                }
+            }
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .padding(.leading, 40)
         } else {
@@ -58,6 +64,7 @@ struct MessageView: View {
                 let source = message.provider == ChatGPT.providerID ? "Using ChatGPT plan" : environment.label
                 Label("\(message.model ?? "Search") · \(source)", systemImage: environment.symbol)
             }
+            if let basis = message.basis { Text(basis.summary) }
             if !message.missing.isEmpty {
                 Text("Couldn’t read \(message.missing.map(\.name).formatted(.list(type: .and))).")
             }

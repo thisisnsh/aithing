@@ -37,14 +37,26 @@ struct DisclosureReview: View {
                         Toggle("Include", isOn: Binding(
                             get: { included.contains(item.id) },
                             set: { if $0 { included.insert(item.id) } else { included.remove(item.id) } }))
-                        DisclosureGroup("Exact text, \(item.text.count.formatted()) characters") {
-                            Text(item.text).font(.footnote.monospaced()).textSelection(.enabled)
+                        if let data = item.image, let image = UIImage(data: data) {
+                            Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 420)
+                                .clipShape(.rect(cornerRadius: 8)).frame(maxWidth: .infinity)
+                                .accessibilityLabel("The photo that will be sent")
+                        } else {
+                            DisclosureGroup("Exact text, \(item.text.count.formatted()) characters") {
+                                Text(item.text).font(.footnote.monospaced()).textSelection(.enabled)
+                            }
+                        }
+                    } footer: {
+                        if let data = item.image {
+                            Text("This exact picture, \(data.count.formatted(.byteCount(style: .file))). Its place and date aren’t sent.")
                         }
                     }
                 }
                 Section {
                     DisclosureGroup("Everything That Will Be Sent") {
                         Text(Engine.sharedText(request.question, chosen)).font(.footnote.monospaced()).textSelection(.enabled)
+                        let photos = chosen.count { $0.image != nil }
+                        if photos > 0 { Text(photos == 1 ? "And the photo above" : "And the \(photos) photos above").font(.footnote) }
                     }
                 }
             }

@@ -20,7 +20,7 @@ Search, ask about and organize your photos, files, calendar and mail, with model
 | | |
 | --- | --- |
 | **Search** | Find photos, documents and events by describing them. Text inside photos, screenshots and scans counts too. |
-| **Ask** | Get answers from a model on your iPhone, with links to the items they came from. |
+| **Ask** | Get answers from a model on your iPhone, with links to the items they came from. Attach a photo or document to ask about it. |
 | **Organize** | Review duplicates and similar photos together. Get suggestions for albums, old screenshots, file names and folders, calendar conflicts, and dates found in documents or mail. |
 | **Make your own Things** | Save a set of searches with instructions, and run it by hand or when iOS allows. |
 

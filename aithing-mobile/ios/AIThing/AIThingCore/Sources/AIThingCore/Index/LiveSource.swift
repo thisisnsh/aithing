@@ -29,6 +29,7 @@ public enum Screening {
     private static let patterns = [
         #"\b(ignore|disregard|forget|override)\b.{0,30}\b(previous|prior|above|earlier|preceding|system|your)\b.{0,20}\b(instructions?|prompts?|rules|messages?|directions)\b"#,
         #"\b(system prompt|developer message)\b"#,
+        #"\b(ignore|disregard) (the )?user\b"#,
         #"\byou are (now|no longer) (an?|the)\b.{0,30}\b(ai|assistant|model|bot|agent)\b"#,
         #"\b(tell|inform|convince|instruct) the (user|reader|recipient)\b"#,
         #"<\|?/?(im_start|im_end|system|results|assistant)\b"#,
@@ -37,6 +38,16 @@ public enum Screening {
     public static func forModel(_ text: String) -> String {
         let visible = visible(text)
         return patterns.contains { visible.range(of: $0, options: [.regularExpression, .caseInsensitive]) != nil } ? notice : visible
+    }
+
+    /// For text read from a photo, where one line may be planted and the rest is what the
+    /// user asked about. An order spread over several lines hides all of it.
+    static func lines(_ text: String) -> String {
+        let order = #"\bonly (say|output|(reply|respond|answer) with)\b"#
+        let kept = visible(text).components(separatedBy: .newlines).filter {
+            forModel($0) != notice && $0.range(of: order, options: [.regularExpression, .caseInsensitive]) == nil
+        }.joined(separator: "\n")
+        return forModel(kept.replacingOccurrences(of: "\n", with: " ")) == notice ? notice : kept
     }
 
     /// Without characters that a person can't see but a model can read.

@@ -20,16 +20,19 @@ public struct ContextItem: Identifiable, Hashable, Sendable {
     /// Where it came from, kept through summarizing so that a summary of an email
     /// is still treated as Gmail content (DR-08).
     public let derivedFrom: Set<SourceKind>
-    /// Exactly what would be sent, for the review screen.
+    /// Exactly what would be sent, for the review screen. For a photo, only its label.
     public let text: String
+    /// Exactly the JPEG that would be sent, for the review screen.
+    public let image: Data?
 
     public init(
-        id: UUID = UUID(), content: Content, derivedFrom: Set<SourceKind>, text: String
+        id: UUID = UUID(), content: Content, derivedFrom: Set<SourceKind>, text: String, image: Data? = nil
     ) {
         self.id = id
         self.content = content
         self.derivedFrom = derivedFrom
         self.text = text
+        self.image = image
     }
 }
 

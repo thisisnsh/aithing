@@ -232,8 +232,10 @@ public actor ChatGPTSession {
         let reply = try await transport.data(for: request)
         guard reply.status == 200 else { throw reply.error }
         guard let list = try? JSONDecoder().decode(List.self, from: reply.body) else { throw ProviderError.invalidResponse }
+        // The list doesn't say what each model accepts. OpenAI takes images "when the selected
+        // model accepts them", and refuses the request otherwise.
         return list.models.filter { $0.visibility == "list" }.map {
-            Provider.RemoteModel(id: $0.slug, name: $0.display_name, capabilities: [.textGeneration, .reasoning, .webSearch])
+            Provider.RemoteModel(id: $0.slug, name: $0.display_name, capabilities: [.textGeneration, .reasoning, .webSearch, .vision])
         }
     }
 
@@ -261,7 +263,26 @@ public struct ChatGPTModel: LanguageModel {
     /// Only the fields this preview accepts. It rejects token limits, temperature
     /// and system messages, and requires streaming without storage.
     struct Request: Encodable {
-        struct Item: Encodable { let role, content: String }
+        struct Item: Encodable {
+            struct Part: Encodable {
+                let type: String
+                var text: String?
+                var image_url: String?
+            }
+            let message: PromptMessage
+
+            private enum CodingKeys: CodingKey { case role, content }
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode(message.role.rawValue, forKey: .role)
+                guard !message.images.isEmpty else { return try container.encode(message.text, forKey: .content) }
+                try container.encode(
+                    [Part(type: "input_text", text: message.text)]
+                        + message.images.map { Part(type: "input_image", image_url: $0.jpegURL) },
+                    forKey: .content)
+            }
+        }
         struct Tool: Encodable { let type: String }
         let model: String
         let input: [Item]
@@ -272,7 +293,7 @@ public struct ChatGPTModel: LanguageModel {
 
         init(model: String, messages: [PromptMessage], usesWebSearch: Bool) {
             self.model = model
-            input = messages.filter { $0.role != .system }.map { Item(role: $0.role.rawValue, content: $0.text) }
+            input = messages.filter { $0.role != .system }.map(Item.init)
             let system = messages.filter { $0.role == .system }.map(\.text).joined(separator: "\n\n")
             instructions = system.isEmpty ? nil : system
             tools = usesWebSearch ? [Tool(type: "web_search")] : nil

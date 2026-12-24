@@ -42,6 +42,8 @@ public actor ModelRuntime {
     private struct Language {
         let id: ModelID
         let container: ModelContainer
+        /// Whether the part that looks at images is loaded too.
+        let seesImages: Bool
         var grammar: GrammarTokenizer?
         /// Compiling a schema against 250,000 tokens takes longer than using it.
         var constraints: [String: GrammarConstraint] = [:]
@@ -151,14 +153,20 @@ public actor ModelRuntime {
         }
     }
 
-    private func languageContainer(_ id: ModelID, _ directory: URL) async throws -> ModelContainer {
-        if let language, language.id == id { return language.container }
+    /// The part that looks at images takes extra memory, so it is loaded only for them.
+    private func languageContainer(
+        _ id: ModelID, _ directory: URL, for messages: [PromptMessage]
+    ) async throws -> ModelContainer {
+        let needsImages = messages.contains { !$0.images.isEmpty }
+        if let language, language.id == id, language.seesImages || !needsImages { return language.container }
         language = nil
         Memory.clearCache()
         try makeRoom(for: Self.weights(in: directory), keepEmbedding: false, keepLanguage: false)
-        let container = try await LLMModelFactory.shared.loadContainer(
-            from: directory, using: TransformersTokenizerLoader())
-        language = Language(id: id, container: container)
+        let loader = TransformersTokenizerLoader()
+        let container = needsImages
+            ? try await VLMModelFactory.shared.loadContainer(from: directory, using: loader)
+            : try await LLMModelFactory.shared.loadContainer(from: directory, using: loader)
+        language = Language(id: id, container: container, seesImages: needsImages)
         return container
     }
 
@@ -181,8 +189,8 @@ public actor ModelRuntime {
     ) async throws {
         try await begin(.interactive)
         defer { end() }
-        let container = try await languageContainer(id, directory)
-        let input = try await container.prepare(input: Self.input(messages))
+        let container = try await languageContainer(id, directory, for: messages)
+        let input = try await container.prepare(input: try Self.input(messages))
         let stream = try await container.generate(
             input: input,
             parameters: GenerateParameters(
@@ -209,7 +217,7 @@ public actor ModelRuntime {
     ) async throws -> Data {
         try await begin(.interactive)
         defer { end() }
-        let container = try await languageContainer(id, directory)
+        let container = try await languageContainer(id, directory, for: messages)
         let grammar: GrammarTokenizer
         if let cached = language?.grammar {
             grammar = cached
@@ -234,7 +242,7 @@ public actor ModelRuntime {
         let isStopped = planStop
         return try await withTaskCancellationHandler {
             try await container.perform { context in
-                let input = try await context.processor.prepare(input: Self.input(messages))
+                let input = try await context.processor.prepare(input: try Self.input(messages))
                 var output = ""
                 _ = try GuidedGenerationLoop.run(
                     input: input, context: context, constraint: constraint,
@@ -249,15 +257,26 @@ public actor ModelRuntime {
         } onCancel: { isStopped.withLock { $0 = true } }
     }
 
-    private static func input(_ messages: [PromptMessage]) -> UserInput {
+    /// About 700 by 700 pixels. The model compares every part of an image with every other
+    /// part, so memory grows with the square of this. Small text is read by Vision instead.
+    static let imagePixels = 512 * 32 * 32
+
+    private static func input(_ messages: [PromptMessage]) throws -> UserInput {
         UserInput(
-            chat: messages.map { message in
+            chat: try messages.map { message in
                 switch message.role {
                 case .system: .system(message.text)
-                case .user: .user(message.text)
+                case .user:
+                    .user(message.text, images: try message.images.map { data in
+                        guard let image = CIImage(data: data, options: [.applyOrientationProperty: true]) else {
+                            throw RuntimeError.unreadableImage
+                        }
+                        return .ciImage(image)
+                    })
                 case .assistant: .assistant(message.text)
                 }
             },
+            processing: UserInput.Processing(maxPixels: imagePixels),
             // Thinking costs time and battery, and lookups don't need it (PF-06).
             additionalContext: ["enable_thinking": false])
     }

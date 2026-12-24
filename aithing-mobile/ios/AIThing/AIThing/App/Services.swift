@@ -286,7 +286,7 @@ final class Services {
         // The biggest installed model is the best default.
         let router = ModelRouter(models: models.languages.sorted { $0.size > $1.size }.map(\.descriptor))
         guard ModelRuntime.isSupported, let route = try? router.route(
-            ModelRequest(role: role, capabilities: [.textGeneration], usesPersonalData: true), policy: policy) else { return nil }
+            ModelRequest(role: role, capabilities: role == .vision ? [.textGeneration, .vision] : [.textGeneration], usesPersonalData: true), policy: policy) else { return nil }
         return models.language(route.model.id)
     }
 

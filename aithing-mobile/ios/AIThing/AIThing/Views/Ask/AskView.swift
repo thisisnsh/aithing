@@ -1,4 +1,5 @@
 import AIThingCore
+import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -103,6 +104,9 @@ private struct ChatView: View {
     let startNew: (ModelID?) -> Void
     @State private var text = ""
     @State private var isPickingFile = false
+    @State private var isPickingPhotos = false
+    @State private var isTakingPhoto = false
+    @State private var picked: [PhotosPickerItem] = []
     @State private var switching: ModelID??
     @FocusState private var isFocused: Bool
 
@@ -139,6 +143,16 @@ private struct ChatView: View {
             }
         }
         .fileImporter(isPresented: $isPickingFile, allowedContentTypes: [.pdf, .plainText, .commaSeparatedText, .json, .rtf]) { attach($0) }
+        .photosPicker(
+            isPresented: $isPickingPhotos, selection: $picked, maxSelectionCount: ChatModel.maximumPhotos, matching: .images, photoLibrary: .shared())
+        .onChange(of: picked) { _, items in
+            guard !items.isEmpty else { return }
+            picked = []
+            Task { await attach(items) }
+        }
+        .fullScreenCover(isPresented: $isTakingPhoto) {
+            CameraView { data in Task { await chat.attach(photo: data) } }.ignoresSafeArea()
+        }
         .confirmationDialog(
             "Start a new conversation?", isPresented: Binding(get: { switching != nil }, set: { if !$0 { switching = nil } }),
             titleVisibility: .visible, presenting: switching
@@ -189,18 +203,42 @@ private struct ChatView: View {
                 Label("The model for this conversation isn’t available. Start a new one.", systemImage: "exclamationmark.triangle")
                     .font(.subheadline).foregroundStyle(.orange)
             }
+            if chat.cannotSendPhotos {
+                Label(
+                    "\(chat.modelName) isn’t set up to look at photos. Remove the photo, or pick another model. You can change this in Connections.",
+                    systemImage: "exclamationmark.triangle"
+                )
+                .font(.subheadline).foregroundStyle(.orange)
+            }
             // Kept visible, because it goes along with every message until removed.
             ForEach(chat.attachments) { item in
                 HStack {
-                    Label(item.text.prefix(60) + "…", systemImage: "paperclip").lineLimit(1)
+                    if let image = item.image.flatMap(UIImage.init) {
+                        Image(uiImage: image).resizable().scaledToFill().frame(width: 44, height: 44)
+                            .clipShape(.rect(cornerRadius: 8)).accessibilityHidden(true)
+                        Text("Photo")
+                    } else {
+                        Label(item.text.prefix(60) + "…", systemImage: "paperclip").lineLimit(1)
+                    }
                     Spacer()
                     Button("Remove", systemImage: "xmark.circle.fill") { chat.attachments.removeAll { $0.id == item.id } }
                         .labelStyle(.iconOnly).foregroundStyle(.secondaryText)
                 }
                 .font(.subheadline)
             }
+            if chat.isAttaching {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text("Reading the photo").foregroundStyle(.secondaryText)
+                }
+                .font(.subheadline)
+            }
             HStack(alignment: .bottom, spacing: 8) {
-                Button("Attach a File", systemImage: "plus") { isPickingFile = true }
+                Menu("Attach", systemImage: "plus") {
+                    Button("Photo Library", systemImage: "photo.on.rectangle") { isPickingPhotos = true }
+                    if CameraView.isAvailable { Button("Take Photo", systemImage: "camera") { isTakingPhoto = true } }
+                    Button("File", systemImage: "doc") { isPickingFile = true }
+                }
                     .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
                     .tipSpot(.askAttach)
                 TextField("Ask anything", text: $text, axis: .vertical)
@@ -215,7 +253,7 @@ private struct ChatView: View {
                         if chat.review == nil, !chat.isPreparingThing { text = "" }
                     }
                     .labelStyle(.iconOnly).prominentButton().buttonBorderShape(.circle)
-                    .disabled(text.allSatisfy(\.isWhitespace) || chat.isModelMissing)
+                    .disabled(text.allSatisfy(\.isWhitespace) || chat.isModelMissing || chat.isAttaching || chat.cannotSendPhotos)
                 } else {
                     Button("Stop", systemImage: "stop.fill") { chat.stop() }
                         .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
@@ -261,6 +299,15 @@ private struct ChatView: View {
 
     private func choose(_ id: ModelID?) {
         if chat.canSwitch(to: id) { chat.switchModel(to: id) } else { switching = .some(id) }
+    }
+
+    private func attach(_ items: [PhotosPickerItem]) async {
+        for item in items {
+            do {
+                guard let data = try await item.loadTransferable(type: Data.self) else { throw PhotoAttachment.Problem.unreadable }
+                await chat.attach(photo: data, identifier: item.itemIdentifier)
+            } catch { model.alert = "That photo couldn’t be attached. \(error.localizedDescription)" }
+        }
     }
 
     private func attach(_ result: Result<URL, any Error>) {

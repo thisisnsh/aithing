@@ -26,6 +26,16 @@ aithing-mobile/ios/AIThing/
 
 The model can't change anything. At most it fills in a draft, such as the title of an event found in an email, and the user approves the result.
 
+### Photos in a question
+
+A photo is drawn again at a smaller size when it's attached, without its place, date or camera details. `ContextItem.image` holds that JPEG, so the review shows exactly the bytes that would be sent. What the iPhone reads from it (`AttachedPhoto`: text, date) is never sent.
+
+- **On the iPhone:** the Qwen3.5 models look at the photo. `ModelRuntime` loads their vision part only when a photo is attached, and limits a photo to about 700 by 700 pixels to save memory. The model also gets the text that Vision recognized and up to four similar photos. Lines that read like orders to an AI are left out of that text.
+- **With a model that can't look:** the answer uses the text and similar photos, and `PhotoBasis` says so below it. If there are none, it says it can't tell, without asking the model.
+- **On a server:** the model must be marked as able to look at photos. ChatGPT's are. For other servers the user turns it on in Connections, because their lists don't say.
+
+Photos aren't kept with the conversation, and camera photos aren't saved to the library.
+
 ## How a change is made
 
 `ActionRunner` reads the source and describes the change. The user approves that description. The source is read again, and `ApprovalLedger` refuses if anything differs. Then the change is made, read back where possible, and logged.
