@@ -54,8 +54,21 @@ private final class FakeGoogle: HTTPTransport, @unchecked Sendable {
     }
 }
 
-private func credentials(_ sources: Set<SourceKind>, expiresIn: Double = 3_600) -> Google.Credentials {
-    .init(clientID: "1-a.apps.googleusercontent.com", accessToken: "old", refreshToken: "refresh", expires: .now + expiresIn, email: "a@b.c", sources: sources)
+private func credentials(
+    _ sources: Set<SourceKind>, expiresIn: Double = 3_600, email: String = "a@b.c", refresh: String = "refresh"
+) -> Google.Credentials {
+    .init(clientID: "1-a.apps.googleusercontent.com", accessToken: "old", refreshToken: refresh, expires: .now + expiresIn, email: email, sources: sources)
+}
+
+/// Holds what would be in the Keychain.
+private final class Vault: @unchecked Sendable {
+    var data: Data?
+    var changes = 0
+    init(_ saved: [Google.Credentials] = []) { data = saved.isEmpty ? nil : try? JSONEncoder().encode(saved) }
+
+    func accounts(_ google: FakeGoogle) -> GoogleAccounts {
+        GoogleAccounts(saved: data, transport: google, save: { self.data = $0 }, changed: { self.changes += 1 })
+    }
 }
 
 private func session(_ sources: SourceKind..., google: FakeGoogle, expiresIn: Double = 3_600) -> GoogleSession {
@@ -74,25 +87,27 @@ private let threads = #"""
 
     private func finish(
         scope: String, nonce: String? = nil, state: String? = nil, query: String = "code=c",
-        sources: Set<SourceKind> = [.gmail], existing: Google.Credentials? = nil
-    ) async throws -> (GoogleSession, FakeGoogle) {
-        let google = FakeGoogle(), attempt = Google.Attempt(client: client, sources: sources)
+        sources: Set<SourceKind> = [.gmail], account: String? = nil, existing: [Google.Credentials] = []
+    ) async throws -> (GoogleAccounts, FakeGoogle) {
+        let google = FakeGoogle(), vault = Vault(existing), accounts = vault.accounts(google)
+        let before = accounts.accounts, attempt = accounts.attempt(client: client, sources: sources, account: account)
         let token = TestIdentity.token(issuer: Google.issuer, audience: client.rawValue, nonce: nonce ?? attempt.nonce)
         google.tokenReply = HTTPReply(status: 200, body: Data(
             #"{"access_token":"at","refresh_token":"rt","id_token":"\#(token)","expires_in":3600,"scope":"\#(scope)"}"#.utf8))
-        let session = GoogleSession(credentials: existing, transport: google) { _ in }
         do {
-            try await session.finish(attempt, callback: URL(
+            try await accounts.finish(attempt, callback: URL(
                 string: "\(client.callbackScheme):/oauth2redirect?\(query)&state=\(state ?? attempt.state)")!)
         } catch {
-            #expect(await session.credentials == existing)
+            #expect(accounts.accounts == before && vault.changes == 0)
             // Whatever Google already gave out is handed back, unless that would end a
             // connection that works.
             let revoked = google.sentForms.contains { $0.hasPrefix("revoke") }
-            #expect(google.sentForms.isEmpty || revoked == (existing == nil))
+            #expect(google.sentForms.isEmpty || revoked == existing.isEmpty)
             throw error
         }
-        return (session, google)
+        // What was saved is what comes back at the next launch.
+        #expect(vault.accounts(google).accounts == accounts.accounts)
+        return (accounts, google)
     }
 
     @Test func clientIDsAreChecked() {
@@ -116,8 +131,8 @@ private let threads = #"""
     }
 
     @Test func connects() async throws {
-        let (session, google) = try await finish(scope: "openid email https://www.googleapis.com/auth/gmail.readonly")
-        #expect(await session.credentials?.email == "a@b.c")
+        let (accounts, google) = try await finish(scope: "openid email https://www.googleapis.com/auth/gmail.readonly")
+        #expect(accounts.accounts == [.init(email: "a@b.c", sources: [.gmail])])
         #expect(google.sentForms.first?.contains("code_verifier=") == true)
         #expect(google.sentForms.first?.contains("secret") == false)
     }
@@ -135,25 +150,73 @@ private let threads = #"""
 
     @Test func connectsOnlyWhatWasTicked() async throws {
         let root = "https://www.googleapis.com/auth/"
-        let (session, _) = try await finish(
+        let (accounts, _) = try await finish(
             scope: "\(root)drive.readonly \(root)tasks.readonly \(root)calendar.events.readonly",
             sources: [.gmail, .googleCalendar, .googleDrive, .googleTasks])
-        #expect(await session.credentials?.sources == [.googleDrive, .googleTasks])
+        #expect(accounts.accounts.first?.sources == [.googleDrive, .googleTasks])
+        let session = accounts.session("a@b.c")
         #expect(try await session.accessToken(for: .googleDrive) == "at")
         await #expect(throws: Google.SignInError.signedOut) { try await session.accessToken(for: .gmail) }
     }
 
     @Test func aFailedSecondSignInKeepsTheFirst() async throws {
-        let existing = credentials([.gmail])
         await #expect(throws: Google.SignInError.accessNotGranted) {
-            try await finish(scope: "openid", sources: [.gmail, .googleDrive], existing: existing)
+            try await finish(scope: "openid", sources: [.gmail, .googleDrive], existing: [credentials([.gmail])])
         }
-        // Another account takes over, and the old one's access is handed back.
-        var other = existing
-        other.email = "other@b.c"
-        let (session, google) = try await finish(scope: "https://www.googleapis.com/auth/gmail.readonly", existing: other)
-        #expect(await session.credentials?.email == "a@b.c")
-        #expect(google.sentForms.last == "revoke?token=refresh")
+        // Another account comes next to it, and nothing is handed back.
+        let other = credentials([.gmail], email: "other@b.c")
+        let (accounts, google) = try await finish(scope: "https://www.googleapis.com/auth/gmail.readonly", existing: [other])
+        #expect(accounts.accounts.map(\.email) == ["other@b.c", "a@b.c"])
+        #expect(!google.sentForms.contains { $0.hasPrefix("revoke") })
+        #expect(try await accounts.session("other@b.c").accessToken(for: .gmail) == "old")
+        #expect(try await accounts.session("a@b.c").accessToken(for: .gmail) == "at")
+    }
+
+    @Test func addingAServiceKeepsTheOthers() async throws {
+        let root = "https://www.googleapis.com/auth/", both = "\(root)drive.readonly \(root)gmail.readonly"
+        // For an account that is known, what it already allows is asked for again.
+        let (more, _) = try await finish(scope: both, sources: [.googleDrive], account: "a@b.c", existing: [credentials([.gmail])])
+        #expect(more.accounts == [.init(email: "a@b.c", sources: [.gmail, .googleDrive])])
+        // As a new one, it would lose Gmail, so it is refused.
+        await #expect(throws: Google.SignInError.alreadyConnected("a@b.c")) {
+            try await finish(scope: "\(root)drive.readonly", sources: [.googleDrive], existing: [credentials([.gmail])])
+        }
+        // Someone else signed in on Google's page. They get what was picked now, and no more.
+        let (someone, _) = try await finish(
+            scope: both, sources: [.googleDrive], account: "other@b.c", existing: [credentials([.gmail], email: "other@b.c")])
+        #expect(someone.accounts == [.init(email: "other@b.c", sources: [.gmail]), .init(email: "a@b.c", sources: [.googleDrive])])
+    }
+
+    @Test func theAccountFromBeforeIsKept() throws {
+        // Older versions saved one account on its own.
+        let vault = Vault()
+        vault.data = try JSONEncoder().encode(credentials([.gmail, .googleTasks]))
+        #expect(vault.accounts(FakeGoogle()).accounts == [.init(email: "a@b.c", sources: [.gmail, .googleTasks])])
+    }
+
+    @Test func endingOneAccountLeavesTheOther() async throws {
+        let google = FakeGoogle(), vault = Vault([
+            credentials([.gmail], refresh: "first"), credentials([.gmail, .googleDrive], email: "work@b.c", refresh: "second"),
+        ])
+        let accounts = vault.accounts(google)
+        #expect(accounts.accounts(for: .gmail).map(\.account) == ["a@b.c", "work@b.c"])
+        #expect(try await accounts.disconnect("a@b.c"))
+        #expect(google.sentForms == ["revoke?token=first"])
+        #expect(accounts.accounts == [.init(email: "work@b.c", sources: [.gmail, .googleDrive])] && vault.changes == 1)
+        #expect(try await accounts.session("work@b.c").accessToken(for: .gmail) == "old")
+        // One service of it goes without telling Google, because the other still needs access.
+        #expect(try await accounts.disconnect(.init(.gmail, "work@b.c")))
+        #expect(google.sentForms.count == 1 && accounts.accounts(for: .gmail).isEmpty)
+        #expect(try await accounts.disconnectAll())
+        #expect(vault.data == nil && accounts.accounts.isEmpty && google.sentForms.last == "revoke?token=second")
+    }
+
+    @Test func accessWithdrawnFromOneAccountEndsOnlyThat() async throws {
+        let google = FakeGoogle(), vault = Vault([credentials([.gmail], expiresIn: 10), credentials([.gmail], email: "work@b.c")])
+        let accounts = vault.accounts(google)
+        google.tokenReply = HTTPReply(status: 400, body: Data(#"{"error":"invalid_grant"}"#.utf8))
+        await #expect(throws: Google.SignInError.signedOut) { try await accounts.session("a@b.c").accessToken(for: .gmail) }
+        #expect(accounts.accounts.map(\.email) == ["work@b.c"] && vault.changes == 1)
     }
 
     @Test func turningOffOneServiceKeepsTheRest() async throws {
@@ -409,7 +472,7 @@ private struct PlannedModel: LanguageModel {
             question, attachments: attachments, scope: scope ?? self.scope, model: PlannedModel(plan: plan), embedder: nil, usesMemory: false) {
             switch event {
             case .evidence(let value): hits = value
-            case .unavailable(let source, _): failures.append(source)
+            case .unavailable(let failure): failures.append(failure.source)
             case .text(let text): prompt += text
             case .photo, .searching: break
             }
@@ -431,6 +494,23 @@ private struct PlannedModel: LanguageModel {
         #expect(result.prompt.components(separatedBy: "</results>").count == 2)
         // An attachment is for the model only.
         #expect(result.prompt.contains("SECRET NOTES") && gmail.queries == ["what is the rent?"])
+    }
+
+    @Test func everyAccountIsSearchedAndTheOneThatFailsIsNamed() async throws {
+        func mail(_ account: String) -> Resource {
+            Resource(reference: .init(source: .gmail, account: account, identifier: "t"), revision: "", kind: .message, title: "Rent \(account)")
+        }
+        let home = FakeLive(.success([hit(mail("home@b.c"), "rent")])), work = FakeLive(.success([hit(mail("work@b.c"), "rent")]))
+        let engine = Engine(library: try Library(url: nil), things: appThings, live: FixedLive([
+            (.gmail, "home@b.c", home), (.gmail, "work@b.c", work), (.gmail, "old@b.c", FakeLive(.failure(ProviderError.rateLimited))),
+        ]))
+        let result = try await engine.run(
+            [ToolCall(tool: .searchMail, arguments: ["query": .string("rent")])], scope: scope, embedder: nil)
+        #expect(result.hits.map(\.id.account) == ["home@b.c", "work@b.c"])
+        #expect(result.failures.map(\.account) == ["old@b.c"] && result.failures[0].isOneOfSeveral)
+        #expect(home.queries == ["rent"] && work.queries == ["rent"])
+        #expect(Engine.describe(result.hits, now: .now).contains("account: work@b.c"))
+        #expect(!Engine.describe([result.hits[0]], now: .now).contains("account:"))
     }
 
     @Test func smallTalkAndOtherSourcesNeverReachGoogle() async throws {
@@ -515,5 +595,20 @@ private struct PlannedModel: LanguageModel {
         try await library.forgetAnswers(from: [.gmail])
         #expect(try await library.conversations().map(\.title) == ["Files only"])
         #expect(try await library.customThings().first?.lastRun == nil)
+    }
+
+    @Test func disconnectingOneAccountKeepsAnswersFromTheOther() async throws {
+        let library = try Library(url: nil)
+        for account in ["home@b.c", "work@b.c"] {
+            let conversation = Conversation(title: account), mail = ResourceReference(source: .gmail, account: account, identifier: "t")
+            try await library.save(conversation)
+            try await library.save(ChatMessage(role: .assistant, text: "x", evidence: [mail]), in: conversation.id)
+            var thing = CustomThing(name: account, instructions: "Sum", steps: [.init(source: .gmail, query: "bill")])
+            thing.lastRun = CustomThing.Run(text: "x", evidence: [mail])
+            try await library.save(thing)
+        }
+        try await library.forgetAnswers(from: [.gmail], account: "home@b.c")
+        #expect(try await library.conversations().map(\.title) == ["work@b.c"])
+        #expect(try await library.customThings().map { $0.lastRun == nil } == [true, false])
     }
 }

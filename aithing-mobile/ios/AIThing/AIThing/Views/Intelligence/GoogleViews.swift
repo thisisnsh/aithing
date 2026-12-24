@@ -1,60 +1,55 @@
 import AIThingCore
 import SwiftUI
 
-/// The services of a Google account that a Thing uses: which are connected, what went
+/// The Google accounts that a Thing uses: which services of each are connected, what went
 /// wrong, and how to end it.
 struct GoogleSection: View {
     @Environment(AppModel.self) private var model
     @Environment(Services.self) private var services
     let sources: [SourceKind]
-    @State private var isConnecting = false
+    @State private var connecting: Connecting?
     @State private var ending: Ending?
     @State private var isWorking = false
 
-    private enum Ending: Hashable {
-        case source(SourceKind), everything
-
-        var name: String {
-            switch self {
-            case .source(let source): source.name
-            case .everything: "Google"
-            }
-        }
+    private struct Connecting: Identifiable {
+        /// Nil for a new account.
+        let account: Google.Account?
+        let sources: [SourceKind]
+        var id: String { account?.email ?? "" }
     }
 
-    private var connected: [SourceKind] { sources.filter { services.googleAccounts[$0] != nil } }
+    private struct Ending: Hashable {
+        let account: String
+        /// Nil for the whole account.
+        let source: SourceKind?
+
+        var name: String { source.map { "\($0.name) for \(account)" } ?? account }
+    }
 
     var body: some View {
-        Section {
-            if let account = services.googleAccounts.values.first {
-                LabeledContent("Account", value: account)
-                LabeledContent("Access", value: "Read only")
-            }
-            ForEach(connected, id: \.self) { source in
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(source.name)
-                        if let problem = services.googleProblems[source] {
-                            Text(problem).font(.subheadline).foregroundStyle(.orange)
-                        }
+        ForEach(services.googleAccounts) { account in
+            let connected = sources.filter(account.sources.contains), rest = sources.filter { !account.sources.contains($0) }
+            Section {
+                ForEach(connected, id: \.self) { row($0, account.email) }
+                if !rest.isEmpty {
+                    Button("Connect \(rest.count == 1 ? rest[0].name : "More")") { connecting = Connecting(account: account, sources: rest) }
+                }
+                if !connected.isEmpty {
+                    Button("Disconnect", role: .destructive) {
+                        ending = Ending(account: account.email, source: connected.count == 1 ? connected[0] : nil)
                     }
-                } icon: { Image(systemName: source.symbol) }
-                    .swipeActions { Button("Disconnect", role: .destructive) { ending = .source(source) } }
+                    .disabled(isWorking)
+                }
+            } header: { Text(account.email).textCase(nil) }
+        }
+        Section {
+            Button(services.googleAccounts.isEmpty ? "Connect \(sources.count == 1 ? sources[0].name : "Google")" : "Add a Google Account") {
+                connecting = Connecting(account: nil, sources: sources)
             }
-            if connected.count < sources.count {
-                Button(connected.isEmpty ? "Connect \(sources.count == 1 ? sources[0].name : "Google")" : "Connect More") { isConnecting = true }
-            }
-            if let only = connected.first, sources.count == 1 {
-                Button("Disconnect", role: .destructive) { ending = .source(only) }.disabled(isWorking)
-            } else if !connected.isEmpty {
-                Button("Disconnect Google", role: .destructive) { ending = .everything }.disabled(isWorking)
-            }
-        } header: {
-            Text(sources.count == 1 ? sources[0].name : "Google Account")
-        } footer: {
-            Text(connected.isEmpty
+        } header: { if services.googleAccounts.isEmpty { Text("Google") } } footer: {
+            Text(services.googleAccounts.isEmpty
                 ? "Optional. You’ll see what is read before you sign in."
-                : "Searched when you ask. Nothing is copied to the index.")
+                : "Searched when you ask, all accounts at once. Nothing is copied to the index.")
         }
         .confirmationDialog(
             "Disconnect \(ending?.name ?? "")?", isPresented: Binding(get: { ending != nil }, set: { if !$0 { ending = nil } }),
@@ -62,9 +57,23 @@ struct GoogleSection: View {
         ) { ending in
             Button("Disconnect", role: .destructive) { disconnect(ending) }
         } message: { ending in
-            Text("Conversations and results that used \(ending == .everything ? "Google" : ending.name) are deleted.\(ending == .everything ? "" : " Google keeps listing this permission until you disconnect your other Google services too.")")
+            let isLast = ending.source == nil || services.googleAccounts.first { $0.email == ending.account }?.sources.count == 1
+            Text("Conversations and results that used it are deleted."
+                + (isLast ? "" : " Google keeps listing this permission until you disconnect the account’s other services too."))
         }
-        .sheet(isPresented: $isConnecting) { GoogleConnectView(offered: sources.filter { services.googleAccounts[$0] == nil }) }
+        .sheet(item: $connecting) { GoogleConnectView(offered: $0.sources, account: $0.account?.email) }
+    }
+
+    private func row(_ source: SourceKind, _ account: String) -> some View {
+        let problem = services.googleProblems[.init(source, account)]
+        return Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(source.name)
+                Text(problem ?? "Read only").font(.subheadline)
+                    .foregroundStyle(problem == nil ? AnyShapeStyle(.secondaryText) : AnyShapeStyle(.orange))
+            }
+        } icon: { Image(systemName: source.symbol) }
+            .swipeActions { Button("Disconnect", role: .destructive) { ending = Ending(account: account, source: source) } }
     }
 
     private func disconnect(_ ending: Ending) {
@@ -72,10 +81,9 @@ struct GoogleSection: View {
         Task {
             defer { isWorking = false }
             do {
-                let isConfirmed = switch ending {
-                case .source(let source): try await services.disconnectGoogle(source)
-                case .everything: try await services.disconnectGoogle()
-                }
+                let isConfirmed = if let source = ending.source {
+                    try await services.disconnectGoogle(.init(source, ending.account))
+                } else { try await services.disconnectGoogle(ending.account) }
                 if !isConfirmed {
                     model.alert = "Disconnected here, but Google didn’t confirm it. You can also remove AI Thing at myaccount.google.com/connections."
                 }
@@ -104,6 +112,8 @@ struct GoogleConnectView: View {
     @Environment(Services.self) private var services
     @Environment(\.dismiss) private var dismiss
     let offered: [SourceKind]
+    /// The account to add services to. Nil for a new one.
+    var account: String?
     @State private var chosen: Set<SourceKind> = []
     @State private var clientID = ""
     @State private var isWorking = false
@@ -130,7 +140,7 @@ struct GoogleConnectView: View {
                     }
                 } header: { Text("What Is Read") } footer: {
                     Text("AI Thing can’t send, change or delete anything in your Google account."
-                        + (services.googleAccounts.isEmpty ? "" : " Google will also ask again for what you’ve already connected."))
+                        + (account == nil ? "" : " Google will also ask again for what \(account!) already allows."))
                 }
                 Section {
                     point("When", "When you ask a question, run a Thing that searches Google, check your mail, or look at an item from it.", "clock")
@@ -197,7 +207,7 @@ struct GoogleConnectView: View {
         Task {
             defer { isWorking = false }
             do {
-                let problems = try await services.connectGoogle(chosen, client: client)
+                let problems = try await services.connectGoogle(chosen, account: account, client: client)
                 dismiss()
                 if !problems.isEmpty {
                     model.alert = problems.sorted { $0.key.name < $1.key.name }

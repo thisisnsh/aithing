@@ -115,7 +115,8 @@ private struct ChatView: View {
             LazyVStack(alignment: .leading, spacing: 20) {
                 if chat.isEmpty { introduction }
                 ForEach(chat.messages) { message in
-                    MessageView(message: message, isLast: message.id == chat.messages.last?.id && chat.activity != nil)
+                    MessageView(message: message, isLast: message.id == chat.messages.last?.id && chat.activity != nil,
+                        missingAccounts: chat.missingAccounts[message.id] ?? [])
                 }
                 if let activity = chat.activity, activity != .writing {
                     HStack(spacing: 8) {

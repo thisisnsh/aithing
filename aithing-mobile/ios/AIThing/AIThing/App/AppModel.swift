@@ -52,7 +52,7 @@ final class AppModel {
             }
             resolveFolders(try folderStore.load() ?? [])
             services = try services ?? Services(app: self, directory: directory)
-            update { $0.moveGoogleServices(connected: Set(services?.googleAccounts.keys ?? [:].keys), things: Things.registry) }
+            update { $0.moveGoogleServices(connected: (services?.googleAccounts ?? []).reduce(into: []) { $0.formUnion($1.sources) }, things: Things.registry) }
             refreshAuthorizations()
         } catch {
             services = nil
@@ -112,7 +112,7 @@ final class AppModel {
         var states: [SourceKind: SourceAuthorization] = [:]
         for source in SourceKind.allCases {
             if source.isLive {
-                states[source] = services?.googleAccounts[source] == nil ? .notRequested : .granted
+                states[source] = services?.googleAccounts.contains { $0.sources.contains(source) } == true ? .granted : .notRequested
             } else {
                 let state = connector(source)?.authorization() ?? .notRequested
                 states[source] = settings.pausedSources.contains(source) && state.canRead ? .notRequested : state

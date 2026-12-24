@@ -5,8 +5,8 @@ public enum EngineEvent: Sendable {
     case evidence([SearchHit])
     /// What an answer about an attached photo rests on.
     case photo(PhotoBasis)
-    /// A source couldn't be searched, and why. The others still count.
-    case unavailable(SourceKind, String)
+    /// An account couldn't be searched, and why. The others still count.
+    case unavailable(LiveFailure)
     case text(String)
 }
 
@@ -35,7 +35,7 @@ public enum EngineError: Error, Equatable, LocalizedError {
 
 public struct SearchResults: Sendable {
     public var hits: [SearchHit] = []
-    public var failures: [SourceKind: String] = [:]
+    public var failures: [LiveFailure] = []
 }
 
 /// Coordinates one request: decide what to look for, check it, search, then answer
@@ -43,10 +43,10 @@ public struct SearchResults: Sendable {
 public struct Engine: Sendable {
     let library: Library
     let things: ThingRegistry
-    let live: [SourceKind: any LiveSource]
+    let live: any LiveSources
 
     public init(
-        library: Library, things: ThingRegistry, live: [SourceKind: any LiveSource] = [:]
+        library: Library, things: ThingRegistry, live: any LiveSources
     ) {
         self.library = library
         self.things = things
@@ -80,7 +80,7 @@ public struct Engine: Sendable {
                         continuation.yield(.searching(Set(plan.calls.compactMap { registry.source(of: $0.tool) })))
                         let results = try await run(plan.calls, scope: scope, embedder: embedder)
                         hits = results.hits
-                        for (source, reason) in results.failures { continuation.yield(.unavailable(source, reason)) }
+                        for failure in results.failures { continuation.yield(.unavailable(failure)) }
                         continuation.yield(.evidence(hits))
                     }
                     var basis: PhotoBasis?
@@ -307,23 +307,36 @@ public struct Engine: Sendable {
 
     private func searchLive(
         _ searches: [(source: SourceKind, query: String, filter: SearchFilter)], limit: Int
-    ) async -> (hits: [[SearchHit]], failures: [SourceKind: String]) {
-        await withTaskGroup(of: (Int, SourceKind, Result<[SearchHit], any Error>).self) { group in
-            for (index, search) in searches.enumerated() {
+    ) async -> (hits: [[SearchHit]], failures: [LiveFailure]) {
+        // Every account of a source is asked at once, and one that fails is only missing.
+        var failures: [LiveFailure] = []
+        let jobs = searches.flatMap { search in
+            let accounts = live.accounts(for: search.source)
+            if accounts.isEmpty {
+                failures.append(LiveFailure(source: search.source, account: "", reason: Google.SignInError.signedOut.localizedDescription))
+            }
+            return accounts.map { (search: search, account: $0, isOneOfSeveral: accounts.count > 1) }
+        }
+        return await withTaskGroup(of: (Int, Result<[SearchHit], any Error>).self) { group in
+            for (index, job) in jobs.enumerated() {
                 group.addTask {
                     do {
-                        guard let source = live[search.source] else { throw Google.SignInError.signedOut }
-                        return (index, search.source, .success(try await source.search(
-                            search.query, after: search.filter.after, before: search.filter.before, limit: limit)))
-                    } catch { return (index, search.source, .failure(error)) }
+                        return (index, .success(try await job.account.source.search(
+                            job.search.query, after: job.search.filter.after, before: job.search.filter.before, limit: limit)))
+                    } catch { return (index, .failure(error)) }
                 }
             }
-            var hits = [[SearchHit]](repeating: [], count: searches.count), failures: [SourceKind: String] = [:]
-            for await (index, source, result) in group {
+            var hits = [[SearchHit]](repeating: [], count: jobs.count), problems: [Int: String] = [:]
+            for await (index, result) in group {
                 switch result {
                 case .success(let value): hits[index] = value
-                case .failure(let error): failures[source] = error.localizedDescription
+                case .failure(let error): problems[index] = error.localizedDescription
                 }
+            }
+            for (index, reason) in problems.sorted(by: { $0.key < $1.key }) {
+                let job = jobs[index]
+                failures.append(LiveFailure(
+                    source: job.search.source, account: job.account.account, reason: reason, isOneOfSeveral: job.isOneOfSeveral))
             }
             return (hits, failures)
         }
@@ -373,7 +386,9 @@ public struct Engine: Sendable {
     }
 
     static func describe(_ hits: [SearchHit], now: Date) -> String {
-        hits.prefix(10).enumerated().map { index, hit in
+        // With two mailboxes, it matters which one something is in.
+        let hasSeveral = Set(hits.prefix(10).filter { $0.id.source.isLive }.map(\.id.account)).count > 1
+        return hits.prefix(10).enumerated().map { index, hit in
             let resource = hit.resource
             func quoted(_ text: String) -> String { resource.reference.source.isLive ? Screening.forModel(text) : text }
             let kind = resource.kind == .message ? "email" : resource.kind.rawValue
@@ -403,6 +418,7 @@ public struct Engine: Sendable {
             if let sender = resource.details["from"], !sender.isEmpty { parts.append("from: \(quoted(sender))") }
             if let email = resource.details["email"] { parts.append("email address: \(quoted(email))") }
             if let names = resource.details["attachments"] { parts.append("attached files, not read: \(quoted(names))") }
+            if hasSeveral, resource.reference.source.isLive { parts.append("account: \(resource.reference.account)") }
             if resource.details["completed"] == "true" { parts.append("status: done") }
             if let place = resource.details["location"], !place.isEmpty { parts.append("where: \(quoted(place))") }
             let excerpt = quoted(hit.excerpt).prefix(700)

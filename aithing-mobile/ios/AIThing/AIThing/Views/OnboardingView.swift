@@ -154,7 +154,7 @@ private struct ThingsStep: View {
             turnOffUnlessConnected(.files)
         } onCancellation: { turnOffUnlessConnected(.files) }
         .sheet(isPresented: $isConnectingGoogle, onDismiss: { turnOffUnlessConnected(.mail) }) {
-            GoogleConnectView(offered: [.gmail, .googleCalendar].filter { services.googleAccounts[$0] == nil })
+            GoogleConnectView(offered: [.gmail, .googleCalendar])
         }
     }
 

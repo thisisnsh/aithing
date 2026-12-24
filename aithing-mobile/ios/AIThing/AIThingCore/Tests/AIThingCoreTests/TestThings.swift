@@ -12,6 +12,21 @@ extension AccessScope {
 
 extension Engine {
     init(library: Library, live: [SourceKind: any LiveSource] = [:]) {
-        self.init(library: library, things: appThings, live: live)
+        self.init(library: library, things: appThings, live: FixedLive(live.map { ($0.key, "", $0.value) }))
     }
+
+    init(library: Library, things: ThingRegistry) {
+        self.init(library: library, things: things, live: FixedLive([]))
+    }
+}
+
+/// Live sources that never change.
+struct FixedLive: LiveSources {
+    let all: [(source: SourceKind, account: LiveAccount)]
+
+    init(_ all: [(SourceKind, String, any LiveSource)]) {
+        self.all = all.map { ($0.0, LiveAccount(account: $0.1, source: $0.2)) }
+    }
+
+    func accounts(for source: SourceKind) -> [LiveAccount] { all.filter { $0.source == source }.map(\.account) }
 }

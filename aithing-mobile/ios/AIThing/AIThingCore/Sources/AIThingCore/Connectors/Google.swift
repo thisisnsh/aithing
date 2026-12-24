@@ -75,6 +75,7 @@ public enum Google {
 
     public enum SignInError: Error, Equatable, LocalizedError {
         case declined, invalidCallback, accessNotGranted, signedOut, clientNotAccepted
+        case alreadyConnected(String)
 
         public var errorDescription: String? {
             switch self {
@@ -82,6 +83,7 @@ public enum Google {
             case .invalidCallback: "Google’s sign-in reply couldn’t be verified. Try again."
             case .accessNotGranted: "Reading wasn’t allowed on Google’s page, so nothing was connected."
             case .signedOut: "The connection to Google ended. Connect it again."
+            case .alreadyConnected(let account): "\(account) is already connected. Choose it to connect more of its services."
             case .clientNotAccepted:
                 "Google didn’t accept this client ID. Check that it was made with “Use this client for an AI-powered agent” turned on."
             }
@@ -92,17 +94,21 @@ public enum Google {
     public struct Attempt: Sendable {
         public let url: URL
         public let client: ClientID
+        /// Everything that should be connected afterward.
         let sources: Set<SourceKind>
+        /// The part of it that is new.
+        let adding: Set<SourceKind>
+        /// The account this is meant for. Nil for a new one.
+        let account: String?
         let state = OAuth.random()
         let nonce = OAuth.random()
         let verifier = OAuth.random()
 
-        /// `sources` is everything that should be connected afterward. Google can't add to
-        /// an earlier permission in an iPhone app, so those already connected are asked
-        /// for again.
-        public init(client: ClientID, sources: Set<SourceKind>) {
+        init(client: ClientID, sources: Set<SourceKind>, adding: Set<SourceKind>? = nil, account: String? = nil) {
             self.client = client
             self.sources = sources
+            self.adding = adding ?? sources
+            self.account = account
             let scopes = SourceKind.allCases.filter(sources.contains).flatMap(scopes(for:))
             url = OAuth.url(authorizeURL, [
                 URLQueryItem(name: "client_id", value: client.rawValue),
@@ -114,7 +120,7 @@ public enum Google {
                 URLQueryItem(name: "code_challenge_method", value: "S256"),
                 URLQueryItem(name: "code_challenge", value: OAuth.challenge(verifier)),
                 URLQueryItem(name: "prompt", value: "select_account"),
-            ])
+            ] + (account.map { [URLQueryItem(name: "login_hint", value: $0)] } ?? []))
         }
 
         /// Reads the callback, checking the state before anything else in it.
@@ -152,47 +158,8 @@ public actor GoogleSession {
         }
     }
 
-    private struct TokenReply: Decodable {
-        let access_token: String
-        let refresh_token: String?
-        let id_token: String?
-        let expires_in: Double
-        let scope: String?
-    }
-
-    /// Google lets people untick single permissions, so only the services that were
-    /// allowed get connected. Throws if there are none.
-    public func finish(_ attempt: Google.Attempt, callback: URL, now: Date = .now) async throws {
-        let code = try attempt.code(from: callback)
-        let reply = try await token([
-            "grant_type": "authorization_code", "client_id": attempt.client.rawValue, "code": code,
-            "code_verifier": attempt.verifier, "redirect_uri": attempt.client.redirectURI,
-        ])
-        let granted = Set((reply.scope ?? "").split(separator: " ").map(String.init))
-        let sources = attempt.sources.filter { granted.isSuperset(of: Google.scopes(for: $0)) }
-        guard !sources.isEmpty, let refresh = reply.refresh_token else {
-            await discard(reply.refresh_token ?? reply.access_token)
-            throw Google.SignInError.accessNotGranted
-        }
-        let keys = try await transport.data(for: URLRequest(url: Google.keysURL)).body
-        guard let idToken = reply.id_token, let claims = try? IdentityToken.verify(
-            idToken, keys: keys, issuer: Google.issuer, audience: attempt.client.rawValue, nonce: attempt.nonce, now: now)
-        else {
-            await discard(refresh)
-            throw Google.SignInError.invalidCallback
-        }
-        let previous = credentials
-        try store(Google.Credentials(
-            clientID: attempt.client.rawValue, accessToken: reply.access_token, refreshToken: refresh,
-            expires: now.addingTimeInterval(reply.expires_in), email: claims.email ?? claims.sub, sources: sources))
-        if let previous, previous.email != credentials?.email { _ = await revoke(previous.refreshToken) }
-    }
-
-    /// Hands back what a failed sign-in gave out. Not while another connection exists,
-    /// because Google may end all of an account's access at once.
-    private func discard(_ token: String) async {
-        if credentials == nil { _ = await revoke(token) }
-    }
+    /// The same account signed in again.
+    func replace(with new: Google.Credentials) throws { try store(new) }
 
     func accessToken(for source: SourceKind, isRejected: Bool = false, now: Date = .now) async throws -> String {
         guard let current = credentials, current.sources.contains(source) else { throw Google.SignInError.signedOut }
@@ -206,9 +173,9 @@ public actor GoogleSession {
 
     private func refresh(_ current: Google.Credentials, now: Date) async throws -> String {
         do {
-            let reply = try await token([
+            let reply = try await Google.token([
                 "grant_type": "refresh_token", "client_id": current.clientID, "refresh_token": current.refreshToken,
-            ])
+            ], transport)
             // The user may have disconnected while this was on its way.
             guard credentials?.refreshToken == current.refreshToken else { throw Google.SignInError.signedOut }
             var updated = credentials ?? current
@@ -238,24 +205,64 @@ public actor GoogleSession {
     public func disconnect() async throws -> Bool {
         guard let current = credentials else { return true }
         try store(nil)
-        return await revoke(current.refreshToken)
-    }
-
-    private func revoke(_ token: String) async -> Bool {
-        (try? await transport.data(for: OAuth.form(Google.revokeURL, ["token": token])))?.status == 200
+        return await Google.revoke(current.refreshToken, transport)
     }
 
     private func store(_ value: Google.Credentials?) throws {
         try save(value)
         credentials = value
     }
+}
 
-    private func token(_ fields: [String: String]) async throws -> TokenReply {
+// MARK: - Tokens
+
+extension Google {
+    struct TokenReply: Decodable {
+        let access_token: String
+        let refresh_token: String?
+        let id_token: String?
+        let expires_in: Double
+        let scope: String?
+    }
+
+    /// Turns a sign-in into credentials. What Google gave out is handed back if anything is
+    /// wrong with it, unless `canDiscard` says that could end a connection that works.
+    static func redeem(
+        _ attempt: Attempt, callback: URL, transport: any HTTPTransport, canDiscard: Bool, now: Date
+    ) async throws -> Credentials {
+        let code = try attempt.code(from: callback)
+        let reply = try await token([
+            "grant_type": "authorization_code", "client_id": attempt.client.rawValue, "code": code,
+            "code_verifier": attempt.verifier, "redirect_uri": attempt.client.redirectURI,
+        ], transport)
+        let granted = Set((reply.scope ?? "").split(separator: " ").map(String.init))
+        let sources = attempt.sources.filter { granted.isSuperset(of: scopes(for: $0)) }
+        guard !sources.isEmpty, let refresh = reply.refresh_token else {
+            if canDiscard { _ = await revoke(reply.refresh_token ?? reply.access_token, transport) }
+            throw SignInError.accessNotGranted
+        }
+        let keys = try await transport.data(for: URLRequest(url: keysURL)).body
+        guard let idToken = reply.id_token, let claims = try? IdentityToken.verify(
+            idToken, keys: keys, issuer: issuer, audience: attempt.client.rawValue, nonce: attempt.nonce, now: now)
+        else {
+            if canDiscard { _ = await revoke(refresh, transport) }
+            throw SignInError.invalidCallback
+        }
+        return Credentials(
+            clientID: attempt.client.rawValue, accessToken: reply.access_token, refreshToken: refresh,
+            expires: now.addingTimeInterval(reply.expires_in), email: claims.email ?? claims.sub, sources: sources)
+    }
+
+    static func revoke(_ token: String, _ transport: any HTTPTransport) async -> Bool {
+        (try? await transport.data(for: OAuth.form(revokeURL, ["token": token])))?.status == 200
+    }
+
+    static func token(_ fields: [String: String], _ transport: any HTTPTransport) async throws -> TokenReply {
         struct Failure: Decodable { let error: String?; let error_description: String? }
-        let reply = try await transport.data(for: OAuth.form(Google.tokenURL, fields))
+        let reply = try await transport.data(for: OAuth.form(tokenURL, fields))
         guard reply.status == 200 else {
             let failure = try? JSONDecoder().decode(Failure.self, from: reply.body)
-            if failure?.error == "invalid_grant" { throw Google.SignInError.signedOut }
+            if failure?.error == "invalid_grant" { throw SignInError.signedOut }
             throw ProviderError.server(reply.status, failure?.error_description.map { String($0.prefix(300)) })
         }
         guard let decoded = try? JSONDecoder().decode(TokenReply.self, from: reply.body) else {

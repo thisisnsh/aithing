@@ -141,9 +141,13 @@ extension Library {
     /// Removes everything that was written from a live source: whole conversations,
     /// because later messages may repeat it, and results of custom Things. Runs when a
     /// source is disconnected, and for content older than the source's terms allow.
-    public func forgetAnswers(from sources: Set<SourceKind>, before cutoff: Date = .distantFuture) throws {
+    /// With an `account`, what came from another one stays.
+    public func forgetAnswers(from sources: Set<SourceKind>, account: String? = nil, before cutoff: Date = .distantFuture) throws {
         func isAffected(_ evidence: [ResourceReference], _ date: Date) -> Bool {
-            date < cutoff && evidence.contains { sources.contains($0.source) }
+            date < cutoff && evidence.contains { item in
+                // An empty account means it wasn't known, so that goes too.
+                sources.contains(item.source) && (account == nil || item.account == account || item.account.isEmpty)
+            }
         }
         for conversation in try conversations()
         where try messages(in: conversation.id).contains(where: { isAffected($0.evidence, $0.created) }) {

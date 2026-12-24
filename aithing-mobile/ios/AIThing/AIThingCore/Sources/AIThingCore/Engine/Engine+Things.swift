@@ -37,7 +37,7 @@ extension Engine {
         }
         try await record(thing, model: model?.descriptor.name, now: now)
         return CustomThing.Run(
-            date: now, text: text, evidence: hits.map(\.id), failure: hits.isEmpty ? results.failures.values.first : nil,
+            date: now, text: text, evidence: hits.map(\.id), failure: hits.isEmpty ? results.failures.first?.reason : nil,
             changes: changes.isEmpty ? nil : changes)
     }
 

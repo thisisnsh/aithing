@@ -8,8 +8,9 @@ import UIKit
 final class GoogleSignIn: NSObject, ASWebAuthenticationPresentationContextProviding {
     private var browser: ASWebAuthenticationSession?
 
-    func run(session: GoogleSession, client: Google.ClientID, sources: Set<SourceKind>) async throws {
-        let attempt = Google.Attempt(client: client, sources: sources)
+    /// Returns the account the user picked on Google's page.
+    func run(accounts: GoogleAccounts, client: Google.ClientID, sources: Set<SourceKind>, account: String?) async throws -> Google.Account {
+        let attempt = accounts.attempt(client: client, sources: sources, account: account)
         defer { browser = nil }
         let callback: URL = try await withCheckedThrowingContinuation { continuation in
             // The system hands this scheme only to this sheet, so it needs no registration.
@@ -21,7 +22,7 @@ final class GoogleSignIn: NSObject, ASWebAuthenticationPresentationContextProvid
             // If it can't start, the handler above is still called with an error.
             browser.start()
         }
-        try await session.finish(attempt, callback: callback)
+        return try await accounts.finish(attempt, callback: callback)
     }
 
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {

@@ -282,7 +282,7 @@ private final class Reader: LanguageModel, @unchecked Sendable {
     private func check(_ messages: [(resource: Resource, text: String)], _ model: Reader?, scope: AccessScope? = nil) async throws -> [MailFinding] {
         let library = try Library(url: nil)
         try await library.index(item("d", .nativeCalendar, title: "Dentist", created: Engine.date("2027-01-12")! + 9 * 3_600, ends: Engine.date("2027-01-12")! + 36_000), chunks: [], space: nil)
-        return try await Engine(library: library, live: [.gmail: Mailbox(messages: messages)]).checkMail(scope: scope ?? self.scope, model: model, now: now)
+        return try await Engine(library: library, live: [.gmail: Mailbox(messages: messages)]).checkMail(scope: scope ?? self.scope, model: model, now: now).findings
     }
 
     @Test func proposesOnlyDatesThatAreInTheMessage() async throws {
@@ -302,6 +302,21 @@ private final class Reader: LanguageModel, @unchecked Sendable {
         #expect(found[1].isOnCalendar && found[1].draft == nil && found[3].date == nil && found.suffix(2).allSatisfy { $0.draft == nil })
         // The model's date was no use, but the message has only one.
         #expect(found[2].date == Engine.date("2027-04-15"))
+    }
+
+    @Test func oneMailboxThatFailsDoesNotHideTheOther() async throws {
+        struct Broken: MailSource {
+            func recent(anyOf words: [String], since: Date, limit: Int) async throws -> [(resource: Resource, text: String)] { throw ProviderError.rateLimited }
+            func search(_ query: String, after: Date?, before: Date?, limit: Int) async throws -> [SearchHit] { [] }
+            func resource(_ reference: ResourceReference) async throws -> Resource? { nil }
+        }
+        let good = Mailbox(messages: [mail("1", "Trip", "Your flight departs January 8, 2027 at 3:00 PM")])
+        func check(_ boxes: [(SourceKind, String, any LiveSource)]) async throws -> MailCheck {
+            try await Engine(library: try Library(url: nil), things: appThings, live: FixedLive(boxes)).checkMail(scope: scope, model: nil, now: now)
+        }
+        let result = try await check([(.gmail, "a", good), (.gmail, "b", Broken())])
+        #expect(result.findings.count == 1 && result.failures.map(\.account) == ["b"])
+        await #expect(throws: ProviderError.rateLimited) { try await check([(.gmail, "b", Broken())]) }
     }
 
     @Test func plantedOrdersAndOtherModelsAreRefused() async throws {

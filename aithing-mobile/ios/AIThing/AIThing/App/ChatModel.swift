@@ -16,6 +16,8 @@ final class ChatModel {
 
     private(set) var conversation: Conversation
     private(set) var activity: Activity?
+    /// Accounts that couldn't be read for an answer, if there are several. Not saved.
+    private(set) var missingAccounts: [ChatMessage.ID: [String]] = [:]
     /// Items the user chose to include. They stay with the conversation until removed,
     /// so follow-up questions can use them.
     var attachments: [ContextItem] = []
@@ -264,7 +266,9 @@ final class ChatModel {
             switch event {
             case .searching(let sources):
                 activity = .searching(sources)
-                for source in sources { services.note(nil, for: source) }
+                for account in services.googleAccounts {
+                    for source in sources { services.note(nil, for: .init(source, account.email)) }
+                }
             case .evidence(let hits):
                 services.remember(hits.map(\.resource))
                 reply.evidence = hits.map(\.id)
@@ -272,9 +276,10 @@ final class ChatModel {
             case .photo(let basis):
                 reply.basis = basis
                 activity = .writing
-            case .unavailable(let source, let reason):
-                if !reply.missing.contains(source) { reply.missing.append(source) }
-                services.note(reason, for: source)
+            case .unavailable(let failure):
+                if !reply.missing.contains(failure.source) { reply.missing.append(failure.source) }
+                if failure.isOneOfSeveral { missingAccounts[reply.id, default: []].append(failure.account) }
+                services.note(failure.reason, for: .init(failure.source, failure.account))
             case .text(let part):
                 reply.text += part
                 activity = .writing

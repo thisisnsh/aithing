@@ -24,6 +24,12 @@ public struct MailFinding: Identifiable, Hashable, Sendable {
     }
 }
 
+/// What a look through the mail found, and the accounts that couldn't be read.
+public struct MailCheck: Sendable {
+    public let findings: [MailFinding]
+    public let failures: [LiveFailure]
+}
+
 extension Engine {
     private static let mailTopics: [(MailFinding.Kind, [String])] = [
         (.reservation, ["reservation", "booking", "itinerary", "boarding", "appointment", "ticket", "check-in"]),
@@ -36,20 +42,34 @@ extension Engine {
     /// Without one, it finds dates next to words like "flight".
     public func checkMail(
         scope: AccessScope, model: (any LanguageModel)?, now: Date = .now, progress: @Sendable (Int, Int) async -> Void = { _, _ in }
-    ) async throws -> [MailFinding] {
+    ) async throws -> MailCheck {
         do {
             try registry.validate(ToolCall(tool: .searchMail, arguments: ["query": .string("")]), in: scope)
         } catch { throw EngineError.plan(error) }
         guard model.map({ $0.descriptor.environment == .onDevice }) ?? true else { throw EngineError.conversationBelongsElsewhere }
-        guard let mail = live[.gmail] as? any MailSource else { throw Google.SignInError.signedOut }
+        let accounts = live.accounts(for: .gmail).compactMap { account in
+            (account.source as? any MailSource).map { (name: account.account, mail: $0) }
+        }
+        guard !accounts.isEmpty else { throw Google.SignInError.signedOut }
 
         var messages: [(resource: Resource, text: String)] = []
-        for (_, words) in Self.mailTopics {
-            for message in try await mail.recent(anyOf: words, since: now.addingTimeInterval(-30 * 86_400), limit: 8)
-            where !messages.contains(where: { $0.resource.id == message.resource.id }) {
-                messages.append(message)
+        var failures: [LiveFailure] = [], lastError: (any Error)?
+        for account in accounts {
+            do {
+                for (_, words) in Self.mailTopics {
+                    for message in try await account.mail.recent(anyOf: words, since: now.addingTimeInterval(-30 * 86_400), limit: 8)
+                    where !messages.contains(where: { $0.resource.id == message.resource.id }) {
+                        messages.append(message)
+                    }
+                }
+            } catch {
+                try Task.checkCancellation()
+                lastError = error
+                failures.append(LiveFailure(
+                    source: .gmail, account: account.name, reason: error.localizedDescription, isOneOfSeveral: accounts.count > 1))
             }
         }
+        if failures.count == accounts.count, let lastError { throw lastError }
         let events = scope.readableSources.contains(.nativeCalendar)
             ? try await library.resources(SearchFilter(sources: [.nativeCalendar], after: now)) : []
         var found: [MailFinding] = []
@@ -61,7 +81,8 @@ extension Engine {
             }
         }
         // What comes first on the calendar comes first here.
-        return found.sorted { ($0.date ?? .distantFuture, $1.resource.created ?? .distantPast) < ($1.date ?? .distantFuture, $0.resource.created ?? .distantPast) }
+        let sorted = found.sorted { ($0.date ?? .distantFuture, $1.resource.created ?? .distantPast) < ($1.date ?? .distantFuture, $0.resource.created ?? .distantPast) }
+        return MailCheck(findings: sorted, failures: failures)
     }
 
     static let mailSchema = """

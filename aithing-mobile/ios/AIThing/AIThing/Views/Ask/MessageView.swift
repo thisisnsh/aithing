@@ -6,6 +6,8 @@ struct MessageView: View {
     @Environment(Services.self) private var services
     let message: ChatMessage
     let isLast: Bool
+    /// Accounts that couldn't be read, if there are several.
+    var missingAccounts: [String] = []
 
     var body: some View {
         if message.role == .user {
@@ -66,7 +68,7 @@ struct MessageView: View {
             }
             if let basis = message.basis { Text(basis.summary) }
             if !message.missing.isEmpty {
-                Text("Couldn’t read \(message.missing.map(\.name).formatted(.list(type: .and))).")
+                Text("Couldn’t read \(message.missing.map(\.name).formatted(.list(type: .and)))\(missingAccounts.isEmpty ? "" : " for \(missingAccounts.formatted(.list(type: .and)))").")
             }
         }
         .font(.caption).foregroundStyle(.secondaryText)
