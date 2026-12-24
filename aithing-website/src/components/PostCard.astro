@@ -1,19 +1,18 @@
 ---
-import Scene from './Scene.astro';
-import { date } from '../lib/site';
-const { post, heading = 'h3', large = false } = Astro.props;
-const H = heading;
+import Pixels from './Pixels.astro';
+import { date, minutes } from '../lib/site';
+const { post, heading: H = 'h3', large = false } = Astro.props;
 ---
 <article class:list={{ large }}>
   <a href={`/blog/${post.id}/`}>
-    <Scene name={post.data.scene} class="photo" sizes={large ? '(max-width: 700px) 90vw, 700px' : '(max-width: 700px) 90vw, 370px'} />
-    <span class="words"><span class="small sub">{post.data.kind}, {date(post.data.date)}</span><H>{post.data.title}</H>{large && <span class="sub">{post.data.description}</span>}</span>
+    <div class="art"><Pixels name={post.data.art} cols={48} rows={32} /></div>
+    <span class="words"><span class="small sub">{post.data.kind}, {minutes(post.body)} min</span><H>{post.data.title}</H>{large && <span class="sub">{post.data.description}</span>}</span>
   </a>
 </article>
 <style>
   a { text-decoration: none; display: grid; gap: 18px }
   a:hover :is(h2, h3) { text-decoration: underline; text-decoration-thickness: 2px }
-  a :global(.photo) { aspect-ratio: 3 / 2 }
+  .art { aspect-ratio: 3 / 2 }
   .words { display: grid; gap: 8px }
   :is(h2, h3) { font-size: 23px; line-height: 1.2; letter-spacing: -.022em }
   .large :is(h2, h3) { font-size: clamp(28px, 3.4vw, 42px); line-height: 1.08; letter-spacing: -.03em }

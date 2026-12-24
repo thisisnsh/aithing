@@ -1,0 +1,7 @@
+---
+// A picture made of pixels in the accent color. It fills its parent, and settles into place when seen.
+import { pixels } from '../lib/pixels';
+interface Props { name: string; cols?: number; rows?: number; variant?: number; still?: boolean }
+const { name, cols = 60, rows = 40, variant = 0, still = false } = Astro.props;
+---
+<canvas class="pixels" data-cols={cols} data-still={still || undefined} data-p={pixels(name, cols, rows, variant)} aria-hidden="true"></canvas>

@@ -1,0 +1,24 @@
+---
+// The claim anyone can test: flip the switch, and see what stops.
+const rows = [
+  ['Ask about your photos and files', true], ['Find a picture by describing it', true], ['Clear out copies and old screenshots', true],
+  ['Catch two plans that collide', true], ['Read a scan and name it', true], ['Search Gmail and Google Drive', false], ['Chat with ChatGPT or your own server', false],
+] as const;
+---
+<div class="air panel">
+  <label><span><b>Airplane mode</b><span class="sub state">Off</span></span><input type="checkbox" role="switch" /><i aria-hidden="true"></i></label>
+  <ul>{rows.map(([text, stays]) => <li class:list={{ stays }}><span class="dot" aria-hidden="true"></span><span>{text}</span><span class="sub is">{stays ? 'Works' : <><span class="on">Works</span><span class="off">Needs a signal</span></>}</span></li>)}</ul>
+</div>
+<script>
+  document.querySelectorAll('.air').forEach((air) => air.querySelector('input')!.addEventListener('change', (e) => { air.querySelector('.state')!.textContent = (e.target as HTMLInputElement).checked ? 'On. Nothing gets in or out.' : 'Off'; }));
+</script>
+<style>
+  .air { padding: 12px clamp(20px, 3vw, 32px) 18px }
+  label { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 18px 0; cursor: pointer; font-size: 22px; letter-spacing: -.02em; position: relative } label b { display: block } .state { font-size: 16px; letter-spacing: 0 }
+  input { position: absolute; opacity: 0; width: 72px; height: 44px; right: 0 }
+  i { flex: none; width: 72px; height: 44px; border-radius: 22px; background: var(--p1); position: relative; transition: background .3s } i::after { content: ''; position: absolute; inset: 4px auto 4px 4px; width: 36px; border-radius: 18px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); transition: transform .35s cubic-bezier(.3, 1.4, .5, 1) }
+  input:checked + i { background: var(--p3) } input:checked + i::after { transform: translateX(28px) } input:focus-visible + i { outline: 2px solid var(--ink); outline-offset: 3px }
+  ul { list-style: none; padding: 0 } li { display: flex; gap: 14px; align-items: center; border-top: 1px solid var(--line); padding: 14px 0; transition: opacity .4s; line-height: 1.35 } .is { margin-left: auto; font-size: 15px; text-align: right; flex: none } .off { display: none }
+  .dot { flex: none; width: 12px; height: 12px; background: var(--p3); transition: background .4s, transform .4s }
+  .air:has(:checked) li:not(.stays) { opacity: .5 } .air:has(:checked) li:not(.stays) .dot { background: var(--sub); transform: scale(.5) } .air:has(:checked) .on { display: none } .air:has(:checked) .off { display: inline }
+</style>

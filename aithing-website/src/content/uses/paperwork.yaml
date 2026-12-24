@@ -1,0 +1,30 @@
+name: Paperwork
+order: 4
+art: contract
+title: You signed it. It remembers what it said.
+seoTitle: Ask questions about leases and contracts, privately
+description: Ask your lease, insurance or contract a question and get the answer with the page it came from. The AI reads your documents on your iPhone, not in a cloud.
+summary: Ask your lease a question, and get the page it’s on.
+lead: Leases, policies, contracts, that letter from the city. You keep them because you might need them, and dread the day you do. Ask instead of reading.
+cases: [lease, scans]
+tries: [When does my lease end?, How much notice do I have to give?, Does my insurance cover a stolen bike?, When does my passport expire?, What’s my customer number for the electricity?]
+points:
+  - title: The answer, and the proof
+    text: You get a sentence, and the document it came from. For anything with a signature on it, open the source and read the line yourself.
+  - title: Deadlines come to you
+    text: When a document says something is due, AI Thing offers to put it in your calendar.
+  - title: Order without a filing system
+    text: Scans get names, and pages about the same thing get a folder. You approve both.
+  - title: The most private things you own
+    text: A contract has your name, address, salary and signature on it. It’s the last thing to paste into a website.
+stays: Your documents are read on your iPhone. If you ever want a second opinion from a bigger model, you attach the page yourself and see what goes out.
+limits:
+  - It isn’t a lawyer. It can tell you what the page says, not what it means in court.
+  - It reads the first 25 pages of a scanned document.
+faq:
+  - q: Can I trust the answer?
+    a: Trust it to find the page. A small model can misread a clause, so check the source before you act on it.
+  - q: Which formats can it read?
+    a: PDF, scans, Word (.docx), text and photos of pages.
+posts: [is-it-safe-to-upload-documents-to-chatgpt, what-is-rag]
+related: [files, ask, calendar]

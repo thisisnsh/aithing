@@ -1,0 +1,32 @@
+name: Photos
+order: 1
+art: mountain
+title: You remember the photo. It knows where it is.
+seoTitle: Find and clean up iPhone photos with private AI
+description: Describe a picture and find it. Clear out duplicates, near-misses, blurry shots and old screenshots. Private AI for your photos that runs on your iPhone.
+summary: Find any picture by describing it, and clear out the copies.
+lead: Describe it the way you’d tell a friend, and there it is. Then let it line up the copies, the near-misses and the blurry ones, until what’s left is the library you meant to have.
+cases: [boat, mountain, piles]
+tries: [The dog asleep on the stairs, Whiteboard from the planning meeting, That menu in Rome, Red bicycle by a canal, My parking spot at the airport]
+points:
+  - title: It sees what’s in the picture
+    text: You type “something to sit on by the water” and it finds a bench at a lake, though nobody ever typed the word bench. It also reads the text inside photos, so a receipt turns up by the name of the shop.
+  - title: Copies are easy. Near-misses need you
+    text: Identical copies come selected, all but the oldest. Nine tries at one mountain come with nothing selected, because only you know which one has the good smile. If one is clearly sharper, it says so.
+  - title: One always stays
+    text: Whatever you tap, at least one photo of every set is kept. Deleted photos wait in Recently Deleted, where you can bring them back for up to 30 days.
+  - title: Albums you’d have made yourself
+    text: It proposes albums from trips, from events in your calendar and from pictures that share a look. When new photos fit an album you already have, it offers to add them.
+stays: Your pictures are read on your iPhone and described there in numbers. No photo is uploaded, and the app doesn’t keep copies of them.
+limits:
+  - Sorting screenshots relies on English words for now. The rest land in a pile called “other”.
+  - Blur is measured, not judged. A soft portrait might be listed as blurry, which is one more reason nothing goes without you.
+faq:
+  - q: Does it upload my photos to find duplicates?
+    a: No. Copies are matched by comparing the files, and similar shots by comparing descriptions made on your iPhone.
+  - q: What about photos that are only in iCloud?
+    a: AI Thing works with what is already on the phone and never downloads the originals. Those photos can still be found, with less detail.
+  - q: Does it recognize faces?
+    a: No. There is no face recognition in AI Thing.
+posts: [search-iphone-photos-by-description, clean-up-duplicate-photos-iphone, embeddings-explained]
+related: [screenshots, trips, receipts]

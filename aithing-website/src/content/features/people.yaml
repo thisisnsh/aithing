@@ -1,0 +1,30 @@
+name: People
+order: 5
+art: people
+title: Be the friend who remembers.
+seoTitle: Remember birthdays, guests and people, privately
+description: See what’s coming up with someone, your latest emails, who’ll be at the meeting and whose birthday is next. Your contacts never leave your iPhone.
+summary: See what’s coming up with someone, and whose birthday is next.
+lead: The birthday, the dinner, the thing they asked you to bring. It’s all on your phone somewhere. Open a person, and it’s in one place.
+cases: [sam, reply]
+tries: [What’s coming up with Sam?, Whose birthday is next?, Who’s coming on Thursday?, When did I last see Priya?, Mia’s new address]
+points:
+  - title: One page per person
+    text: How to reach them, what you’re both invited to, and your latest emails. It’s put together when you open it, from things you already have.
+  - title: Birthdays, a week ahead
+    text: Early enough to do something about it.
+  - title: Faces for the guest list
+    text: Open an upcoming event and see its guests as people, not as a row of email addresses.
+  - title: Two Sams stay two people
+    text: It matches people by email address, never by name alone. It would rather miss a link than mix up two of your friends.
+stays: Contacts are read on your iPhone and never offered to another model, unless you attach one yourself.
+limits:
+  - It says only what it can know. “Last email in March” is a fact. “You haven’t talked since March” isn’t, because it can’t see your calls or messages.
+  - Email and events appear only if Mail and Calendar are on.
+faq:
+  - q: Can I share only some contacts?
+    a: Yes. iOS lets you pick which contacts an app can see, and AI Thing works with those.
+  - q: Does it change my contacts?
+    a: Never. It doesn’t edit or merge them.
+posts: [on-device-ai-vs-cloud-ai, prompt-injection-no-hands]
+related: [meetings, mornings, trips]

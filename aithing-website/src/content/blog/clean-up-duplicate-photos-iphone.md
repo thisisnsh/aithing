@@ -4,8 +4,8 @@ seoTitle: How to delete duplicate photos on iPhone safely
 description: Merge exact duplicates with the iPhone’s own tool, then deal with similar shots, bursts and blurry photos. A safe order to do it in, and how to undo it.
 date: 2026-12-24
 kind: Guide
-scene: alpine
-feature: photos
+art: mountain
+next: [search-iphone-photos-by-description, embeddings-explained, apple-intelligence-on-device-or-cloud]
 ---
 
 Most “duplicate” photos aren’t duplicates. They’re five attempts at the same picture. The two need different treatment, and mixing them up is how people lose the good one. Here’s an order that’s safe.

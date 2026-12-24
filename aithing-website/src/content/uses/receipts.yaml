@@ -1,0 +1,30 @@
+name: Receipts and warranties
+order: 2
+art: receipt
+title: The dishwasher broke. You have the receipt. Somewhere.
+seoTitle: Find receipts and warranties on iPhone with AI
+description: Find a receipt by shop, product or price, whether it’s a photo, a scan or a PDF. A private AI on your iPhone reads them so you don’t have to file them.
+summary: The proof of purchase, on the day you need it.
+lead: You did the right thing and took a photo of it. That was two years and nine thousand photos ago. Type the name of the shop, or just “dishwasher”.
+cases: [receipts, scans]
+tries: [Receipt for the dishwasher, Is the headphone warranty still good?, Everything from Harbor Hardware, What did the paint cost?, Invoices from the dentist]
+points:
+  - title: It reads the paper for you
+    text: Text in photos and scans is searchable without any filing. The shop’s name works best, because you have many receipts and few from that shop.
+  - title: Photos and files in one search
+    text: Half of your receipts are pictures and half are PDFs. You don’t need to remember which.
+  - title: One pile, always current
+    text: Make a Thing that collects receipts and warranties, and run it whenever you’re about to throw a box away.
+  - title: A name you’ll recognize
+    text: IMG_2231.pdf becomes “Dishwasher warranty.pdf”, once you’ve said yes.
+stays: What you buy says a lot about you. The reading happens on your iPhone, and nobody builds a profile out of it.
+limits:
+  - It finds receipts well and adds them up badly. Use a spreadsheet for totals.
+  - Handwriting is much harder for it to read than print.
+faq:
+  - q: Can I use this for my taxes?
+    a: To find and gather the documents, yes. Check that nothing is missing, and do the math somewhere else.
+  - q: Does it work with receipts in my email?
+    a: It can find the message if you connect Gmail. It can’t open the attachments.
+posts: [what-is-rag, search-iphone-photos-by-description]
+related: [photos, files, custom-things]

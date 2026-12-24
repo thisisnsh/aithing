@@ -1,0 +1,51 @@
+---
+title: Why a faster chip doesn’t always make AI faster
+seoTitle: Why local AI speed depends on memory bandwidth
+description: To write one word, a model reads nearly its whole file from memory. That one fact explains most of the speed of local AI. Try four sizes yourself.
+date: 2026-12-24
+kind: Explained
+art: waves
+lesson: 3
+next: [embeddings-explained, which-iphones-can-run-local-ai, how-an-llm-fits-on-a-phone]
+---
+
+import Speed from '../../components/Speed.astro';
+
+Here’s a fact that explains more about local AI than any benchmark: **to write one piece of a word, a model goes through nearly all of its numbers.** Every one of them has to travel from memory to the chip. Then it starts over for the next piece.
+
+A model of 2 GB that writes 20 pieces a second moves 40 GB of data every second. The chip might be able to calculate faster than that. It’s waiting for the delivery.
+
+## The arithmetic
+
+Divide how much your memory can deliver per second by the size of the model. That’s the ceiling:
+
+> speed at best = memory bandwidth ÷ size of the model
+
+Recent iPhones are listed at [somewhere around 60 to 76 GB per second](https://www.notebookcheck.net/Apple-A19-Pro-Processor-Benchmarks-and-Specs.1126974.0.html). Take 60, and see what four sizes feel like:
+
+<Speed />
+
+*Simulated from the arithmetic, not measured on a phone. Real speeds are lower.*
+
+The pieces are called **tokens**. A token is a short word or a part of a longer one, and in English about three quarters of a word on average. Most people read four or five words a second, so 10 tokens a second is comfortable and 5 is a test of patience.
+
+## Two kinds of waiting
+
+An answer has two phases, and they’re limited by different things.
+
+1. **Before the first word,** the model reads your question and everything that comes with it. It can process many tokens at once here, so the chip’s raw speed counts. A long document means a long wait.
+2. **After the first word,** it writes one token at a time. Now memory sets the pace.
+
+Apple’s researchers describe [the same split](https://machinelearning.apple.com/research/exploring-llms-mlx-m5) for its M5 chip: the first token depends on computing power, and the ones after it on memory bandwidth.
+
+## How apps cheat, politely
+
+- **Smaller numbers.** [Rounding a model to 4 bits](/blog/how-an-llm-fits-on-a-phone/) makes the file a quarter of the size, so there’s a quarter as much to move.
+- **Models that use only a part of themselves.** In a “mixture of experts”, each token needs only some of the numbers. The model can be large while the traffic stays small.
+- **Less to read.** If an app hands the model three paragraphs in place of thirty pages, the first word comes sooner. That’s [what good search is for](/blog/what-is-rag/).
+
+AI Thing uses the first and the third. The model sees a handful of results, never your whole library.
+
+## What to take from this
+
+If you want faster answers on the same phone, pick a smaller model. If you’re comparing phones for AI, look past the chip’s name and find out how much memory there is, and how fast. And if an app writes at a steady trickle, don’t blame the app. It’s moving a mountain for every word.

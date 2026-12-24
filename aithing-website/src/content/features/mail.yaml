@@ -1,0 +1,32 @@
+name: Mail
+order: 4
+art: mail
+title: Two hundred emails. Two that need you.
+seoTitle: Private AI for Gmail on iPhone, read only
+description: Find bookings, deadlines and people waiting for a reply in your Gmail. It’s read only, and the AI that reads your mail runs on your iPhone, not in a cloud.
+summary: Find the people waiting for you, and the dates that matter.
+lead: An inbox sorts by time. You care about who’s waiting and what’s due. Tap once, and AI Thing goes through the last 30 days and comes back with a short list.
+cases: [reply, lisbon]
+tries: [Who’s still waiting for me?, When does my hotel booking start?, What did the landlord ask for?, Did the school write back?, Order number for the lamp]
+points:
+  - title: A list short enough to finish
+    text: A hotel booked for January 9. A landlord who needs an answer by the 5th. A friend who asked about Saturday. That’s the inbox, minus the inbox.
+  - title: From message to calendar
+    text: If there’s a date in it, you can add it. You see the event before it’s created, and the date has to be written in the message itself.
+  - title: It can look, not touch
+    text: AI Thing asks Google for read-only access. It has no button for sending, archiving or deleting, so there’s nothing to press by mistake.
+  - title: Strangers don’t give the orders
+    text: Anyone can send you an email that tries to boss an AI around. Here, mail is information and never an instruction. <a href="/blog/prompt-injection-no-hands/">How that works</a>.
+stays: Your search goes to Google, which already has your mail. The results come straight to your iPhone and are read there. They’re never sent to ChatGPT or any other server, even if you ask.
+limits:
+  - It works with Gmail. Outlook and iCloud Mail aren’t supported yet.
+  - Mail is searched live and never indexed. Answers based on it are deleted after 30 days, or when you disconnect.
+  - It sees the names of attachments, not what’s inside them.
+  - Connecting Google needs a client ID of your own for now. This part has been tested with recorded replies, not yet with many real accounts.
+faq:
+  - q: Does my email go to an AI company?
+    a: No. The model that reads it is a file on your iPhone.
+  - q: Can I connect more than one account?
+    a: Yes. Answers say which account a message came from.
+posts: [prompt-injection-no-hands, on-device-ai-vs-cloud-ai]
+related: [trips, mornings, paperwork]

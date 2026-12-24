@@ -1,94 +1,105 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import Finder from '../components/Finder.astro';
-import Art from '../components/Art.astro';
+import Stage from '../components/Stage.astro';
+import Pixels from '../components/Pixels.astro';
+import Airplane from '../components/Airplane.astro';
+import ThingList from '../components/ThingList.astro';
 import PostCard from '../components/PostCard.astro';
 import GetIt from '../components/GetIt.astro';
 import { pages, site } from '../lib/site';
-const features = (await getCollection('features')).sort((a, b) => a.data.order - b.data.order);
+const sort = (l) => l.sort((a, b) => a.data.order - b.data.order);
+const features = sort(await getCollection('features')), uses = sort(await getCollection('uses'));
 const posts = await getCollection('blog');
-const picks = ['clean-up-duplicate-photos-iphone', 'on-device-ai-vs-cloud-ai', 'prompt-injection-no-hands'].map((id) => posts.find((p) => p.id === id)!);
-const pick = (id: string) => features.find((f) => f.id === id)!;
+const picks = ['what-is-on-device-ai', 'embeddings-explained', 'is-it-safe-to-upload-documents-to-chatgpt'].map((id) => posts.find((p) => p.id === id));
 const data = [
   { '@type': 'WebSite', '@id': `${site.url}/#site`, name: site.name, url: `${site.url}/`, publisher: { '@id': `${site.url}/#org` } },
-  { '@type': 'Organization', '@id': `${site.url}/#org`, name: site.name, url: `${site.url}/`, logo: `${site.url}/apple-touch-icon.png`, email: site.email, sameAs: [site.repo] },
+  { '@type': 'Organization', '@id': `${site.url}/#org`, name: site.name, url: `${site.url}/`, logo: `${site.url}/apple-touch-icon.png`, email: site.email, slogan: 'Private superintelligence. All yours.', sameAs: [site.repo] },
   { '@type': 'SoftwareApplication', name: site.name, url: `${site.url}/`, description: pages.home.description, applicationCategory: 'UtilitiesApplication', operatingSystem: 'iOS 26 or later', isAccessibleForFree: true, license: 'https://www.gnu.org/licenses/gpl-3.0.html', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, featureList: features.map((f) => f.data.summary) },
 ];
 ---
 <Base title={pages.home.title} description={pages.home.description} card="home" data={data}>
-  <section class="hero">
-    <div class="wrap intro">
-      <h1><span>Find anything on your iPhone.</span> <span>Keep it on your iPhone.</span></h1>
-      <p class="lead sub">AI Thing searches, tidies and answers questions about your photos, files, calendar, mail and contacts. The AI runs on the phone itself.</p>
-      <div class="actions"><a class="button" href="/download/">Get the app</a><a class="button quiet" href="/how-it-works/">How it works</a></div>
-      <p class="small sub">Free and open source. In testing, not on the App Store yet.</p>
+  <section class="wrap hero">
+    <div class="intro">
+      <h1>Private superintelligence. <span>All yours.</span></h1>
+      <p class="lead sub">It knows your photos, your files, your plans and your people. It lives on your iPhone, works for nobody else, and keeps what it knows to itself.</p>
     </div>
-    <Finder />
+    <Stage />
+    <div class="get"><a class="button" href="/download/">Get the app</a><a class="button quiet" href="/private-superintelligence/">Why private</a><p class="small sub">Free and open source. In testing, not on the App Store yet.</p></div>
   </section>
 
-  <section class="wrap section">
-    <div class="stack head"><h2>Years of stuff, finally in order</h2><p class="lead sub">Your phone holds thousands of pictures, scans and dates. These are the chores nobody gets around to.</p></div>
-    <div class="jobs">
-      {['photos', 'files', 'calendar'].map((id) => { const f = pick(id); return (
-        <article>
-          <div class="panel"><Art name={id} /></div>
-          <div class="stack"><p class="bold sub">{f.data.name}</p><h3>{f.data.title}</h3><p>{f.data.summary}</p><a class="bold" href={`/features/${id}/`}>More about {f.data.name}</a></div>
-        </article>
-      ); })}
+  <section class="wrap section met">
+    <div class="stack"><h2>The smartest AI in the world has never met you.</h2>
+      <p class="lead">It can explain black holes and write you a sonnet. It can’t say when your lease ends, who’s waiting for your reply, or which of those nine photos came out sharp. To know that, it would need a copy of your life.</p>
+      <p class="lead">We turned it around. Your life stays where it is, and the intelligence moves in.</p></div>
+    <div class="both">
+      <div class="panel talk"><p class="small sub">An AI in a data center</p><p class="q">When does my lease end?</p><p class="a">I don’t have access to your lease. You can upload it, and I’ll take a look.</p></div>
+      <div class="panel talk mine"><p class="small">Yours</p><p class="q">When does my lease end?</p><p class="a">December 31, 2027. You have to give three months’ notice.</p><p class="small">From scan_0042.pdf, on your iPhone</p></div>
     </div>
   </section>
 
-  <section class="wrap section ask">
-    <div class="stack"><h2>Ask what only your phone knows</h2><p class="lead sub">No chatbot can tell you when your lease ends, because it has never seen it. AI Thing looks through your own things, answers, and shows you where it found it.</p><a class="bold" href="/features/ask/">More about Ask</a></div>
-    <div class="panel"><Art name="ask" /></div>
-  </section>
-
-  <section class="dark section"><div class="wrap">
-    <h2>We can’t see your data. There’s nowhere for it to go.</h2>
-    <div class="facts">
-      <div><h3>No server</h3><p>AI Thing doesn’t have one. The model that reads your things is a file on your phone.</p></div>
-      <div><h3>No account</h3><p>Nothing to sign up for, and no analytics. Nobody knows you use it, including us.</p></div>
-      <div><h3>No surprises</h3><p>It suggests. You see the exact change and approve it. Most changes can be undone.</p></div>
-      <div><h3>No need to trust us</h3><p>The code is open, so anyone can check. Or try it in airplane mode.</p></div>
-    </div>
-    <p class="fine">Connect Google, ChatGPT or your own server, and some things do leave your phone. <a href="/how-it-works/#what-leaves">Here’s exactly what</a>.</p>
+  <section class="hot one"><div class="wrap">
+    <h2>It’s a genius on exactly one subject. You.</h2>
+    <div class="cols"><p>Nobody can hold ten years of photos, contracts, plans and promises in their head. Yours can. On black holes, it’s a small model doing its best. On your own life, it’s the only one that has done the reading.</p>
+      <p>And when something knows you that well, there’s only one place it should live. <a href="/private-superintelligence/">What we mean by private superintelligence</a></p></div>
   </div></section>
 
-  <section class="wrap section">
-    <div class="stack head"><h2>And a few more things</h2></div>
-    <ul class="group more">
-      {['mail', 'people', 'custom-things'].map((id) => { const f = pick(id); return <li><a href={`/features/${id}/`}><h3>{f.data.name}</h3><p>{f.data.summary}</p></a></li>; })}
-      <li><a href="/models/"><h3>Your choice of model</h3><p>Use an open model on your phone, or connect Ollama, your own server or ChatGPT.</p></a></li>
-    </ul>
+  <section class="wrap section half">
+    <div class="stack"><h2>Turn on airplane mode. It still knows.</h2><p class="lead sub">Here’s a test for any AI that calls itself private: cut the connection and ask it something. Yours will answer. The model is a file on your phone, so the question never had anywhere to go.</p><p><a class="bold" href="/how-it-works/">Follow a question through your phone</a></p></div>
+    <Airplane />
   </section>
 
   <section class="wrap section">
-    <div class="stack head"><h2>From the blog</h2></div>
+    <div class="stack head"><h2>It does more than answer</h2><p class="lead sub">It also notices. Two plans that collide, nine tries at one photo, a scan with a name nobody could love. Then it offers to fix it, and waits for your yes.</p></div>
+    <ThingList items={features} base="/features/" heading="h3" />
+  </section>
+
+  <section class="wrap section">
+    <div class="half"><div class="stack"><h2>Need a bigger brain? Invite one in.</h2><p class="lead sub">Some questions aren’t about you. For a trip you’re dreaming up, or a bug in your code, bring in a large model as a guest.</p></div><div class="art door"><Pixels name="door" cols={60} rows={40} /></div></div>
+    <div class="brains">
+      <div class="hot"><p class="small bold">Lives here</p><h3>On your iPhone</h3><p>Open models that run on the phone, with or without a signal. The only ones allowed to search your things.</p></div>
+      <div class="panel"><p class="small sub bold">Guest</p><h3>Your own computer</h3><p>Ollama, or any server that speaks the OpenAI format. Bigger models, and still your hardware.</p></div>
+      <div class="panel"><p class="small sub bold">Guest</p><h3>ChatGPT</h3><p>With the plan you already pay for. This one is in beta.</p></div>
+    </div>
+    <p class="keys">A guest gets the question you hand over. It never gets the keys. <a href="/models/">Choose a model</a></p>
+  </section>
+
+  <section class="wrap section">
+    <div class="stack head"><h2>Don’t take our word for it.</h2></div>
+    <div class="facts">
+      <div><h3>We don’t know you’re here</h3><p>There’s no account and no analytics. We couldn’t tell you how many people use AI Thing, or who they are.</p></div>
+      <div><h3>There’s nothing to leak</h3><p>We don’t run a server. Your data has never been on a computer of ours, because there isn’t one.</p></div>
+      <div><h3>Nothing happens behind your back</h3><p>It proposes, you see the exact change, and you say yes. If anything looks different a moment later, it stops.</p></div>
+      <div><h3>Anyone can check</h3><p>The app is open source, down to the last line. <a href={site.repo}>Read it on GitHub</a>, or ask someone you trust to.</p></div>
+    </div>
+    <p class="sub fine">Connect Google, ChatGPT or a server, and some things do leave your phone. <a href="/how-it-works/#what-leaves">Here’s exactly what</a>.</p>
+  </section>
+
+  <section class="wrap section uses">
+    <h2>Good for ordinary Tuesdays</h2>
+    <ul>{uses.map((u) => <li><a href={`/use-cases/${u.id}/`}><b>{u.data.title}</b><span class="sub">{u.data.name}</span></a></li>)}</ul>
+  </section>
+
+  <section class="wrap section">
+    <div class="stack head"><h2>How can a phone do this?</h2><p class="lead sub">We wrote it down in plain words, for anyone who’s curious about AI that stays home. <a href="/learn/">Start with lesson one</a>.</p></div>
     <div class="posts">{picks.map((post) => <PostCard {post} />)}</div>
   </section>
-  <GetIt scene="dawn" />
+  <GetIt />
 </Base>
 <style>
-  .hero { padding-top: clamp(120px, 13vw, 176px); padding-bottom: 56px; overflow: clip }
-  .intro { display: grid; justify-items: center; text-align: center; gap: 24px }
-  h1 { font-size: clamp(42px, 6.1vw, 82px); line-height: 1.03 } h1 span { display: block; text-wrap: balance } .intro .lead { max-width: 31em } .intro .actions { justify-content: center }
-  .head { margin-bottom: clamp(40px, 5vw, 64px); max-width: 780px }
-  .jobs { display: grid; gap: clamp(56px, 8vw, 110px) }
-  .jobs article { display: grid; gap: 28px }
-  .jobs h3 { font-size: clamp(28px, 3.3vw, 42px); line-height: 1.08; letter-spacing: -.032em }
-  .jobs .stack > p:not(.sub) { font-size: 20px }
+  .hero { padding-top: clamp(100px, 7.6vw, 112px); display: grid; gap: clamp(24px, 2.4vw, 32px) }
+  .intro { display: grid; gap: 18px } h1 { font-size: clamp(42px, 7.35vw, 90px); letter-spacing: -.05em; line-height: .98; text-wrap: wrap } h1 span { color: var(--p3) } .intro .lead { max-width: 32em }
+  @media (min-width: 1000px) { .intro { position: relative } h1 span { display: block } .intro .lead { position: absolute; right: 0; bottom: 2px; width: 60%; font-size: 21px } }
+  .get { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center }
+  .met { display: grid; gap: 48px } .both { display: grid; gap: 16px; align-content: center }
+  .talk { padding: 26px 28px; display: grid; gap: 12px; justify-items: start } .q { justify-self: end; background: var(--bg); padding: 11px 18px; border-radius: 22px 22px 6px 22px } .a { font-size: 21px; line-height: 1.35; letter-spacing: -.02em } .mine { background: var(--p1) } .mine .a { font-weight: 700; font-size: 26px; line-height: 1.2 }
+  @media (min-width: 900px) { .met { grid-template-columns: 1.15fr 1fr; gap: 72px } }
+  .one { margin-top: var(--gap); padding-block: clamp(80px, 10vw, 150px) } .one h2 { font-size: clamp(46px, 8.4vw, 118px); line-height: .96; letter-spacing: -.052em; max-width: 9.4em } .cols { display: grid; gap: 24px 64px; padding-top: clamp(36px, 5vw, 64px); font-size: 21px; line-height: 1.45; max-width: 960px } @media (min-width: 760px) { .cols { grid-template-columns: 1fr 1fr } }
+  .half { display: grid; gap: 40px } @media (min-width: 900px) { .half { grid-template-columns: 1fr 1fr; gap: 72px; align-items: center } } .door { min-height: 320px; border-radius: 36px }
+  .head { margin-bottom: clamp(36px, 4.4vw, 56px); max-width: 820px }
+  .brains { display: grid; gap: 16px; padding-top: 40px } .brains > * { border-radius: 32px; padding: 28px; display: grid; gap: 8px; align-content: start } .brains h3 { font-size: 27px } @media (min-width: 860px) { .brains { grid-template-columns: 1.35fr 1fr 1fr } }
+  .keys { font-size: clamp(24px, 3vw, 36px); line-height: 1.2; letter-spacing: -.03em; font-weight: 700; padding-top: 40px; max-width: 24em; text-wrap: balance } .keys a { font-size: 18px; letter-spacing: -.01em; white-space: nowrap }
+  .facts { display: grid; gap: 44px 64px } .facts h3 { font-size: clamp(25px, 2.7vw, 34px); letter-spacing: -.03em; line-height: 1.1; padding-bottom: 10px } .facts p { font-size: 19px; max-width: 28em } @media (min-width: 760px) { .facts { grid-template-columns: 1fr 1fr } } .fine { padding-top: 48px }
+  .uses ul { list-style: none; padding: 28px 0 0 } .uses a { display: grid; gap: 2px 32px; padding: 20px 0; text-decoration: none; border-top: 1px solid var(--line) } .uses b { font-size: clamp(22px, 2.8vw, 32px); line-height: 1.15; letter-spacing: -.03em } .uses a:hover b { color: var(--p3) } @media (min-width: 860px) { .uses a { grid-template-columns: 1fr auto; align-items: baseline } }
   .posts { display: grid; gap: 40px 28px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)) }
-  .ask { display: grid; gap: 40px }
-  @media (min-width: 860px) {
-    .jobs article { grid-template-columns: 1.25fr 1fr; gap: 72px; align-items: center } .jobs article:nth-child(even) { grid-template-columns: 1fr 1.25fr } .jobs article:nth-child(even) .panel { order: 2 }
-    .ask { grid-template-columns: 1fr 1.1fr; gap: 72px; align-items: center }
-  }
-  .dark { background: #0d0d0f; color: #f5f5f7; margin-top: var(--gap); padding-block: clamp(80px, 9vw, 128px) }
-  @media (prefers-color-scheme: dark) { .dark { background: #17171b } }
-  .dark h2 { max-width: 14em }
-  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 36px 40px; padding: 64px 0 52px }
-  .facts h3 { padding-bottom: 8px } .facts p, .fine { color: #b9b9c0 } .fine a { color: #f5f5f7 }
-  .more a { display: grid; gap: 4px 32px; padding: 26px 0; text-decoration: none } .more a:hover h3 { text-decoration: underline; text-decoration-thickness: 2px }
-  @media (min-width: 760px) { .more a { grid-template-columns: 1fr 2fr } }
 </style>

@@ -1,0 +1,52 @@
+---
+title: How your phone knows that banana bread is something sweet
+seoTitle: Embeddings explained with real numbers you can try
+description: Embeddings turn text and photos into numbers, so a search can match meaning instead of words. Try eight real searches, including one that goes wrong.
+date: 2026-12-24
+kind: Explained
+art: fingerprint
+lesson: 4
+next: [what-is-rag, search-iphone-photos-by-description, small-model-big-library]
+---
+
+import Fingerprints from '../../components/Fingerprints.astro';
+
+Your recipe says “Mash three ripe bananas. Bake for 55 minutes.” You search for “something sweet to bake”. The word “sweet” isn’t in there. A normal search finds nothing.
+
+A search with embeddings finds it at once. Here’s how, with real numbers.
+
+## Everything gets a fingerprint
+
+An **embedding** is a list of numbers that stands for what something means. A model reads a text or looks at a picture, and puts out the list. AI Thing uses 256 numbers for each one, made by EmbeddingGemma 2, a model from Google that runs on the iPhone.
+
+You can’t read these numbers. No single one means “food” or “urgent”. But there’s one thing they’re made for: **if two things mean something similar, their lists are similar.** That works across a whole sentence, across languages to a degree, and between words and photos.
+
+256 numbers happen to fit in a square of 16 by 16. So we drew them.
+
+## Try it
+
+These are eight made-up notes and eight searches. The squares and the scores are real. We ran them through the same model the app uses.
+
+<Fingerprints />
+
+The score says how closely two lists point in the same direction. It’s called cosine similarity. A score of 1 means identical. In practice, even unrelated texts score around 0.55 here, so what counts is who’s ahead, and by how much.
+
+## Look at the last one
+
+“How do I get out of the apartment” should lead to the rental agreement. It leads to the cabin notes instead, 0.67 to 0.64. The notes say “before you leave”, and to the model that looked close enough.
+
+We could have picked a nicer example. But this is what search by meaning is like: very good, and sometimes confidently a little off. So a decent app does three more things:
+
+1. **It searches for words, too.** Names, numbers and codes have no “meaning” to compare. Exact matching finds them best.
+2. **It passes on several results.** The right one was in second place, and the model that writes the answer gets to see it.
+3. **It shows you the source,** so you can tell in a second if it’s the wrong page.
+
+## Why not send this to a server?
+
+People often assume that a list of numbers is anonymous. It isn’t, quite. Researchers have [rebuilt short texts from their embeddings](https://arxiv.org/abs/2310.06816), in most cases word for word. So treat embeddings like the documents they came from. In AI Thing, they’re made on the phone and stay there.
+
+They’re small as well. At about 1 KB each, 20,000 photos need about 20 MB. That’s roughly the size of a few photos, to be able to find any of them.
+
+## Where you’ve met them before
+
+Recommendations, “similar images”, spam filters, the search in many apps: embeddings do quiet work in all of them. They’re also the first half of [RAG](/blog/what-is-rag/), the method that lets an AI answer from your documents. That’s the next lesson.

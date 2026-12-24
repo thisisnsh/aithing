@@ -1,0 +1,15 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import ThingList from '../../components/ThingList.astro';
+import GetIt from '../../components/GetIt.astro';
+import { pages } from '../../lib/site';
+const uses = (await getCollection('uses')).sort((a, b) => a.data.order - b.data.order);
+---
+<Base title={pages.uses.title} description={pages.uses.description} card="uses" crumbs={[{ name: 'Good for', path: '/use-cases/' }]}>
+  <div class="wrap top stack"><h1>For the ordinary Tuesdays.</h1><p class="lead sub">Nobody needs superintelligence to buy a lamp. You need it when the lamp breaks, and the receipt is one of nine thousand photos.</p></div>
+  <div class="wrap list"><ThingList items={uses} base="/use-cases/" /></div>
+  <div class="wrap section stack"><h2>Not on the list?</h2><p class="lead sub">Describe your own chore in a sentence and AI Thing builds the tool for it. <a href="/features/custom-things/">Make your own</a>, or see <a href="/features/">everything it does</a>.</p></div>
+  <GetIt />
+</Base>
+<style>.top { padding-top: clamp(130px, 13vw, 180px) } .list { padding-top: 64px }</style>

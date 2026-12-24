@@ -1,0 +1,30 @@
+name: Meetings
+order: 3
+art: table
+title: Walk in like you’ve read everything.
+seoTitle: Prepare for meetings with private AI on iPhone
+description: Who’s coming, the document they sent and what you agreed last time. A private AI on your iPhone gathers it before the meeting, without uploading a thing.
+summary: Who’s coming, and what you should have read.
+lead: Two minutes before the meeting you’re looking for the document, the last email and the name of the person across the table. Look here first.
+cases: [monday, lisbon]
+tries: [What do I need for the 3 o’clock?, Who’s coming on Thursday?, What did we decide about the kitchen?, Find the whiteboard from last week, Last email from Priya]
+points:
+  - title: One page per meeting
+    text: Open an upcoming event to see its guests, and the files and photos that go with it. If you want it shorter, ask for a summary.
+  - title: The whiteboard you photographed
+    text: Text in your pictures is searchable. So is the slide you snapped from the third row.
+  - title: No more double booking
+    text: It compares your work and private calendars and finds an hour that’s free in both. Your colleagues don’t get to see why.
+  - title: Work stays at work
+    text: Client names and contracts don’t belong in a chatbot’s history. With the model on your phone, they don’t have to go there.
+stays: Everything is gathered and summarized on your iPhone. If your company has rules about AI services, ask what they say about software that runs on the device.
+limits:
+  - It doesn’t record, transcribe or join meetings.
+  - Email isn’t part of the page until you ask for it.
+faq:
+  - q: Does it work with my work calendar?
+    a: Yes, if the account is on your iPhone and your company allows apps to read it.
+  - q: Can it write the follow-up email?
+    a: It can write a draft for you to copy. It can’t send anything.
+posts: [is-it-safe-to-upload-documents-to-chatgpt, on-device-ai-vs-cloud-ai]
+related: [calendar, people, ask]

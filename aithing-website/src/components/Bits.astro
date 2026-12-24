@@ -1,0 +1,56 @@
+---
+// Quantization you can see: one picture, stored with fewer and fewer tones per pixel.
+const steps = [[16, '3.8 GB'], [8, '1.9 GB'], [4, '0.94 GB'], [2, '0.47 GB'], [1, '0.24 GB']] as const;
+---
+<figure class="bits panel">
+  <div class="art"><canvas aria-hidden="true"></canvas></div>
+  <div class="row" role="group" aria-label="Bits per number">{steps.map(([b]) => <button type="button" data-b={b} aria-pressed={b === 16 ? 'true' : 'false'}>{b} bit</button>)}</div>
+  <figcaption aria-live="polite"></figcaption>
+</figure>
+<script>
+  const say: Record<number, [string, string]> = {
+    16: ['65,536 tones', '3.8 GB. This is how the numbers are usually published.'],
+    8: ['256 tones', '1.9 GB. Half the space, and you can’t see a difference.'],
+    4: ['16 tones', '0.94 GB. Look closely and the sky has steps. The picture is still all there.'],
+    2: ['4 tones', '0.47 GB. You can tell what it is, and the fine parts are gone.'],
+    1: ['2 tones', '0.24 GB. Now it’s a guess.'],
+  };
+  document.querySelectorAll<HTMLElement>('.bits').forEach((root) => {
+    const canvas = root.querySelector('canvas')!, c = canvas.getContext('2d')!, w = (canvas.width = 480), h = (canvas.height = 270);
+    let bits = 16;
+    const light = (x: number, y: number) => {
+      const u = x / w, v = y / h, sun = Math.hypot(u - 0.66, (v - 0.46) * 0.56);
+      const hill = (base: number, a: number, f: number, p: number) => base + a * Math.sin(u * f + p) + a * 0.5 * Math.sin(u * f * 2.3 + p * 2);
+      if (v > hill(0.86, 0.04, 5, 1)) return 0.93 + 0.07 * v;
+      if (v > hill(0.72, 0.05, 7, 3)) return 0.72 + (v - 0.6) * 0.35;
+      if (v > hill(0.6, 0.05, 4, 0.4)) return 0.5 + (v - 0.5) * 0.4;
+      return sun < 0.085 ? 0.02 : Math.min(0.62, 0.1 + sun * 0.75 + v * 0.05);
+    };
+    const paint = () => {
+      const probe = document.createElement('i'); probe.hidden = true; root.append(probe);
+      const one = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+      const tones = [0, 1, 2, 3, 4].map((i) => { probe.style.color = `var(--p${i})`; one.fillStyle = getComputedStyle(probe).color; one.fillRect(0, 0, 1, 1); return [...one.getImageData(0, 0, 1, 1).data]; });
+      probe.remove();
+      const top = 2 ** bits - 1, image = c.createImageData(w, h);
+      for (let i = 0; i < w * h; i++) {
+        const t = (Math.round(light(i % w, Math.floor(i / w)) * top) / top) * 4, a = Math.min(3, Math.floor(t)), k = t - a;
+        for (let n = 0; n < 3; n++) image.data[i * 4 + n] = tones[a][n] * (1 - k) + tones[a + 1][n] * k;
+        image.data[i * 4 + 3] = 255;
+      }
+      c.putImageData(image, 0, 0);
+    };
+    const pick = (b: number) => {
+      bits = b; paint();
+      root.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.b! === b)));
+      root.querySelector('figcaption')!.innerHTML = `<b>${say[b][0]}</b> ${say[b][1]}`;
+    };
+    root.querySelectorAll('button').forEach((x) => x.addEventListener('click', () => pick(+x.dataset.b!)));
+    addEventListener('theme', paint); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint);
+    pick(16);
+  });
+</script>
+<style>
+  .bits { padding: 12px 12px 22px; display: grid; gap: 16px } .art { border-radius: 26px; aspect-ratio: 16 / 9 } canvas { width: 100%; height: 100%; display: block }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; padding-inline: 10px } button { font: inherit; font-size: 16px; border: 0; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--bg); color: var(--ink); cursor: pointer } button[aria-pressed=true] { background: var(--p3); color: var(--on-p); font-weight: 600 }
+  figcaption { padding-inline: 12px; font-size: 17px; line-height: 1.45; min-height: 3em } figcaption :global(b) { display: block }
+</style>

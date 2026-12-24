@@ -4,19 +4,30 @@ import Base from '../../layouts/Base.astro';
 import PostCard from '../../components/PostCard.astro';
 import { pages } from '../../lib/site';
 // Posts of the same day keep this order.
-const order = ['on-device-ai-vs-cloud-ai', 'clean-up-duplicate-photos-iphone', 'prompt-injection-no-hands', 'search-iphone-photos-by-description', 'small-model-big-library', 'iphone-background-limits', 'ai-thing-for-iphone'];
-const posts = (await getCollection('blog')).sort((a, b) => +b.data.date - +a.data.date || order.indexOf(a.id) - order.indexOf(b.id));
-const [first, ...rest] = posts;
+const order = ['is-it-safe-to-upload-documents-to-chatgpt', 'embeddings-explained', 'which-iphones-can-run-local-ai', 'can-you-use-chatgpt-offline', 'apple-intelligence-on-device-or-cloud', 'how-an-llm-fits-on-a-phone', 'prompt-injection-no-hands', 'clean-up-duplicate-photos-iphone', 'what-is-on-device-ai'];
+const place = (id: string) => (order.indexOf(id) + 1 || 99);
+const posts = (await getCollection('blog')).sort((a, b) => +b.data.date - +a.data.date || place(a.id) - place(b.id));
+const kinds = [
+  ['Guide', 'Things to do', 'Get something done, step by step.'],
+  ['Explained', 'Things to know', 'How AI on a phone works, in plain words. In order, it’s a <a href="/learn/">short course</a>.'],
+  ['Inside AI Thing', 'How we built it', 'What we tried, what we measured, and what went wrong.'],
+  ['News', 'News', ''],
+] as const;
+const [first] = posts;
 ---
 <Base title={pages.blog.title} description={pages.blog.description} card="blog" crumbs={[{ name: 'Blog', path: '/blog/' }]}>
-  <div class="wrap top"><h1>Blog</h1><p class="lead sub">Guides for getting your phone in order, and honest notes on building AI that runs on it.</p>
+  <div class="wrap top"><h1>Notes on AI that stays home</h1><p class="lead sub">Guides for a tidier phone, plain explanations of the technology, and honest notes from building it.</p>
     <PostCard post={first} heading="h2" large />
-    <div class="posts">{rest.map((post) => <PostCard {post} heading="h2" />)}</div>
-    <p class="sub">New posts are also in the <a href="/rss.xml">RSS feed</a>.</p>
   </div>
+  {kinds.map(([kind, title, about]) => { const list = posts.filter((p) => p.data.kind === kind && p !== first); return list.length > 0 && (
+    <section class="wrap section"><div class="stack head"><h2>{title}</h2>{about && <p class="sub" set:html={about} />}</div><div class="posts">{list.map((post) => <PostCard {post} />)}</div></section>
+  ); })}
+  <p class="wrap sub feed">New posts are also in the <a href="/rss.xml">RSS feed</a>.</p>
 </Base>
 <style>
-  .top { padding-top: clamp(130px, 14vw, 190px); display: grid; gap: 28px }
-  .top > :global(article) { margin: 36px 0 48px }
-  .posts { display: grid; gap: 52px 28px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); padding-bottom: 32px }
+  .top { padding-top: clamp(130px, 13vw, 180px); display: grid; gap: 24px } h1 { max-width: 11em }
+  .top > :global(article) { margin-top: 44px }
+  .head { margin-bottom: 36px; gap: 8px }
+  .posts { display: grid; gap: 52px 28px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)) }
+  .feed { padding-top: 72px }
 </style>

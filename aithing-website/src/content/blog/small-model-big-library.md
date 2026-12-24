@@ -3,12 +3,13 @@ title: How a 1.7 GB model answers questions about your whole phone
 seoTitle: How a small on-device model answers big questions
 description: A small model can’t read 20,000 photos. It doesn’t have to. How AI Thing splits a question into search and writing so it can run on an iPhone.
 date: 2026-12-24
-kind: How it works
-scene: forest
-feature: ask
+kind: Inside AI Thing
+art: stack
+lesson: 6
+next: [prompt-injection-no-hands, embeddings-explained, why-local-ai-speed-is-about-memory]
 ---
 
-The model that writes AI Thing’s answers is Qwen3.5 2B, a 1.74 GB download. That’s small. It can’t hold your photo library in its head, and it doesn’t know much about the world. So we don’t ask it to do either.
+The model that writes AI Thing’s answers is Qwen3.5 2B, a 1.74 GB download. That’s small. It can’t hold your photo library in its head, and it doesn’t know much about the world. So we don’t ask it to do either. This is how it still manages to know when your lease ends. (New to all this? Start with [what on-device AI is](/blog/what-is-on-device-ai/).)
 
 ## Search first, write second
 
@@ -19,13 +20,13 @@ When you ask “When does my lease end?”, this happens:
 3. **Weak matches are thrown out.** Better to find nothing than to hand the model something unrelated.
 4. **The model writes the answer** from a few numbered results. Those numbers are the sources you can tap.
 
-The model never sees most of your phone. It sees a handful of items that probably hold the answer.
+This pattern has a name, [retrieval-augmented generation](/blog/what-is-rag/). The model never sees most of your phone. It sees a handful of items that probably hold the answer.
 
 ## Two kinds of search at once
 
 **Words** are matched with SQLite’s full-text search. It’s great for names, numbers and anything you’d put in quotes.
 
-**Meaning** is matched with EmbeddingGemma 2, which turns text and pictures into 256 numbers each. Things that mean something similar get similar numbers. This is how “cancel the apartment” finds a page that says “notice period”.
+**Meaning** is matched with EmbeddingGemma 2, which turns text and pictures into 256 numbers each. Things that mean something similar get [similar numbers](/blog/embeddings-explained/). This is how “cancel the apartment” finds a page that says “notice period”.
 
 Those numbers take about 1 KB per item, so 20,000 photos need about 20 MB. At that size there’s no need for a special database. The app loads them into memory and compares them all.
 

@@ -1,0 +1,29 @@
+name: Screenshots
+order: 5
+art: shots
+title: Three thousand screenshots. You meant to do something with them.
+seoTitle: Organize and clean up iPhone screenshots with AI
+description: Sort iPhone screenshots into receipts, tickets, codes and chats, find one by the words in it, and clear out the rest. The AI runs on your iPhone.
+summary: Sorted by what they were for, and searchable by what they say.
+lead: A recipe, a boarding pass, a joke, a login code from last spring. A screenshot is a note to yourself that you never read again. AI Thing reads them all.
+cases: [piles, lisbon]
+tries: [The recipe with chickpeas, Login codes, That quote about the sea, Directions to the cabin, Tickets for Friday]
+points:
+  - title: Sorted by purpose
+    text: Receipts, tickets, codes and conversations each get a pile. Keep the first two, laugh at the last one, and let go of the codes.
+  - title: Found by any word in them
+    text: You remember one ingredient, or one line of the joke. That’s enough.
+  - title: Cleared in one go
+    text: Go through a pile, take out what you want to keep, and approve the rest. They wait in Recently Deleted for up to 30 days.
+  - title: Old ones speak up
+    text: It suggests screenshots that have probably done their job. You decide if they have.
+stays: Screenshots hold passwords, addresses and private chats. That’s why they’re read on your iPhone and nowhere else.
+limits:
+  - Sorting looks for English words. The others land in “other”, and can still be searched.
+faq:
+  - q: Can it delete screenshots automatically?
+    a: No, and it never will without asking. It lines them up, and you approve.
+  - q: Does it work with screenshots from my Mac?
+    a: Yes, if they’re in your photo library.
+posts: [clean-up-duplicate-photos-iphone, search-iphone-photos-by-description]
+related: [photos, custom-things, ask]

@@ -1,8 +1,8 @@
 ---
 import Mark from './Mark.astro';
-const links = [['Features', '/features/'], ['How it works', '/how-it-works/'], ['Models', '/models/'], ['Blog', '/blog/'], ['Help', '/help/']];
+const links = [['Why private', '/private-superintelligence/'], ['What it does', '/features/'], ['How it works', '/how-it-works/'], ['Models', '/models/'], ['Learn', '/learn/']];
 const here = Astro.url.pathname;
-const isHere = (path: string) => here.startsWith(path);
+const isHere = (path: string) => here.startsWith(path) || (path === '/learn/' && here.startsWith('/blog/')) || (path === '/features/' && here.startsWith('/use-cases/'));
 ---
 <header>
   <div class="wrap">

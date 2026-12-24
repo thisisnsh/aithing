@@ -1,0 +1,36 @@
+---
+// What a number of words per second feels like. The speeds are arithmetic: bandwidth divided by size.
+const sizes = [1, 2, 4, 12];
+---
+<figure class="speed panel">
+  <div class="row" role="group" aria-label="Size of the model">{sizes.map((s) => <button type="button" data-s={s} aria-pressed={s === 2 ? 'true' : 'false'}>{s} GB model</button>)}</div>
+  <div class="out"><p class="ghost" aria-hidden="true"></p><p class="text" aria-hidden="true"></p></div>
+  <figcaption class="small sub" aria-live="polite"></figcaption>
+</figure>
+<script>
+  const text = 'Your lease ends on December 31, 2027. You have to give three months’ notice in writing, so a letter should reach the landlord by the end of September. The agreement doesn’t mention a way to leave earlier. Shall I add a reminder to your calendar?';
+  const parts = text.match(/\S{1,5}\s?|\s/g)!, bandwidth = 60, calm = matchMedia('(prefers-reduced-motion: reduce)');
+  document.querySelectorAll<HTMLElement>('.speed').forEach((root) => {
+    const out = root.querySelector('.text')!, note = root.querySelector('figcaption')!;
+    let timer = 0;
+    root.querySelector('.ghost')!.textContent = text;
+    const run = (size: number, quiet = false) => {
+      const rate = bandwidth / size;
+      root.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.s! === size)));
+      note.textContent = `60 GB per second, divided by ${size} GB, is ${rate} tokens per second at best.`;
+      cancelAnimationFrame(timer);
+      if (calm.matches || quiet) { out.textContent = text; return; }
+      const from = performance.now();
+      const step = (now: number) => { const n = Math.floor(((now - from) / 1000) * rate); out.textContent = parts.slice(0, n).join(''); if (n < parts.length) timer = requestAnimationFrame(step); };
+      timer = requestAnimationFrame(step);
+    };
+    root.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => run(+b.dataset.s!)));
+    run(2, true);
+    new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); run(2); } }, { threshold: 0.6 }).observe(root);
+  });
+</script>
+<style>
+  .speed { padding: 22px; display: grid; gap: 18px } .row { display: flex; flex-wrap: wrap; gap: 6px }
+  button { font: inherit; font-size: 16px; border: 0; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--bg); color: var(--ink); cursor: pointer } button[aria-pressed=true] { background: var(--p3); color: var(--on-p); font-weight: 600 }
+  .out { display: grid; font-size: 21px; line-height: 1.4; letter-spacing: -.02em; background: var(--bg); border-radius: 22px; padding: 18px 22px } .out > * { grid-area: 1 / 1 } .ghost { visibility: hidden }
+</style>

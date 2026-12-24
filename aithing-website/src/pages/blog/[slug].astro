@@ -1,7 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import Scene from '../../components/Scene.astro';
+import Pixels from '../../components/Pixels.astro';
 import PostCard from '../../components/PostCard.astro';
 import GetIt from '../../components/GetIt.astro';
 import { date, minutes, site } from '../../lib/site';
@@ -9,32 +9,43 @@ export async function getStaticPaths() {
   return (await getCollection('blog')).map((post) => ({ params: { slug: post.id }, props: { post } }));
 }
 const { post } = Astro.props;
-const { Content } = await render(post);
-const p = post.data;
-const others = (await getCollection('blog')).filter((o) => o.id !== post.id);
-const related = [...others.filter((o) => o.data.kind === p.kind), ...others.filter((o) => o.data.kind !== p.kind)].slice(0, 3);
+const { Content, headings } = await render(post);
+const p = post.data, all = await getCollection('blog');
+const next = p.next.map((id) => all.find((o) => o.id === id) ?? (() => { throw new Error(`${post.id} links to ${id}, which doesn't exist`); })());
+const lessons = all.filter((o) => o.data.lesson).sort((a, b) => a.data.lesson! - b.data.lesson!);
+const after = p.lesson && lessons[p.lesson];
+const parts = headings.filter((h) => h.depth === 2);
 const path = `/blog/${post.id}/`;
 const data = [{
   '@type': 'BlogPosting', headline: p.title, description: p.description, url: site.url + path, mainEntityOfPage: site.url + path,
   image: `${site.url}/social/blog-${post.id}.png`, datePublished: p.date.toISOString(), dateModified: (p.updated ?? p.date).toISOString(),
   author: { '@type': 'Organization', name: site.name, url: `${site.url}/` }, publisher: { '@type': 'Organization', name: site.name, url: `${site.url}/`, logo: `${site.url}/apple-touch-icon.png` },
+  ...(p.lesson && { isPartOf: { '@type': 'Course', name: 'On-device AI explained', url: `${site.url}/learn/`, description: 'How a phone runs AI, in seven short lessons.', provider: { '@type': 'Organization', name: site.name, url: `${site.url}/` } } }),
 }];
 ---
-<Base title={`${p.seoTitle ?? p.title} | AI Thing`} description={p.description} card={`blog-${post.id}`} type="article" published={p.date} updated={p.updated} data={data} crumbs={[{ name: 'Blog', path: '/blog/' }, { name: p.title, path }]}>
-  <article class="wrap">
-    <header><p class="sub"><a href="/blog/">Blog</a>, {p.kind.toLowerCase()}</p><h1>{p.title}</h1>
-      <p class="sub small"><time datetime={p.date.toISOString()}>{date(p.date)}</time>, {minutes(post.body)} min read{p.updated && `, updated ${date(p.updated)}`}</p></header>
-    <Scene name={p.scene} class="photo" sizes="(max-width: 1200px) 95vw, 1160px" eager />
-    <div class="prose"><Content /></div>
+<Base title={`${p.seoTitle ?? p.title} | AI Thing`} description={p.description} card={`blog-${post.id}`} type="article" published={p.date} updated={p.updated} data={data} crumbs={[p.lesson ? { name: 'Learn', path: '/learn/' } : { name: 'Blog', path: '/blog/' }, { name: p.title, path }]}>
+  <article>
+    <header class="wrap"><div class="stack">
+      <p class="sub">{p.lesson ? <><a href="/learn/">Learn</a>, lesson {p.lesson} of {lessons.length}</> : <><a href="/blog/">Blog</a>, {p.kind === 'Inside AI Thing' ? p.kind : p.kind.toLowerCase()}</>}</p><h1>{p.title}</h1>
+      <p class="sub small"><time datetime={p.date.toISOString()}>{date(p.date)}</time>, {minutes(post.body)} min read{p.updated && `, updated ${date(p.updated)}`}</p></div>
+      <div class="art"><Pixels name={p.art} cols={57} rows={48} /></div></header>
+    <div class="wrap body">
+      {parts.length > 2 && <nav class="small" aria-label="On this page"><p class="sub">On this page</p>{parts.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}</nav>}
+      <div class="prose"><Content />
+        {after && <a class="after hot" href={`/blog/${after.id}/`}><span class="small">Lesson {after.data.lesson}</span><b>{after.data.title}</b></a>}
+        {p.lesson === lessons.length && <a class="after hot" href="/how-it-works/"><span class="small">That was the last lesson</span><b>Now follow one question through a phone</b></a>}
+      </div>
+    </div>
   </article>
-  <section class="wrap section"><h2>Keep reading</h2><div class="posts">{related.map((o) => <PostCard post={o} />)}</div></section>
-  <GetIt scene={p.scene} />
+  <section class="wrap section"><h2>Read next</h2><div class="posts">{next.map((o) => <PostCard post={o} />)}</div></section>
+  <GetIt />
 </Base>
 <style>
-  article { padding-top: clamp(120px, 12vw, 164px) }
-  header { display: grid; gap: 20px; max-width: 900px; margin-inline: auto; padding-bottom: 44px; text-align: center; justify-items: center }
-  h1 { font-size: clamp(38px, 5.2vw, 64px); line-height: 1.04 }
-  article > :global(.photo) { height: clamp(220px, 34vw, 420px); object-position: 50% 58%; border-radius: 36px }
-  .prose { margin: 52px auto 0 }
+  header { padding-top: clamp(116px, 10vw, 150px); display: grid; gap: 36px } h1 { font-size: clamp(38px, 4.9vw, 64px); line-height: 1.03 }
+  .art { min-height: 240px; border-radius: 36px } @media (min-width: 900px) { header { grid-template-columns: 1.3fr 1fr; gap: 64px; align-items: center } .art { min-height: 400px } }
+  .body { padding-top: 60px; display: grid; gap: 40px; grid-template-columns: minmax(0, 1fr) } .prose { font-size: 19px }
+  nav { display: grid; gap: 9px; align-content: start } nav a { text-decoration: none; line-height: 1.35 } nav a:hover { text-decoration: underline }
+  @media (min-width: 1000px) { .body { grid-template-columns: 230px minmax(0, var(--text)); gap: 84px } nav { position: sticky; top: 110px; align-self: start } } @media (max-width: 999px) { nav { display: none } .prose { margin-inline: auto; width: 100% } }
+  .after { display: grid; gap: 4px; border-radius: 28px; padding: 24px 28px; text-decoration: none; margin-top: 56px } .after b { font-size: 26px; line-height: 1.12; letter-spacing: -.03em }
   .posts { display: grid; gap: 40px 28px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); padding-top: 36px }
 </style>

@@ -2,22 +2,33 @@
 import Page from '../layouts/Page.astro';
 import { site } from '../lib/site';
 ---
-<Page page="about" name="About" heading="Help shouldn’t cost you your privacy" lead="The most useful assistant is one that knows your life. That’s also the last thing you should have to hand to a company. AI Thing is an attempt to get one without the other.">
-  <h2>The idea</h2>
-  <p>Open models have become small enough to run on a phone and good enough to be useful there. That makes a different kind of assistant possible: one that comes to your data, instead of asking for a copy.</p>
-  <p>It won’t write a novel or beat the big models at a math contest. It will find the photo, name the scan and notice that you’re double-booked on Monday. Those are the chores that pile up, and they need your things more than they need a genius.</p>
-  <h2>What we hold ourselves to</h2>
-  <ul>
-    <li><strong>The phone comes first.</strong> Everything essential works without anyone else’s computer.</li>
-    <li><strong>You have the last word.</strong> Nothing changes until you’ve seen the exact change and said yes.</li>
-    <li><strong>Say what’s true.</strong> If a part is barely tested or a model gets things wrong, we write that down. The <a href={`${site.repo}/blob/main/docs/REQUIREMENTS.md`}>status page</a> is public.</li>
-    <li><strong>Models are replaceable.</strong> Yours to pick, and yours to swap when a better one comes out.</li>
-  </ul>
-  <h2>How it got here</h2>
-  <p>AI Thing started in 2025 as an app for the Mac: a small notch at the edge of the screen that ran tasks with the AI models you brought along. It went through eight releases, became open source, and taught us what people were uneasy about.</p>
-  <p>In December 2026 it was rebuilt for iPhone, with the model on the phone. The <a href="/og/">Mac site</a> is kept as it was. <a href="/blog/ai-thing-for-iphone/">What changed, and why</a>.</p>
-  <h2>Open source</h2>
-  <p>The iPhone app is licensed under the <a href={`${site.repo}/blob/main/LICENSE`}>GNU GPL, version 3</a>. You’re free to read, change and share it. The project isn’t taking code contributions right now, but bug reports and ideas are very welcome <a href={`${site.repo}/issues`}>on GitHub</a>.</p>
-  <h2>Contact</h2>
-  <p><a href={`mailto:${site.email}`}>{site.email}</a></p>
+<Page page="about" name="About" heading="Somebody should be on your side." lead="You’ve spent years telling your phone everything. It’s time something came of it, for you and for nobody else.">
+  <section class="wrap section say">
+    <p>Most assistants come with a second employer. They help you, and whatever you tell them goes back to the office. That was the price of help, because the intelligence lived on somebody else’s computer and your life had to travel to it.</p>
+    <p>Then the models got small. Small enough for a phone, and good enough to be useful there. Now the trip can go the other way. The intelligence comes to you, and stays.</p>
+    <p>AI Thing is an attempt at that. An AI that knows one person, works for one person, and has nobody else to answer to.</p>
+  </section>
+  <section class="section"><div class="hot"><div class="wrap promises">
+    <h2>What we promise</h2>
+    <dl>
+      <div><dt>It’s yours to keep</dt><dd>Free, with no account. The code is public under the GPL, so nobody can take back the copy you have. That includes us.</dd></div>
+      <div><dt>It works at home</dt><dd>Everything essential runs on your iPhone, without anyone else’s computer.</dd></div>
+      <div><dt>You have the last word</dt><dd>Nothing changes until you’ve seen the exact change and said yes.</dd></div>
+      <div><dt>We say what’s true</dt><dd>When a part is barely tested or a model gets things wrong, we write it down. The <a href={`${site.repo}/blob/main/docs/REQUIREMENTS.md`}>status page</a> is public.</dd></div>
+      <div><dt>No brain is forever</dt><dd>Models are yours to pick and yours to replace. What it knows about you stays with you.</dd></div>
+    </dl>
+  </div></div></section>
+  <section class="wrap section pair"><h2>How it got here</h2><div class="prose">
+    <p>AI Thing started in 2025 as a small notch at the edge of a Mac screen. It ran tasks with the AI models you brought along, went through eight releases and became open source.</p>
+    <p>In December 2026 it was rebuilt from scratch for iPhone, with the model on the phone, because by then the models had become small enough to move in. <a href="/blog/ai-thing-for-iphone/">What changed, and why</a>. The <a href="/og/">old site</a> is kept as it was.</p>
+  </div></section>
+  <section class="wrap section pair"><h2>Take part</h2><div class="prose">
+    <p>Bug reports and ideas are very welcome <a href={`${site.repo}/issues`}>on GitHub</a>. The project isn’t taking code contributions right now, but you’re free to read, change and share the code under the <a href={`${site.repo}/blob/main/LICENSE`}>GNU GPL, version 3</a>.</p>
+    <p>Or just write: <a href={`mailto:${site.email}`}>{site.email}</a></p>
+  </div></section>
 </Page>
+<style>
+  .say { display: grid; gap: 28px } .say p { font-size: clamp(23px, 2.9vw, 34px); line-height: 1.3; letter-spacing: -.025em; max-width: 30em } .say p:last-child { font-weight: 700 }
+  .promises { padding-block: clamp(76px, 9vw, 136px); display: grid; gap: 48px } dl { margin: 0 } dl div { border-top: 2px solid currentColor; padding: 22px 0; display: grid; gap: 4px 40px } dt { font-size: clamp(26px, 3.2vw, 40px); font-weight: 700; letter-spacing: -.035em; line-height: 1.08 } dd { font-size: 20px } @media (min-width: 860px) { dl div { grid-template-columns: 1fr 1.1fr; align-items: baseline } }
+  .pair { display: grid; gap: 28px } @media (min-width: 900px) { .pair { grid-template-columns: 1fr 1.6fr; gap: 64px } } .prose { font-size: 20px }
+</style>

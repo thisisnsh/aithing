@@ -1,0 +1,30 @@
+name: Mornings
+order: 6
+art: sunrise
+title: Your day, before it starts happening to you.
+seoTitle: A private daily briefing on your iPhone, with AI
+description: Today’s plans, what collides, whose birthday is coming and what’s waiting for a yes. A daily overview made on your iPhone, with nothing sent anywhere.
+summary: What’s on, what clashes, and what’s waiting for you.
+lead: Open it with your coffee. Today’s plans, the two that collide, a birthday next week and three small things it would like to tidy up. Then put the phone away.
+cases: [monday, reply]
+tries: [What’s on today?, What’s next week like?, Who’s still waiting for me?, Whose birthday is next?, When can I go for a run?]
+points:
+  - title: One screen
+    text: What’s coming up, what needs a decision, and what it found since yesterday. When there’s nothing, it says so.
+  - title: One notification, at most
+    text: Usually no more than one a day, and none at night. Something urgent, such as two plans about to overlap, may come sooner. Names and details never show on your lock screen.
+  - title: It works while you charge
+    text: iOS gives apps time in the background when the phone is plugged in. That’s when it reads what’s new.
+  - title: It learns what you wave away
+    text: Turn down the same kind of suggestion four times in a row, and it stops making it. You can see what it has picked up about you, correct it, or make it forget.
+stays: A summary of your day is a summary of your life. It’s written on your iPhone, and there’s no server that has read it.
+limits:
+  - iOS decides when apps may work in the background, so “daily” isn’t an exact hour.
+  - Mail is checked when you tap, never by itself.
+faq:
+  - q: Does it send a briefing at a fixed time?
+    a: No. iOS doesn’t let apps promise that. The overview is ready when you open the app.
+  - q: Does it drain my battery?
+    a: The first pass through a big library is hard work, and it pauses if the phone gets hot. After that, it only reads what’s new.
+posts: [iphone-background-limits, on-device-ai-vs-cloud-ai]
+related: [calendar, mail, people]

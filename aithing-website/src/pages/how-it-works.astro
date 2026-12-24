@@ -1,36 +1,59 @@
 ---
 import Page from '../layouts/Page.astro';
+import Pixels from '../components/Pixels.astro';
+import Fingerprints from '../components/Fingerprints.astro';
+import Leaves from '../components/Leaves.astro';
+import prints from '../data/fingerprints.json';
+const lease = prints.things[0];
 ---
-<Page page="how" name="How it works" heading="A small AI that lives on your phone" lead="Most AI apps send your question to a data center. AI Thing brings the model to your data instead. Here’s what that means in practice.">
-  <h2>1. You choose what it can see</h2>
-  <p>AI Thing starts with access to nothing. You turn on Photos, Files, Calendar, Mail or People one at a time, and iOS asks for permission for each. For files, you pick the folders.</p>
-  <h2>2. It reads on the phone</h2>
-  <p>The app makes an index, much like the one at the back of a book. It holds the text found in your pictures and documents, dates, places, and numbers that describe what each item is about. There are no copies of your photos or files in it.</p>
-  <p>The first pass takes a while if you have a big library. After that, only new and changed items are read.</p>
-  <h2>3. It finds, then answers</h2>
-  <p>When you ask something, ordinary code searches the index and picks a few good matches. A language model on your iPhone reads those and writes an answer, with a link to each item it used. <a href="/blog/small-model-big-library/">The longer explanation</a> has the numbers.</p>
-  <h2>4. You approve every change</h2>
-  <p>AI Thing can suggest deleting copies, naming a file or moving a meeting. You see the exact change first. When you approve, the app reads the item again, and stops if anything is different from what you saw.</p>
-  <p>The model itself can’t change anything. It can only write. <a href="/blog/prompt-injection-no-hands/">Why that matters</a>.</p>
+<Page page="how" name="How it works" heading="Follow one question through your phone." lead="“When does my lease end?” It takes a few seconds to type. Then a surprising amount happens, all of it in your hand.">
+  <section class="wrap section step">
+    <div><h2>It has already read the lease</h2><p>You let it into a folder last week. Since then it has opened every page, read the text, and written down what each one is about. It does that in numbers: 256 for every page and every photo.</p><p>Draw them as pixels and you get a square like this. It’s your lease, the way the model sees it.</p></div>
+    <div class="panel show"><div class="sheet"><b>{lease.title}</b><span>{lease.text}</span></div><span class="to" aria-hidden="true"></span><div class="art square"><canvas class="pixels" data-cols="16" data-p={lease.p} aria-hidden="true"></canvas></div></div>
+  </section>
 
-  <h2 id="what-leaves">What leaves your iPhone</h2>
-  <p>With nothing connected, only the request to download a model. Everything below is optional.</p>
-  <div class="table"><table>
-    <thead><tr><th>If you…</th><th>Who gets something</th><th>What they get</th></tr></thead>
-    <tbody>
-      <tr><td>Download a model</td><td>Hugging Face</td><td>Which file you want, and your IP address, like any website</td></tr>
-      <tr><td>Connect Google</td><td>Google</td><td>Search words, which can come from your question. The results are read only by the model on your iPhone</td></tr>
-      <tr><td>Connect ChatGPT</td><td>OpenAI</td><td>What you type to it, plus attachments you’ve reviewed</td></tr>
-      <tr><td>Add your own server</td><td>Whoever runs it, maybe you</td><td>What you type to it, plus attachments you’ve reviewed</td></tr>
-    </tbody>
-  </table></div>
-  <p>We’re not in the table because we don’t get anything. The full list is in the <a href="/privacy/">privacy policy</a>.</p>
+  <section class="wrap section">
+    <div class="stack head"><h2>Your question gets a square, too</h2><p class="lead sub">Then it’s a matter of finding squares that look alike. Try it. These are the real numbers, from the model AI Thing uses, and the words don’t have to match.</p></div>
+    <Fingerprints />
+    <p class="more">Want the longer version? <a href="/blog/embeddings-explained/">Embeddings, explained with a banana bread</a></p>
+  </section>
 
-  <h2>What it can’t do well</h2>
-  <ul>
-    <li><strong>It makes mistakes.</strong> A model that fits on a phone is no match for the largest ones. Check the sources when it matters.</li>
-    <li><strong>It’s bad at sums.</strong> Finding your receipts works. Adding them up isn’t something to trust a small language model with.</li>
-    <li><strong>It can’t work around the clock.</strong> iOS decides when apps may run in the background. <a href="/blog/iphone-background-limits/">What it does with that time</a>.</li>
-    <li><strong>Some parts know only English for now,</strong> such as sorting screenshots and finding dates in documents.</li>
-  </ul>
+  <section class="wrap section step flip">
+    <div><h2>It reads three pages, not three thousand</h2><p>Plain search code picks a few good matches and throws out the weak ones. Only then does the language model wake up. It gets your question and that handful of results, nothing more.</p><p>That’s the trick that lets a model of 1.7 GB answer questions about a whole phone. <a href="/blog/small-model-big-library/">Here are the details</a>.</p></div>
+    <div class="art pic"><Pixels name="hay" cols={64} rows={48} /></div>
+  </section>
+
+  <section class="wrap section">
+    <div class="hot reply"><p class="q">When does my lease end?</p><p class="a">December 31, 2027. You have to give three months’ notice.</p><p>From <u>scan_0042.pdf</u>. Tap it, and read the line yourself.</p></div>
+  </section>
+
+  <section class="wrap section step">
+    <div><h2>It can’t touch anything</h2><p>The model has no hands. It can write an answer or fill in a draft, and that’s all. Renaming, moving and deleting is done by ordinary code, after you’ve seen the exact change and said yes.</p><p>Then the app looks at the item once more. If anything is different from what you saw, it stops. <a href="/blog/prompt-injection-no-hands/">Why we built it that way</a>.</p></div>
+    <div class="panel show change"><p class="small sub">You see this first</p><p><s>scan_0042.pdf</s></p><p class="new">Rental agreement 2026.pdf</p><p class="small sub">Nothing is renamed until you approve. You can undo it later.</p></div>
+  </section>
+
+  <section class="wrap section">
+    <div class="stack head"><h2>What leaves your iPhone</h2><p class="lead sub">With nothing connected, only the request to download a model. Flip the switches to see what changes.</p></div>
+    <Leaves />
+  </section>
+
+  <section class="wrap section" id="limits">
+    <div class="stack head"><h2>What it can’t do well</h2><p class="lead sub">You’ll find these out anyway. Better from us.</p></div>
+    <div class="facts">
+      <div><h3>Be right every time</h3><p>A model that fits on a phone makes more mistakes than one that fills a building. That’s why you get the source with every answer.</p></div>
+      <div><h3>Math</h3><p>It finds your receipts and trips over the total. Finding is what it’s for.</p></div>
+      <div><h3>Work around the clock</h3><p>iOS decides when apps may run in the background. <a href="/blog/iphone-background-limits/">What it does with that time</a>.</p></div>
+      <div><h3>Speak every language, everywhere</h3><p>Sorting screenshots and spotting dates in documents rely on English words for now.</p></div>
+    </div>
+  </section>
 </Page>
+<style>
+  .step { display: grid; gap: 40px } .step p { font-size: 20px; max-width: 28em; padding-top: 18px } @media (min-width: 900px) { .step { grid-template-columns: 1fr 1.05fr; gap: 72px; align-items: center } .flip > :first-child { order: 2 } }
+  .show { min-height: 360px; padding: 32px; display: flex; align-items: center; justify-content: center; gap: clamp(14px, 3vw, 32px) } .sheet { background: var(--card); border-radius: 14px; padding: 22px 20px; width: 200px; aspect-ratio: 3 / 4; box-shadow: 0 0 0 1px var(--line), 0 12px 30px rgba(0, 0, 0, .1); font-size: 15px; line-height: 1.55 } .sheet b { display: block; font-size: 18px; padding-bottom: 8px }
+  .square { width: min(208px, 40vw); aspect-ratio: 1; border-radius: 14px; flex: none } .to { flex: none; width: 30px; height: 10px; background: repeating-linear-gradient(90deg, var(--p3) 0 6px, transparent 6px 12px) }
+  @media (max-width: 480px) { .show { flex-direction: column } .to { rotate: 90deg } }
+  .pic { min-height: 400px; border-radius: 36px } .head { margin-bottom: 44px } .more { padding-top: 20px }
+  .reply { border-radius: 40px; padding: clamp(28px, 5vw, 64px); display: grid; gap: 20px; font-size: 19px } .q { justify-self: end; background: var(--bg); color: var(--ink); border-radius: 26px 26px 6px 26px; padding: 13px 22px } .a { font-size: clamp(36px, 6.4vw, 84px); line-height: 1; letter-spacing: -.047em; font-weight: 700; max-width: 12em }
+  .change { flex-direction: column; align-items: flex-start; gap: 6px; padding: clamp(28px, 4vw, 52px) } .step .change p { padding: 0; font-size: 19px } .step .change .new { font-size: clamp(25px, 3vw, 38px); font-weight: 700; letter-spacing: -.035em; line-height: 1.1 } .step .change .small { font-size: 15px } .change s { color: var(--sub); font-family: ui-monospace, Menlo, monospace; font-size: 17px } .change .small:last-child { padding-top: 16px }
+  .facts { display: grid; gap: 44px 64px } .facts h3 { font-size: clamp(25px, 2.7vw, 34px); letter-spacing: -.03em; line-height: 1.1; padding-bottom: 10px } .facts p { font-size: 19px; max-width: 28em } @media (min-width: 760px) { .facts { grid-template-columns: 1fr 1fr } }
+</style>

@@ -3,8 +3,8 @@ title: How to find a photo on your iPhone by describing it
 description: Three ways to find a picture when you don’t remember the date, using the Photos app, the text inside an image, and search by meaning on your iPhone.
 date: 2026-12-24
 kind: Guide
-scene: coast
-feature: photos
+art: boat
+next: [embeddings-explained, clean-up-duplicate-photos-iphone, can-you-use-chatgpt-offline]
 ---
 
 You remember the photo perfectly. A red boat, evening light, somewhere in Greece. You just don’t remember when, and scrolling through 14,000 pictures won’t help. Here are three ways to find it, starting with what your iPhone can already do.
@@ -23,7 +23,7 @@ Many of the photos we look for are really documents: a receipt, a sign, a Wi-Fi 
 
 Sometimes you’re not sure it was a photo. Maybe it was a screenshot, or a PDF someone sent. That’s a gap AI Thing fills. It searches photos and documents together, by meaning and by the text inside them, and it does the work on your iPhone.
 
-It turns each picture into a list of 256 numbers that stand for what it shows. Your words are turned into numbers the same way, and the closest matches win. That’s why “something to sit on by the water” can find a photo of a bench at a lake, though nobody ever typed “bench”.
+It turns each picture into [a list of 256 numbers](/blog/embeddings-explained/) that stand for what it shows. Your words are turned into numbers the same way, and the closest matches win. That’s why “something to sit on by the water” can find a photo of a bench at a lake, though nobody ever typed “bench”.
 
 ## How to describe a photo so it gets found
 

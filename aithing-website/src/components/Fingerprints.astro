@@ -1,0 +1,48 @@
+---
+// Search by meaning, with real numbers from the model the app uses. See src/data/fingerprints.json.
+import data from '../data/fingerprints.json';
+const ranked = (q: (typeof data.queries)[number]) => data.things.map((t, i) => ({ ...t, i, score: q.scores[i] })).sort((a, b) => b.score - a.score);
+const first = data.queries[0];
+---
+<div class="prints">
+  <div class="asks" role="group" aria-label="Try a search">{data.queries.map((q, i) => <button type="button" data-q={i} aria-pressed={i === 0 ? 'true' : 'false'}>{q.text}</button>)}</div>
+  <div class="panel">
+    <div class="you"><div class="art"><canvas class="pixels query" data-cols="16" data-still data-p={first.p} aria-hidden="true"></canvas></div><div><p class="small sub">You type</p><p class="typed">{first.text}</p><p class="small sub">Its 256 numbers, drawn as pixels</p></div></div>
+    <ol>{ranked(first).map((t) => <li data-i={t.i} class:list={{ best: t.score === Math.max(...first.scores) }}><div class="art"><canvas class="pixels" data-cols="16" data-still data-p={t.p} aria-hidden="true"></canvas></div><div class="what"><b>{t.title}</b><span class="sub">{t.text}</span></div><span class="score">{t.score.toFixed(2)}</span></li>)}</ol>
+    <p class="small sub said" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+  import data from '../data/fingerprints.json';
+  import { redraw } from '../lib/paint';
+  const root = document.querySelector<HTMLElement>('.prints')!, list = root.querySelector('ol')!, said = root.querySelector('.said')!;
+  const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-q]')], calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const pick = (n: number) => {
+    const q = data.queries[n], rows = [...list.children] as HTMLElement[], from = new Map(rows.map((r) => [r, r.getBoundingClientRect().top]));
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === n)));
+    root.querySelector('.typed')!.textContent = q.text;
+    redraw(root.querySelector<HTMLCanvasElement>('.query')!, q.p);
+    const score = (r: HTMLElement) => q.scores[+r.dataset.i!];
+    rows.sort((a, b) => score(b) - score(a)).forEach((r, i) => { r.querySelector('.score')!.textContent = score(r).toFixed(2); r.classList.toggle('best', i === 0); list.append(r); });
+    if (!calm.matches) rows.forEach((r) => r.animate([{ transform: `translateY(${from.get(r)! - r.getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.3, 1.1, .35, 1)' }));
+    const best = data.things[+rows[0].dataset.i!];
+    said.textContent = n === data.queries.length - 1 ? 'A miss. It chose the cabin, whose notes are about leaving a place. The rental agreement came second. This is why the app also matches exact words, and why you see the source.' : `Closest: ${best.title}. A higher number means closer in meaning.`;
+  };
+  buttons.forEach((b, i) => b.addEventListener('click', () => pick(i)));
+  pick(0);
+</script>
+<style>
+  .prints { display: grid; gap: 20px }
+  .asks { display: flex; flex-wrap: wrap; gap: 8px }
+  button { font: inherit; font-size: 16px; line-height: 1.25; text-align: left; border: 0; cursor: pointer; color: var(--ink); background: var(--fill); min-height: 46px; padding: 8px 18px; border-radius: 23px } button:hover { background: var(--p1) }
+  button[aria-pressed=true] { background: var(--p3); color: var(--on-p); font-weight: 600 }
+  .panel { padding: clamp(20px, 3vw, 36px); display: grid; gap: 24px }
+  .you { display: grid; grid-template-columns: 112px 1fr; gap: 20px; align-items: center } .you .art { height: 112px; border-radius: 14px }
+  .typed { font-size: clamp(22px, 2.6vw, 32px); font-weight: 700; letter-spacing: -.03em; line-height: 1.15; padding: 2px 0 6px }
+  ol { list-style: none; padding: 0; display: grid; gap: 6px }
+  li { display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; background: var(--bg); border-radius: 18px; padding: 8px 16px 8px 8px; font-size: 16px; line-height: 1.35 } li .art { width: 44px; height: 44px; border-radius: 10px }
+  .what { min-width: 0 } .what b { display: block } .what .sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px }
+  .score { font-variant-numeric: tabular-nums; font-weight: 600 } .best { box-shadow: 0 0 0 2px var(--p3) } li:not(.best) { opacity: .72 }
+  .said { min-height: 3em }
+  @media (min-width: 900px) { .panel { grid-template-columns: 1fr 1.5fr; column-gap: 48px } .you { grid-template-columns: 1fr; align-content: center } .you .art { width: 192px; height: 192px } .said { grid-column: 1 / -1; min-height: 1.5em } }
+</style>

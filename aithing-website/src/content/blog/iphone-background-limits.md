@@ -3,9 +3,9 @@ title: Why your iPhone’s AI does its best work while charging
 seoTitle: What an AI app can do in the background on iOS
 description: iOS doesn’t let apps run whenever they like. What an on-device AI app can really do in the background, and how AI Thing plans around the limits.
 date: 2026-12-24
-kind: How it works
-scene: dawn
-feature: custom-things
+kind: Inside AI Thing
+art: moon
+next: [small-model-big-library, which-iphones-can-run-local-ai, prompt-injection-no-hands]
 ---
 
 An app with a server can work while you sleep. An app that keeps everything on your phone has to ask iOS for permission to run, and iOS is strict about it. That’s good for your battery. It also shapes what private AI can promise.
@@ -24,7 +24,7 @@ The first one is fairly new. Since iOS 26, an app can [finish a long task in the
 
 Understanding a photo by its meaning takes serious computing. We measured it on a Mac: under a second per photo with the graphics processor, and 50 seconds without. In the background, only some iPhones let an app use the GPU at all.
 
-So AI Thing splits the work. The light part, such as reading text and spotting copies, happens whenever there’s a chance. The heavy part happens while you’re in the app, or in an analysis you started. Until a photo has been through both, you can still find it by the words in it.
+So AI Thing splits the work. (Which iPhones have the memory for it is [another story](/blog/which-iphones-can-run-local-ai/).) The light part, such as reading text and spotting copies, happens whenever there’s a chance. The heavy part happens while you’re in the app, or in an analysis you started. Until a photo has been through both, you can still find it by the words in it.
 
 ## Rules we added ourselves
 

@@ -1,0 +1,57 @@
+---
+title: How do you fit an AI on a phone? You round the numbers
+seoTitle: How an LLM fits on a phone (quantization explained)
+description: A model with 1.9 billion numbers would need 3.8 GB. Rounded to 4 bits, it needs about 1. Quantization explained with a picture you can squeeze yourself.
+date: 2026-12-24
+kind: Explained
+art: shrink
+lesson: 2
+next: [why-local-ai-speed-is-about-memory, which-iphones-can-run-local-ai, open-models-explained]
+---
+
+import Bits from '../../components/Bits.astro';
+
+An AI model is a long list of numbers. The language part of Qwen3.5 2B, the model we suggest for most iPhones, has about 1.9 billion of them. They’re usually published with 16 bits each, which is 2 bytes. That makes 3.8 GB, for the language part alone.
+
+That’s a lot to ask of a phone. So before it moves in, somebody rounds the numbers.
+
+## Rounding, with a picture
+
+Take a photo. You could store every pixel with 65,536 possible shades. Or you could allow only 16 shades, and pick the nearest one each time. The file shrinks to a quarter. Does the picture survive? Try it.
+
+<Bits />
+
+*The sizes are what 1.9 billion numbers take at each setting.*
+
+This is called **quantization**, and it’s nearly the whole trick. At 4 bits, each number in the model can take one of 16 values. The numbers are rounded in small groups, and each group remembers its own scale, so 16 steps go further than you’d expect.
+
+## What’s really in the file
+
+We opened the one AI Thing downloads. It has three parts:
+
+| Part | Stored as | Size |
+| --- | --- | --- |
+| Language: 1.9 billion numbers | 4 bits each | 0.94 GB |
+| The scales for each group of 64 | 16 bits | 0.12 GB |
+| Vision: the part that looks at photos | 16 bits | 0.66 GB |
+
+That adds up to the 1.74 GB you download, with a few small extras. The part that looks at pictures was left unrounded. It’s only loaded when you show it a photo.
+
+## What rounding costs you
+
+Some quality. How much depends on the model, and small ones suffer more than large ones, because they have less to spare. At 8 bits the loss is hard to notice. At 4 it’s usually a good deal. Below that, [things tend to go downhill quickly](https://www.theregister.com/2024/07/14/quantization_llm_feature/).
+
+You can compare for yourself. If you’re choosing between a small model at high precision and a larger one at 4 bits, the larger one is often the better pick for the same space. It’s the reason nearly every model made for phones comes at around 4 bits.
+
+## How to estimate any model in your head
+
+**At 4 bits, a model needs a little over half a gigabyte per billion parameters.** “Parameters” is the official word for those numbers, and the B in a name like 4B stands for billion.
+
+- 1B: about 0.6 GB
+- 4B: a bit more than 2 GB
+- 8B: between 4 and 5 GB
+- 70B: around 40 GB, and you’ll want a different device
+
+It also needs that room in memory while it runs, plus some space to work. [Which iPhones have it](/blog/which-iphones-can-run-local-ai/) is a question of its own, and so is [why bigger means slower](/blog/why-local-ai-speed-is-about-memory/).
+
+One last thing. The pictures on this website use five tones. You recognized all of them anyway. That’s the idea.

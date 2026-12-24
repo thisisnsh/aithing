@@ -1,18 +1,18 @@
 ---
-import Scene from './Scene.astro';
-const { scene = 'dawn', title = 'Try it on your own iPhone' } = Astro.props;
+import Pixels from './Pixels.astro';
+const { title = 'Meet yours.' } = Astro.props;
 ---
 <section class="wrap section">
-  <div class="band">
-    <Scene name={scene} sizes="100vw" widths={[480, 900]} />
-    <div class="words"><h2>{title}</h2><p>AI Thing is free, open source and in testing. It isn’t on the App Store yet, but you can build it today.</p><a class="button" href="/download/">Get the app</a></div>
+  <div class="band hot">
+    <div class="words"><h2>{title}</h2><p>AI Thing is free and open source. It’s in testing, so for now you build it yourself with Xcode. No sign-up, because there’s nothing to sign up for.</p><div class="actions"><a class="button" href="/download/">Get the app</a><a class="button line" href="/private-superintelligence/">Why private</a></div></div>
+    <div class="art"><Pixels name="heart" cols={48} rows={44} /></div>
   </div>
 </section>
 <style>
-  .band { position: relative; border-radius: 40px; overflow: hidden; min-height: 460px; display: grid; align-items: end; color: #fff; isolation: isolate }
-  .band :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; z-index: -2 }
-  .band::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(10, 10, 24, .1), rgba(10, 10, 24, .62) 48%, rgba(10, 10, 24, .82)) }
-  .words { padding: clamp(28px, 5vw, 56px); display: grid; gap: 16px; justify-items: start }
-  p { max-width: 32em; font-size: 20px; line-height: 1.4 }
-  .button { background: #fff; color: #0d0d0f; margin-top: 8px }
+  .band { border-radius: 40px; overflow: hidden; display: grid }
+  .words { padding: clamp(30px, 5vw, 64px); display: grid; gap: 18px; align-content: center; justify-items: start }
+  h2 { font-size: clamp(48px, 7vw, 92px); line-height: .98 } p { font-size: 20px; line-height: 1.42; max-width: 25em }
+  .button { background: #0d0d0f; color: #fff } .line { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor }
+  .art { border-radius: 0; min-height: 280px }
+  @media (min-width: 860px) { .band { grid-template-columns: 1.25fr 1fr } .art { min-height: 480px } }
 </style>

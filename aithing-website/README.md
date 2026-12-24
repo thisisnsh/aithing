@@ -16,12 +16,15 @@ A push to `main` that changes this folder builds and publishes the site
 | To change | Edit |
 | --- | --- |
 | A blog post | `src/content/blog/`. A new file is a new post, listed everywhere by itself |
-| A feature page | `src/content/features/` |
+| A feature or use case | `src/content/features/`, `src/content/uses/` |
+| The questions on the stage | `src/lib/cases.ts` for the words, `src/lib/stage.ts` for where things go |
+| The course and the glossary | `lesson` in a post, and `src/data/glossary.ts` |
 | Other pages | `src/pages/` |
 | The privacy policy | `src/pages/privacy.mdx`. The app links to `/privacy-ios`, which leads here |
 | Titles and descriptions for search engines | `src/lib/site.ts` |
 | Colors, type and spacing | `src/styles/global.css` |
-| The landscapes | `scripts/scenes.mjs`, then `npm run scenes` |
+| The pixel pictures | `src/lib/pixels.ts`. Each one is a small formula. They take the accent color, `--pix`, from `global.css` |
+| The search with real numbers | `src/data/fingerprints.json`, made with EmbeddingGemma 2, the model the app uses |
 | The old Mac site | `src/content/og/`. Kept as it was, hidden from search engines, under `/og/` |
 
 Old addresses such as `/getstarted` redirect to `/og/`. The list is in `astro.config.mjs`.

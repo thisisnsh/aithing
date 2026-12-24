@@ -1,0 +1,88 @@
+---
+// Pick a question, and watch a phone's worth of things rearrange themselves into the answer.
+import Pixels from './Pixels.astro';
+import { cases, items } from '../lib/cases';
+interface Props { pick?: string[]; label?: string }
+const { pick = ['lisbon', 'lease', 'boat', 'mountain', 'monday', 'scans', 'reply', 'sam'], label = 'Go on, ask it something.' } = Astro.props;
+---
+<div class:list={['stage', { solo: pick.length < 4 }]}>
+  <div class="asks" role="group" aria-label="Questions to try">
+    {pick.map((id) => <button type="button" data-case={id} aria-pressed="false">{cases[id].ask}</button>)}
+  </div>
+  <div class="panel">
+    <div class="says" aria-live="polite">
+      <div data-text=""><p class="answer">{label}</p><p class="note">This is your phone right now: photos, scans, mail and plans, in no order at all.</p></div>
+      {pick.map((id) => <div data-text={id} hidden><p class="answer">{cases[id].answer}</p><p class="note">{cases[id].note} <a href={cases[id].link}>{cases[id].more}</a></p></div>)}
+    </div>
+    <div class="field" aria-hidden="true">
+      <div class="hours">{['1 PM', '2 PM', '3 PM', '4 PM', '5 PM'].map((h, i) => <span style={`--i: ${i}`}>{h}</span>)}</div>
+      <div class="piles"><span>Receipts</span><span>Tickets</span><span>Codes</span></div>
+      {items.map((item) => (
+        <div class:list={['tile', item.kind]} data-id={item.id}>
+          {item.kind === 'photo' && <Pixels name={item.art} cols={20} rows={25} variant={item.variant} still />}
+          {item.kind === 'doc' && <><div class="sheet"><b>{item.title}</b>{item.lines.map((l, i) => <span class:list={{ mark: i === item.mark }}>{l}</span>)}</div><i class="old">{item.name}</i><i class="new">{item.better}</i></>}
+          {item.kind === 'shot' && <><b>{item.title}</b>{item.lines.map((l) => <span>{l}</span>)}</>}
+          {item.kind === 'mail' && <><b>{item.from}</b><span>{item.text}</span></>}
+          {item.kind === 'event' && <><span class="was">{item.when}</span>{item.moved && <span class="now">{item.moved}</span>}<b>{item.title}</b></>}
+          {item.kind === 'person' && <><i>{item.name[0]}</i><b>{item.name}</b></>}
+        </div>
+      ))}
+    </div>
+    <div class="foot small sub"><span>An example with made-up things.</span><button type="button" data-reset>Make a mess again</button></div>
+  </div>
+</div>
+<script>
+  import { start } from '../lib/stage';
+  document.querySelectorAll<HTMLElement>('.stage').forEach(start);
+</script>
+<style>
+  .stage { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) }
+  .asks { display: flex; gap: 8px; overflow-x: auto; margin-inline: -24px; padding: 4px 24px; scrollbar-width: none; scroll-snap-type: x proximity }
+  .asks button { flex: none; scroll-snap-align: center; font: inherit; font-size: 16px; line-height: 1.25; color: var(--ink); background: var(--fill); border: 0; border-radius: 23px; min-height: 46px; padding: 0 18px; cursor: pointer; text-align: left; transition: background .25s, color .25s }
+  .asks button:hover { background: var(--p1) }
+  .asks button[aria-pressed=true] { background: var(--p3); color: var(--on-p); font-weight: 600 }
+  .panel { padding: clamp(20px, 2.6vw, 32px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start }
+  .says { min-height: 122px }
+  .answer { font-size: clamp(24px, 2.5vw, 32px); line-height: 1.14; letter-spacing: -.03em; font-weight: 700; text-wrap: balance }
+  .note { color: var(--sub); font-size: 16px; line-height: 1.45; padding-top: 8px } .note a { color: var(--ink) }
+  .says > :not([hidden]) { animation: rise .5s cubic-bezier(.2, .8, .3, 1) both } @keyframes rise { from { opacity: 0; transform: translateY(10px) } }
+  .foot { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+  .foot button { font: inherit; color: inherit; background: none; border: 0; padding: 10px 0; cursor: pointer; text-decoration: underline; text-underline-offset: .2em }
+  .field { position: relative; aspect-ratio: 780 / 412; --u: 1; }
+  .stage:not(.ready) .tile { opacity: 0 }
+  .tile { position: absolute; left: 0; top: 0; font-size: 9px; line-height: 1.35; letter-spacing: -.01em; background: var(--card); color: var(--ink); box-shadow: 0 0 0 .5px var(--line), 0 3px 9px rgba(0, 0, 0, .1); overflow: hidden; transform-origin: 50% 50% }
+  .ready .tile { transition: transform .85s cubic-bezier(.3, 1.15, .35, 1), opacity .5s, background .4s, border-radius .4s, box-shadow .4s, filter .4s }
+  .tile > :global(*) { transition: opacity .3s } .tile span, .tile b { display: block; white-space: pre }
+  .photo { width: 84px; height: 105px; border-radius: 9px; background: var(--p0) }
+  .doc { width: 96px; height: 126px; background: none; box-shadow: none; overflow: visible; text-align: center }
+  .sheet { height: 108px; background: var(--card); border-radius: 5px; box-shadow: 0 0 0 .5px var(--line), 0 3px 9px rgba(0, 0, 0, .1); padding: 10px 9px; text-align: left; font-size: 6.1px; line-height: 1.6; letter-spacing: -.035em }
+  .sheet b { font-size: 8px; padding-bottom: 4px } .sheet span { width: fit-content; padding: 0 2px; margin-left: -2px; border-radius: 2px; transition: background .5s .6s, color .5s .6s }
+  .doc i { position: absolute; left: -12px; right: -12px; bottom: 0; font-style: normal; font-size: 7.4px; white-space: nowrap; color: var(--sub); transition: opacity .4s } .doc .new { opacity: 0; color: var(--ink); font-weight: 600 }
+  .shot { width: 78px; height: 140px; border-radius: 11px; padding: 16px 9px; font-size: 7.4px } .shot b { font-size: 9.4px; padding-bottom: 6px; letter-spacing: 0 }
+  .shot span { font-family: ui-monospace, Menlo, monospace; font-size: 6.6px; letter-spacing: -.04em } .shot[data-id=pass] { background: var(--p3); color: var(--on-p) } .shot[data-id=pass] b { font-size: 13px }
+  .mail { width: 190px; height: 58px; border-radius: 13px; padding: 12px 14px; font-size: 11px } .mail span { color: var(--sub) }
+  .event { width: 150px; height: 50px; border-radius: 12px; padding: 9px 14px 9px 18px; font-size: 11px } .event::before { content: ''; position: absolute; left: 7px; top: 9px; bottom: 9px; width: 4px; background: var(--p3) } .event span { color: var(--sub); font-size: 9.5px }
+  .person { width: 76px; height: 94px; background: none; box-shadow: none; text-align: center; font-size: 11px } .person i { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto 4px; border-radius: 50%; background: var(--p4); color: var(--p0); font-style: normal; font-size: 30px; font-weight: 700 }
+  .event .now, .event[data-look~=lead] .was:has(+ .now) { display: none } .event[data-look~=lead] .now { display: block; color: var(--ink); font-weight: 600 }
+  /* What a tile looks like in each role */
+  .tile[data-look~=pixel] { background: var(--p2); border-radius: 0; box-shadow: none } .tile[data-look~=pixel] > :global(*) { opacity: 0 } .tile[data-look~=tone1] { background: var(--p3) } .tile[data-look~=tone2] { background: var(--p1) }
+  .tile[data-look~=faint] { opacity: .2 }
+  .tile[data-look~=lead] { box-shadow: 0 0 0 1.6px var(--p3), 0 8px 22px rgba(0, 0, 0, .2) }
+  .tile[data-look~=dim1], .tile[data-look~=back1], .tile[data-look~=back2] { opacity: .62 } .tile[data-look~=dim2], .tile[data-look~=back3] { opacity: .42 } .tile[data-look~=dim3], .tile[data-look~=back4] { opacity: .26 }
+  .tile[data-look~=clash] { background: var(--p1) }
+  .tile[data-look~=read] .mark, .doc[data-id=hotel][data-look~=on] .mark { background: var(--p3); color: var(--on-p) }
+  .tile[data-look~=read] .old { background: var(--card); left: 50%; right: auto; transform: translateX(-50%); padding: 0 5px; border-radius: 4px; color: var(--ink) }
+  .tile[data-look~=named] .old { opacity: 0 } .tile[data-look~=named] .new { opacity: 1; transition-delay: .7s }
+  .hours, .piles { position: absolute; inset: 0; opacity: 0; transition: opacity .4s; font-size: calc(var(--u) * 13px); color: var(--sub) }
+  .field[data-show=hours] .hours, .field[data-show=piles] .piles { opacity: 1; transition-delay: .3s }
+  .hours span { position: absolute; top: calc(var(--u) * 1px * (var(--first, 32) + var(--i) * var(--step, 72))); left: 0; right: 0; border-top: 1px solid var(--line); padding-top: 4px }
+  .piles { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font-weight: 600; color: var(--ink); font-size: calc(var(--u) * 17px); padding-top: calc(var(--u) * 16px) }
+  @media (min-width: 1000px) {
+    .stage { grid-template-columns: 330px minmax(0, 1fr); gap: 36px; align-items: start }
+    .asks { flex-direction: column; margin: 0; padding: 0; gap: 2px; overflow: visible }
+    .asks button { font-size: 21px; letter-spacing: -.02em; background: none; padding: 11px 18px; min-height: 52px; border-radius: 26px; width: 100%; font-weight: 500 }
+    .solo { grid-template-columns: minmax(0, 1fr) } .solo .asks { flex-direction: row; flex-wrap: wrap } .solo .asks button { width: auto; background: var(--fill) } .solo .asks button[aria-pressed=true] { background: var(--p3) }
+    .says { min-height: 100px } .asks { padding-top: 14px } .solo .asks { padding-top: 0 }
+  }
+  @media (max-width: 640px) { .field { aspect-ratio: 360 / 400 } .hours span:nth-child(n) { font-size: 12px } .foot span { display: none } .foot { justify-content: flex-end } }
+</style>

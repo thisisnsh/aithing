@@ -1,0 +1,30 @@
+name: Make your own
+order: 7
+art: make
+title: Explain a chore once.
+seoTitle: Build your own private AI tools on iPhone, no code
+description: Describe a chore in a sentence and get a small AI tool that does it with your photos, files and calendar. No code, and it runs on your iPhone.
+summary: Turn a chore into a button, by describing it.
+lead: Write what you want in a sentence. AI Thing turns it into a small tool of your own, which we call a Thing, and runs it whenever you like.
+cases: [receipts, piles, lisbon]
+tries: [Collect my receipts and warranties, Every photo of a whiteboard with a summary, This week’s events and the files for them, Everything about Lisbon in one place]
+points:
+  - title: A sentence is enough
+    text: “Find receipts in my photos and files, and put them in an album.” The model on your iPhone picks the parts it needs, up to six, and you change what you like.
+  - title: Runs when it suits you
+    text: Start it by hand, call it by name in Ask, or let it run daily or when something changes. iOS picks the exact moment. <a href="/blog/iphone-background-limits/">Why that is</a>.
+  - title: It proposes, you approve
+    text: A Thing can suggest an album, a file name, a move or an event. It can never delete, and every suggestion waits for your yes.
+  - title: Any brain you like
+    text: It uses the model on your iPhone unless you pick another. With ChatGPT or your own server, you review what will be sent before every run.
+stays: Your Things are saved on your phone, and come along when you export your data.
+limits:
+  - In the background it gathers what’s new. The written part waits until you run it with the app open.
+  - Things that use Google run only when you start them.
+faq:
+  - q: Do I need to know how to code?
+    a: No. If you can explain it to a friend, you can make it.
+  - q: Can a Thing I made delete something?
+    a: No. Nothing you build with it can delete.
+posts: [iphone-background-limits, prompt-injection-no-hands]
+related: [receipts, screenshots, mornings]

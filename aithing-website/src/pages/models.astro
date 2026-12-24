@@ -1,38 +1,57 @@
 ---
 import Page from '../layouts/Page.astro';
+import Faq from '../components/Faq.astro';
+// One square is 10 MB of the download, so the drawings are to scale.
+const models = [
+  { name: 'EmbeddingGemma 2', by: 'Google', gb: 1.13, job: 'The memory', text: 'Finds photos and pages by meaning. It never writes a word. You want this one in any case.' },
+  { name: 'Qwen3.5 0.8B', by: 'Alibaba Cloud', gb: 0.65, job: 'The quick one', text: 'Fits almost anywhere and answers fast. In our tests it missed things the 2B model found.' },
+  { name: 'Qwen3.5 2B', by: 'Alibaba Cloud', gb: 1.74, job: 'The one to start with', text: 'Reads well, writes clearly, looks at photos you attach. A good balance of quality and speed.' },
+  { name: 'Qwen3.5 4B', by: 'Alibaba Cloud', gb: 3.05, job: 'The careful one', text: 'The largest of the three. More patient with long or tricky text, and made for iPhones with plenty of memory.' },
+];
+const block = (gb: number) => { const n = Math.round(gb * 100), w = 20; let d = ''; for (let i = 0; i < n; i++) d += `M${i % w} ${Math.floor(i / w)}h.86v.86h-.86z`; return { d, h: Math.ceil(n / w) }; };
+const faq = [
+  { q: 'Which model should I download first?', a: 'EmbeddingGemma 2 and Qwen3.5 2B, about 2.9 GB together. The app checks your iPhone and suggests one that fits.' },
+  { q: 'Can I run a model on iPhone without internet?', a: 'Yes. You need a connection once, for the download. After that it runs offline.' },
+  { q: 'Can I add a model that isn’t in the list?', a: 'Yes, if it’s in MLX format and from the Qwen 3.5 or Gemma 4 family. You import it from a folder.' },
+  { q: 'What happens when I switch models?', a: 'Nothing gets lost. What AI Thing knows about you is stored apart from the model, so you can replace the brain and keep the memory.' },
+  { q: 'Are these models safe to use?', a: 'Each file is checked against a known fingerprint after the download, and the app refuses models that contain scripts. All four are published under the Apache 2.0 license.' },
+];
+const data = [{ '@type': 'FAQPage', mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }];
 ---
-<Page page="models" name="Models" heading="Pick a brain for your iPhone" lead="AI Thing works with open models that run on the phone. When you want something bigger, you can connect your own computer or your ChatGPT plan.">
-  <h2>On your iPhone</h2>
-  <p>You need one model for search, and one more if you want written answers. Both work offline once downloaded.</p>
-  <div class="table"><table>
-    <thead><tr><th>Model</th><th>What it does</th><th>Download</th><th>Made by</th></tr></thead>
-    <tbody>
-      <tr><td><strong>EmbeddingGemma 2</strong></td><td>Finds photos and documents by meaning</td><td>1.13 GB</td><td>Google</td></tr>
-      <tr><td><strong>Qwen3.5 0.8B</strong></td><td>Quick, simple answers. Less reliable</td><td>0.65 GB</td><td>Alibaba Cloud</td></tr>
-      <tr><td><strong>Qwen3.5 2B</strong></td><td>A good balance, and where most people should start</td><td>1.74 GB</td><td>Alibaba Cloud</td></tr>
-      <tr><td><strong>Qwen3.5 4B</strong></td><td>The best answers, for iPhones with plenty of memory</td><td>3.05 GB</td><td>Alibaba Cloud</td></tr>
-    </tbody>
-  </table></div>
-  <p>The Qwen models can also look at a photo you attach. Each model has its own license, shown in the app. You can import others in MLX format from the Qwen 3.5 and Gemma 4 families.</p>
-  <h3>Without any model</h3>
-  <p>You can still search by exact words, find identical copies, and get suggestions about your calendar.</p>
+<Page page="models" name="Models" data={data} heading="A brain that fits in your pocket." lead="The intelligence in AI Thing is a file. You pick it, download it once, and it’s yours. When a better one comes along, you swap it and keep everything it knows about you.">
+  <section class="wrap section">
+    <div class="stack head"><h2>Four files, drawn to scale</h2><p class="lead sub">Every square is 10 MB. The one to start with takes about as much room as ten minutes of 4K video at 30 frames per second.</p></div>
+    <div class="scale">{models.map((m) => { const b = block(m.gb); return (
+      <article><svg viewBox={`0 0 20 ${b.h}`} aria-hidden="true"><path d={b.d} /></svg><p class="bold job">{m.job}</p><h3>{m.name}</h3><p class="sub">{m.gb} GB, by {m.by}</p><p>{m.text}</p></article>
+    ); })}</div>
+    <p class="sub note">No model at all? You can still search by exact words, find identical copies and catch clashes in your calendar.</p>
+  </section>
 
-  <h2>On your own computer</h2>
-  <p>If you run <strong>Ollama</strong> on a Mac or PC, add its address and its models appear in the app. Any other server that follows the OpenAI format works the same way.</p>
-  <p>Unencrypted connections are allowed only to addresses on your own network, and the app tells you when you’re using one.</p>
+  <section class="section"><div class="hot"><div class="wrap guests">
+    <h2>Guests get the question. Never the keys.</h2>
+    <div class="cols">
+      <p>A bigger model knows more about the world, and sometimes that’s what you need. You can bring one in, and it stays a guest. It sees what you type and what you attach, after you’ve looked it over.</p>
+      <p>It can’t search your photos, open your files or read your mail. Content from Google never goes to it, even if you ask. And nothing switches behind your back: a conversation stays with the model you started it with.</p>
+    </div>
+  </div></div></section>
 
-  <h2>With your ChatGPT plan</h2>
-  <p>You can sign in with ChatGPT and use the limits of the plan you already have. This is in beta.</p>
+  <section class="wrap section">
+    <h2 class="gap">Which brain for which question?</h2>
+    <div class="which">
+      <div><p class="bold accent">Yours, on the iPhone</p><ul><li>When does my lease end?</li><li>Which of these photos is sharp?</li><li>Who’s waiting for my reply?</li><li>What do I need for Friday?</li></ul><p class="sub">Anything about you. It’s the only one allowed to look, and it works offline.</p></div>
+      <div><p class="bold accent">Your own computer</p><ul><li>Rewrite this contract in plain words</li><li>Go through these 40 pages with me</li><li>Something private, but hard</li></ul><p class="sub">Run <a href="/blog/ollama-on-iphone/">Ollama</a> or any server in the OpenAI format. Unencrypted connections are allowed only on your own network.</p></div>
+      <div><p class="bold accent">ChatGPT</p><ul><li>Plan ten days in Portugal</li><li>What’s wrong with this code?</li><li>Explain black holes</li></ul><p class="sub">Uses the plan you already have. In beta. <a href="/blog/is-it-safe-to-upload-documents-to-chatgpt/">What to know before you attach something</a>.</p></div>
+    </div>
+  </section>
 
-  <h2>The rule for models that aren’t on your phone</h2>
-  <p><strong>They can’t search your things.</strong> They get what you type and what you attach, and you review attachments before anything is sent. Mail and other content from Google never goes to them, even if you ask.</p>
-  <p>A conversation also stays with the model it started with. If a server fails, it fails. AI Thing doesn’t quietly send your question to somebody else.</p>
-
-  <h2>Which should I use?</h2>
-  <ul>
-    <li><strong>Questions about your own things:</strong> the model on your iPhone. It’s the only kind allowed to look.</li>
-    <li><strong>General questions, writing, code:</strong> a bigger model does this better.</li>
-    <li><strong>Private, but too hard for the phone:</strong> your own computer, with an attachment.</li>
-  </ul>
-  <p>More on this in <a href="/blog/on-device-ai-vs-cloud-ai/">On-device AI or cloud AI?</a></p>
+  <section class="wrap section pair"><h2>Questions</h2><Faq items={faq} /></section>
+  <section class="wrap section"><h2 class="gap">Go deeper</h2><ul class="deep"><li><a href="/blog/how-an-llm-fits-on-a-phone/">How does a model fit on a phone?</a></li><li><a href="/blog/which-iphones-can-run-local-ai/">Which iPhones can run AI models?</a></li><li><a href="/blog/why-local-ai-speed-is-about-memory/">What makes one fast?</a></li><li><a href="/blog/open-models-explained/">What does “open model” mean?</a></li></ul></section>
 </Page>
+<style>
+  .head { margin-bottom: 52px } .gap { margin-bottom: 40px }
+  .scale { display: grid; gap: 48px 32px; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); align-items: end } article { display: grid; gap: 6px; grid-template-rows: subgrid; grid-row: span 5; row-gap: 6px } svg { width: 100%; max-width: 250px; fill: var(--p3); align-self: end; display: block; margin-bottom: 16px } article:first-child svg { fill: var(--p2) } h3 { font-size: 26px } .job { color: var(--sub) } .note { padding-top: 48px }
+  .guests { padding-block: clamp(76px, 9vw, 136px) } .guests h2 { font-size: clamp(44px, 7.6vw, 104px); line-height: .97; letter-spacing: -.05em; max-width: 9em } .cols { display: grid; gap: 20px 64px; font-size: 20px; padding-top: 48px; max-width: 980px } @media (min-width: 760px) { .cols { grid-template-columns: 1fr 1fr } }
+  .which { display: grid; gap: 56px 48px; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)) } .which ul { list-style: none; padding: 14px 0 18px } .which li { font-size: 24px; line-height: 1.2; letter-spacing: -.027em; font-weight: 600; padding: 13px 0; border-top: 1px solid var(--line) } .accent { font-size: 20px } .accent::before { content: ''; display: inline-block; width: 12px; height: 12px; background: var(--p3); margin-right: 10px }
+  .pair { display: grid; gap: 28px } @media (min-width: 900px) { .pair { grid-template-columns: 1fr 1.8fr; gap: 64px } }
+  .deep { list-style: none; padding: 0; font-size: clamp(24px, 3vw, 36px); letter-spacing: -.03em; font-weight: 600; line-height: 1.2 } .deep li { border-top: 1px solid var(--line); padding: 16px 0 } .deep a { text-decoration: none } .deep a:hover { color: var(--p3) }
+</style>

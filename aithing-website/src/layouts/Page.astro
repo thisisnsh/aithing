@@ -1,23 +1,20 @@
 ---
-// A page that is mostly text: large title, one line under it, then a readable column.
+// The top of a page that isn't about one feature: a large title next to its picture.
 import Base from './Base.astro';
 import GetIt from '../components/GetIt.astro';
+import Pixels from '../components/Pixels.astro';
 import { pages } from '../lib/site';
-interface Props { page: keyof typeof pages; heading: string; lead: string; name: string; data?: object[]; band?: boolean; scene?: string }
-const { page, heading, lead, name, data, band = true, scene } = Astro.props;
+interface Props { page: keyof typeof pages; heading: string; lead: string; name: string; data?: object[]; band?: boolean; picture?: boolean }
+const { page, heading, lead, name, data, band = true, picture = true } = Astro.props;
 const p = pages[page];
 ---
 <Base title={p.title} description={p.description} card={page} data={data} crumbs={[{ name, path: p.path }]}>
-  <article class="wrap">
-    <header class="stack"><h1>{heading}</h1><p class="lead sub">{lead}</p></header>
-    <slot name="wide" />
-    <div class="prose"><slot /></div>
-  </article>
-  <slot name="after" />
-  {band && <GetIt scene={scene ?? p.scene} />}
+  <header class:list={['wrap', { picture }]}><div class="stack"><h1>{heading}</h1><p class="lead sub">{lead}</p><slot name="top" /></div>{picture && <div class="art"><Pixels name={p.art} cols={56} rows={49} /></div>}</header>
+  <slot />
+  {band && <GetIt />}
 </Base>
 <style>
-  article { padding-top: clamp(130px, 14vw, 190px) }
-  header { max-width: 900px } h1 { font-size: clamp(44px, 6.4vw, 80px) }
-  .prose { padding-top: 24px }
+  header { padding-top: clamp(116px, 10vw, 150px); display: grid; gap: 40px } h1 { font-size: clamp(44px, 6.2vw, 82px) }
+  .art { min-height: 280px; border-radius: 36px }
+  @media (min-width: 900px) { header.picture { grid-template-columns: 1.25fr 1fr; gap: 64px; align-items: center } .art { min-height: 440px } header:not(.picture) .stack { max-width: 900px } }
 </style>

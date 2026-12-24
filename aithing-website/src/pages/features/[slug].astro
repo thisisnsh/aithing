@@ -1,39 +1,8 @@
 ---
-import { getCollection, render } from 'astro:content';
-import Base from '../../layouts/Base.astro';
-import Art from '../../components/Art.astro';
-import Faq from '../../components/Faq.astro';
-import PostCard from '../../components/PostCard.astro';
-import GetIt from '../../components/GetIt.astro';
+import { getCollection } from 'astro:content';
+import Thing from '../../layouts/Thing.astro';
 export async function getStaticPaths() {
-  return (await getCollection('features')).map((feature) => ({ params: { slug: feature.id }, props: { feature } }));
+  return (await getCollection('features')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 }
-const { feature } = Astro.props;
-const { Content } = await render(feature);
-const f = feature.data;
-const all = (await getCollection('features')).sort((a, b) => a.data.order - b.data.order);
-const next = all[all.findIndex((x) => x.id === feature.id) + 1] ?? all[0];
-const posts = (await getCollection('blog')).filter((p) => f.posts.includes(p.id));
-if (posts.length !== f.posts.length) throw new Error(`${feature.id} links to a post that doesn't exist`);
-const data = [{ '@type': 'FAQPage', mainEntity: f.faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }];
 ---
-<Base title={f.seoTitle} description={f.description} card={`features-${feature.id}`} data={data} crumbs={[{ name: 'Features', path: '/features/' }, { name: f.name, path: `/features/${feature.id}/` }]}>
-  <div class="wrap top">
-    <div class="stack"><p class="bold sub">{f.name}</p><h1>{f.title}</h1><p class="lead">{f.lead}</p><div class="actions"><a class="button" href="/download/">Get the app</a></div></div>
-    <div class="panel"><Art name={feature.id} /></div>
-  </div>
-  <div class="wrap body"><div class="prose"><Content /></div></div>
-  <section class="wrap section qa"><h2>Questions</h2><Faq items={f.faq} /></section>
-  <section class="wrap section"><h2>Read more</h2><div class="posts">{posts.map((post) => <PostCard {post} />)}</div>
-    <p class="next">Next: <a class="bold" href={`/features/${next.id}/`}>{next.data.name}</a></p></section>
-  <GetIt scene={f.scene} />
-</Base>
-<style>
-  .top { padding-top: clamp(120px, 11vw, 160px); display: grid; gap: 44px }
-  h1 { font-size: clamp(42px, 5.4vw, 70px) }
-  @media (min-width: 900px) { .top { grid-template-columns: 1.08fr 1fr; gap: 64px; align-items: center } .top .panel { min-height: 540px; display: grid } }
-  .body { padding-top: 40px } .body .prose { margin-inline: auto }
-  .qa { display: grid; gap: 32px }
-  .posts { display: grid; gap: 40px 28px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); padding-top: 36px } .posts > :global(:only-child) { max-width: 560px }
-  .next { padding-top: 48px; font-size: 20px }
-</style>
+<Thing entry={Astro.props.entry} hub={{ name: 'What it does', path: '/features/' }} />

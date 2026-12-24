@@ -1,0 +1,32 @@
+---
+// What goes to whom. Everything optional starts switched off, as in the app.
+const guests = [
+  { id: 'Google', name: 'Connect Google', gets: 'Search words, which can come from your question. The results come back to your iPhone and are read only there.' },
+  { id: 'OpenAI', name: 'Connect ChatGPT', gets: 'What you type to it, and attachments you’ve looked over first. It can’t search your things.' },
+  { id: 'your server', name: 'Add your own server', gets: 'What you type to it, and attachments you’ve looked over first. Who runs the server? Maybe you.' },
+];
+---
+<div class="leaves panel" id="what-leaves">
+  <div class="sum"><p class="small sub">Who gets something right now</p><p class="who" aria-live="polite">Nobody</p></div>
+  <ul>
+    <li><div><b>Download a model</b><span class="sub">Hugging Face, which hosts the file, sees which one you want and your IP address, like any website. Once.</span></div></li>
+    {guests.map((g) => <li><label><span><b>{g.name}</b><span class="sub">{g.gets}</span></span><input type="checkbox" role="switch" data-who={g.id} /><i aria-hidden="true"></i></label></li>)}
+  </ul>
+  <p class="small sub">We’re not on the list, because we don’t get anything. The <a href="/privacy/">privacy policy</a> says it in full.</p>
+</div>
+<script>
+  document.querySelectorAll('.leaves').forEach((box) => box.addEventListener('change', () => {
+    const on = [...box.querySelectorAll<HTMLInputElement>(':checked')].map((i) => i.dataset.who!);
+    const who = on.length ? new Intl.ListFormat('en').format(on) : 'Nobody';
+    box.querySelector('.who')!.textContent = who[0].toUpperCase() + who.slice(1);
+    box.classList.toggle('some', on.length > 0);
+  }));
+</script>
+<style>
+  .leaves { padding: clamp(24px, 4vw, 44px); display: grid; gap: 28px; scroll-margin-top: 100px }
+  .who { font-size: clamp(38px, 6vw, 72px); line-height: 1; letter-spacing: -.045em; font-weight: 700; padding-top: 8px; text-wrap: balance } .some .who { color: var(--p3) }
+  ul { list-style: none; padding: 0 } li { border-top: 1px solid var(--line); padding: 20px 0 } b { display: block; font-size: 21px; letter-spacing: -.02em } li .sub { display: block; max-width: 38em; font-size: 17px }
+  label { display: flex; justify-content: space-between; gap: 24px; align-items: center; cursor: pointer; position: relative } input { position: absolute; right: 0; width: 72px; height: 44px; opacity: 0 }
+  i { flex: none; width: 72px; height: 44px; border-radius: 22px; background: var(--p1); position: relative; transition: background .3s } i::after { content: ''; position: absolute; inset: 4px auto 4px 4px; width: 36px; border-radius: 18px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); transition: transform .35s cubic-bezier(.3, 1.4, .5, 1) }
+  input:checked + i { background: var(--p3) } input:checked + i::after { transform: translateX(28px) } input:focus-visible + i { outline: 2px solid var(--ink); outline-offset: 3px }
+</style>

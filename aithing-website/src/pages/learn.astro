@@ -1,0 +1,34 @@
+---
+import { getCollection } from 'astro:content';
+import Page from '../layouts/Page.astro';
+import Pixels from '../components/Pixels.astro';
+import PostCard from '../components/PostCard.astro';
+import { glossary } from '../data/glossary';
+import { minutes, pages, site } from '../lib/site';
+const posts = await getCollection('blog');
+const lessons = posts.filter((p) => p.data.lesson).sort((a, b) => a.data.lesson! - b.data.lesson!);
+const answers = ['which-iphones-can-run-local-ai', 'can-you-use-chatgpt-offline', 'apple-intelligence-on-device-or-cloud', 'is-it-safe-to-upload-documents-to-chatgpt', 'ollama-on-iphone', 'open-models-explained'].map((id) => posts.find((p) => p.id === id)!);
+const url = site.url + pages.learn.path;
+const data = [
+  { '@type': 'ItemList', name: 'On-device AI explained', itemListElement: lessons.map((l, i) => ({ '@type': 'ListItem', position: i + 1, name: l.data.title, url: `${site.url}/blog/${l.id}/` })) },
+  { '@type': 'DefinedTermSet', '@id': `${url}#glossary`, name: 'Glossary of on-device AI', url: `${url}#glossary`, hasDefinedTerm: glossary.map((g) => ({ '@type': 'DefinedTerm', name: g.term, description: g.text, url: `${url}#${g.id}` })) },
+];
+---
+<Page page="learn" name="Learn" data={data} heading="How does it even fit in there?" lead="A phone that reads, searches and answers without the internet sounds like a trick. It isn’t, and you don’t need any math to understand it. Seven lessons, two or three minutes each.">
+  <section class="wrap section"><h2 class="skip">The lessons</h2>
+    <ol class="lessons">{lessons.map((l) => <li><a href={`/blog/${l.id}/`}><span class="n" aria-hidden="true">{l.data.lesson}</span><div class="art"><Pixels name={l.data.art} cols={42} rows={28} /></div><div class="words"><h3>{l.data.title}</h3><p class="sub">{l.data.description}</p><p class="small sub">{minutes(l.body)} min</p></div></a></li>)}</ol>
+  </section>
+  <section class="wrap section"><h2 class="gap">Quick answers</h2><div class="posts">{answers.map((post) => <PostCard {post} />)}</div></section>
+  <section class="wrap section" id="glossary">
+    <div class="stack gap"><h2>The words, in plain words</h2><p class="lead sub">Everything people say about AI on phones, translated.</p></div>
+    <dl>{glossary.map((g) => <div id={g.id}><dt>{g.term}</dt><dd>{g.text}{g.link && <> <a href={g.link[1]}>{g.link[0]}</a></>}</dd></div>)}</dl>
+  </section>
+</Page>
+<style>
+  .gap { margin-bottom: 40px }
+  .lessons { list-style: none; padding: 0 } .lessons li { border-top: 1px solid var(--line) } .lessons a { text-decoration: none; display: grid; gap: 18px 36px; padding: 28px 0; align-items: center } .lessons .art { aspect-ratio: 3 / 2; border-radius: 22px }
+  .n { font-size: clamp(56px, 8vw, 108px); line-height: .8; font-weight: 700; letter-spacing: -.06em; color: var(--p3) } .words { display: grid; gap: 8px } .lessons h3 { font-size: clamp(25px, 2.9vw, 36px); line-height: 1.1; letter-spacing: -.032em } .lessons a:hover h3 { text-decoration: underline; text-decoration-thickness: 3px }
+  @media (min-width: 760px) { .lessons a { grid-template-columns: 90px 240px 1fr } } @media (max-width: 759px) { .lessons a { grid-template-columns: 56px 1fr } .words { grid-column: 1 / -1 } }
+  .posts { display: grid; gap: 48px 28px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)) }
+  dl { margin: 0; display: grid; gap: 0 56px } dl div { border-top: 1px solid var(--line); padding: 20px 0; scroll-margin-top: 110px } dl div:target { box-shadow: inset 6px 0 var(--p3); padding-left: 22px } dt { font-size: 21px; font-weight: 700; letter-spacing: -.02em } dd { color: var(--sub); font-size: 17px } dd a { color: var(--ink) } @media (min-width: 860px) { dl { grid-template-columns: 1fr 1fr } }
+</style>

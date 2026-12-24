@@ -1,0 +1,14 @@
+---
+// The features or the use cases, as large rows with their pictures.
+import Pixels from './Pixels.astro';
+const { items, base, heading: H = 'h2' } = Astro.props;
+---
+<div class="list">
+  {items.map((f) => <a href={`${base}${f.id}/`}><div class="art"><Pixels name={f.data.art} cols={60} rows={40} /></div><div class="words"><H>{f.data.name}</H><p>{f.data.summary}</p></div></a>)}
+</div>
+<style>
+  .list { display: grid; gap: 44px 24px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)) }
+  a { text-decoration: none; display: grid; gap: 18px; align-content: start } a:hover :is(h2, h3) { text-decoration: underline; text-decoration-thickness: 3px }
+  .art { aspect-ratio: 3 / 2; border-radius: 32px } .words { display: grid; gap: 4px } :is(h2, h3) { font-size: 28px; letter-spacing: -.03em; line-height: 1.15 } p { font-size: 19px; line-height: 1.45; color: var(--sub) }
+  @media (min-width: 1000px) { .list { grid-template-columns: repeat(6, 1fr) } a { grid-column: span 2 } .list:has(> :nth-child(7)) a:nth-child(-n + 4) { grid-column: span 3 } }
+</style>

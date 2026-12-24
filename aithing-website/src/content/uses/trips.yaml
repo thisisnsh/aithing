@@ -1,0 +1,30 @@
+name: Trips
+order: 1
+art: suitcase
+title: Your whole trip, out of four apps and into one place.
+seoTitle: Organize a trip on iPhone with private AI
+description: The boarding pass is a screenshot, the hotel is a PDF and the rest is in your mail. How a private AI on your iPhone puts a trip together, even offline.
+summary: The pass, the booking and the plan, found and put together.
+lead: The boarding pass is a screenshot. The hotel is a PDF. The time you have to leave is in an email, and the restaurant is a photo of a photo. You packed all of it. You just can’t find it at the gate.
+cases: [lisbon, boat]
+tries: [Get me ready for Lisbon, When do we land?, What’s the hotel’s address?, Show me the boarding pass, The name of that restaurant]
+points:
+  - title: Before you go
+    text: With a flight in your calendar, AI Thing looks for what belongs to it and puts it on one page. On the evening before, it can remind you that it’s there.
+  - title: On the way
+    text: Photos and files are searched on the phone, so you can pull up the pass or the address in a plane, a tunnel or a country where roaming costs a fortune.
+  - title: When you’re back
+    text: It spots a trip in your photos by place and date, and offers to make the album. The nine tries at one sunset come sorted, too.
+  - title: Keep it for next time
+    text: Make a Thing called “Trip folder”, and it gathers the same kinds of things for wherever you go next.
+stays: Where you’re going, when you’re away and where you’ll sleep is exactly what shouldn’t be lying around in someone’s cloud. Here, it stays on your phone.
+limits:
+  - Bookings in Gmail are searched live, so that part needs a connection.
+  - It can’t book, change or check you in to anything.
+faq:
+  - q: Does it work abroad without data?
+    a: Yes, for everything that is already on your phone. Mail and ChatGPT need a connection.
+  - q: Can it plan the trip for me?
+    a: For ideas about a place, a big model does better. Connect ChatGPT for that, and use the one on your phone for your own bookings.
+posts: [can-you-use-chatgpt-offline, search-iphone-photos-by-description]
+related: [calendar, photos, mail]

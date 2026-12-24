@@ -1,0 +1,31 @@
+name: Calendar
+order: 3
+art: calendar
+title: It spots the clash before you do.
+seoTitle: Find calendar conflicts and free time on iPhone
+description: AI Thing compares every calendar on your iPhone, catches overlapping events, finds a time that works and gathers what you need before you go. Private by design.
+summary: Catch two plans that collide, and walk into the rest prepared.
+lead: Work, home and school each have a calendar, and none of them talk. AI Thing reads all three, tells you what collides, and finds an hour when you’re actually free.
+cases: [monday, lisbon]
+tries: [Is Monday going to work?, When am I free on Thursday?, What do I need for the 3 o’clock?, When is the next parent evening?]
+points:
+  - title: Overlaps, found early
+    text: When two events collide, it offers up to three times when every calendar you turned on is free. Move the one event, the ones after it, or the whole series.
+  - title: Everything for that meeting, on one page
+    text: Flight on Friday? The boarding pass is a screenshot and the hotel is a PDF. It finds what belongs to an event and puts it together, along with who’s coming.
+  - title: Dates that never made it to a calendar
+    text: Contracts, letters and tickets are full of them. It offers to add them, and only ever suggests a date that is written in the document.
+  - title: Your move, always
+    text: You see exactly what would change. Nothing moves until you approve, and you can undo it.
+stays: Your calendars are compared on your iPhone, with plain arithmetic and no AI guesswork. You choose which ones it may read.
+limits:
+  - It moves timed events, not all-day ones, and only in calendars on your iPhone. Connected Google calendars are read only.
+  - It looks a year back and a year ahead.
+  - Finding dates in documents looks for English words such as “due” and “check-in” for now.
+faq:
+  - q: Which calendars does it work with?
+    a: Every calendar on your iPhone, including accounts you added in iOS Settings. You can also connect Google Calendar and Google Tasks directly, read only.
+  - q: Will it tell me about a clash in time?
+    a: It checks whenever you open the app, and a few times a day when iOS lets it. If something overlaps soon, it can send a notification, without names or details on your lock screen.
+posts: [iphone-background-limits, on-device-ai-vs-cloud-ai]
+related: [mornings, meetings, trips]

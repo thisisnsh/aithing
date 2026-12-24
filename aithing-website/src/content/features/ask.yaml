@@ -1,0 +1,33 @@
+name: Ask
+order: 6
+art: ask
+title: Ask what only your phone knows.
+seoTitle: Ask AI about your own photos and files, offline
+description: Ask a question about your own photos, files, plans and people, and get an answer with its sources. The AI runs on your iPhone, so it even works offline.
+summary: Ask anything about your own life, and see where the answer came from.
+lead: When does the lease end? Which hotel did we book? What was on that whiteboard? The answer is on your phone somewhere. Ask finds it, says it in a sentence, and shows you where it was.
+cases: [lease, lisbon, boat]
+tries: [When does my passport expire?, What’s the Wi-Fi at the cabin?, How much was the paint?, What did we decide about the kitchen?, When do we fly?]
+points:
+  - title: Answers with receipts
+    text: Every answer comes with numbered sources. Tap one to open the photo, the page or the message it came from. If it can’t find something, it says so.
+  - title: Show it something
+    text: Attach a picture or a document and ask about it. The model on your iPhone looks at the photo itself.
+  - title: From answer to done
+    text: If the answer leads somewhere, such as a check-in time that belongs in your calendar, it offers to put it there. You see the change first.
+  - title: Borrow a bigger brain
+    text: For questions that aren’t about your things, switch to ChatGPT or a model on your own computer. It gets what you type, and can’t go looking. <a href="/models/">Which model for what</a>.
+stays: The question, the search and the answer all happen on your iPhone. Turn on airplane mode and try it.
+limits:
+  - Written answers need a language model on your phone, a download of 0.65 to 3 GB.
+  - Small models make mistakes. That’s what the sources are for.
+  - It’s bad at sums. It can find your receipts, but don’t let it do your taxes.
+faq:
+  - q: Does it work without internet?
+    a: Yes, once a model is on your iPhone. Google, ChatGPT and your own server need a connection.
+  - q: Is this like ChatGPT?
+    a: It looks similar and does the opposite job. ChatGPT knows the world and nothing about your lease. This knows your lease, and only a little about the world. You can use both, side by side.
+  - q: Does it remember what I tell it?
+    a: You can save facts for it to use, and see, correct or delete everything it has picked up. All of it stays on the phone.
+posts: [small-model-big-library, what-is-rag, can-you-use-chatgpt-offline]
+related: [paperwork, trips, meetings]

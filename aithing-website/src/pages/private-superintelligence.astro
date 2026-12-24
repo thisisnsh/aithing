@@ -1,0 +1,87 @@
+---
+import Page from '../layouts/Page.astro';
+import Stage from '../components/Stage.astro';
+import Faq from '../components/Faq.astro';
+import { site, pages } from '../lib/site';
+const faq = [
+  { q: 'Is it really superintelligence?', a: 'Not the kind in the films. It’s better than any person at remembering and searching one life. At general knowledge it’s worse than the chatbot you already know. On an ordinary Tuesday, we think the first one is worth more.' },
+  { q: 'How is it different from personal superintelligence?', a: '“Personal” says who it’s about. “Private” says who it belongs to. An AI can be deeply personal and still run on a company’s computers, with everything it knows about you stored there.' },
+  { q: 'Does it work without the internet?', a: 'It should, and that’s the simplest way to tell. AI Thing answers in airplane mode once a model is on your iPhone.' },
+  { q: 'Can I still use ChatGPT?', a: 'Yes. Use the big model for the world and yours for your life. In AI Thing you can <a href="/models/">connect ChatGPT as a guest</a>. It gets what you hand it and can’t search your things.' },
+  { q: 'What do I need to have one?', a: 'An iPhone with iOS 26 and about 3 GB of free space. AI Thing is free, and <a href="/download/">in testing</a>.' },
+];
+const strip = (s: string) => s.replace(/<[^>]+>/g, '');
+const data = [
+  { '@type': 'Article', headline: 'What is private superintelligence?', description: pages.why.description, url: site.url + pages.why.path, image: `${site.url}/social/why.png`, author: { '@type': 'Organization', name: site.name, url: `${site.url}/` } },
+  { '@type': 'DefinedTerm', name: 'Private superintelligence', description: 'An AI that knows one person’s life better than anyone could, runs on that person’s own device, and tells nobody.', url: site.url + pages.why.path },
+  { '@type': 'FAQPage', mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: strip(a) } })) },
+];
+---
+<Page page="why" name="Private superintelligence" data={data} heading="What is private superintelligence?" lead="An AI that knows one person’s life better than anyone could, runs on that person’s own device, and tells nobody.">
+  <section class="wrap section big"><p>An AI that knows everything about you is either your closest ally or the best spy anyone could plant.</p><p class="sub">The difference is who it works for. And you can tell who it works for by where it lives.</p></section>
+
+  <section class="wrap section pair">
+    <h2>A big word, for a small subject</h2>
+    <div class="prose">
+      <p>The big labs use “superintelligence” for a machine that beats people at nearly everything. Meta wants to bring a <a href="https://about.fb.com/news/2025/07/personal-superintelligence-for-everyone/">personal superintelligence</a> to everyone. It’s a grand plan that leaves one question open: whose is it?</p>
+      <p>We picked a smaller subject. Nobody remembers their own life well. You took the photo, signed the lease and made the plan, and you still can’t say what was printed on a receipt from March. A machine that has read all of it can.</p>
+      <p><strong>That’s a superhuman ability, and it doesn’t take a data center.</strong> It takes a good index, a small model, and being let in. Which is why the second word matters more than the first.</p>
+    </div>
+  </section>
+
+  <section class="wrap section"><h2 class="gap">What that looks like</h2><Stage pick={['lease', 'lisbon', 'reply', 'boat', 'monday', 'sam']} /></section>
+
+  <section class="wrap section">
+    <h2 class="gap">Three kinds of AI, side by side</h2>
+    <div class="table"><table>
+      <thead><tr><th></th><th>A chatbot in the cloud</th><th>A “personal” AI in the cloud</th><th class="ours">A private superintelligence</th></tr></thead>
+      <tbody>
+        <tr><th>Knows the world</th><td>Very well</td><td>Very well</td><td class="ours">A little</td></tr>
+        <tr><th>Knows you</th><td>What you type</td><td>What you connect to it</td><td class="ours">What’s on your phone, if you let it</td></tr>
+        <tr><th>Where it runs</th><td>A company’s data center</td><td>A company’s data center</td><td class="ours">In your pocket</td></tr>
+        <tr><th>Who holds what it knows about you</th><td>The company</td><td>The company</td><td class="ours">You</td></tr>
+        <tr><th>In airplane mode</th><td>Silent</td><td>Silent</td><td class="ours">Still answers</td></tr>
+        <tr><th>Ask it about</th><td>Black holes, code, sonnets</td><td>Your calendar, and black holes</td><td class="ours">Your lease, your photos, your Tuesday</td></tr>
+      </tbody>
+    </table></div>
+    <p class="after">You don’t have to choose one. <a href="/blog/on-device-ai-vs-cloud-ai/">When the cloud is the better choice</a>.</p>
+  </section>
+
+  <section class="section"><div class="hot"><div class="wrap fakes">
+    <h2>Five questions that catch a fake</h2>
+    <ol>
+      <li><b>Where does the model run?</b><span>“Secure” and “encrypted” aren’t answers. “On your device” is.</span></li>
+      <li><b>Does it work in airplane mode?</b><span>Don’t read the policy. Flip the switch.</span></li>
+      <li><b>Why does it need an account?</b><span>If it lives on your phone, it doesn’t need to know your name.</span></li>
+      <li><b>What exactly is sent, and to whom?</b><span>Look for a list. <a href="/how-it-works/#what-leaves">Here’s ours</a>.</span></li>
+      <li><b>Can anyone check?</b><span>With open source, you don’t have to take our word. <a href={site.repo}>Or anyone’s</a>.</span></li>
+    </ol>
+  </div></div></section>
+
+  <section class="wrap section pair">
+    <h2>Why now</h2>
+    <div class="prose">
+      <p>Three things happened at about the same time.</p>
+      <p><strong>Models got small.</strong> Labs publish open models that take less space than a movie download. <a href="/blog/how-an-llm-fits-on-a-phone/">How a model fits on a phone</a>.</p>
+      <p><strong>Search learned meaning.</strong> A photo and a sentence can be compared directly, so “something sweet to bake” finds the banana bread. <a href="/blog/embeddings-explained/">How that works</a>.</p>
+      <p><strong>Phones got fast enough.</strong> The chip in your pocket can run both. <a href="/blog/which-iphones-can-run-local-ai/">Which iPhones can</a>.</p>
+      <p>None of these is a secret, and none is ours. We put them together, and pointed them at the one subject the big labs can’t study: you.</p>
+    </div>
+  </section>
+
+  <section class="wrap section pair">
+    <h2>What it isn’t</h2>
+    <div class="prose">
+      <p>It isn’t a person, and it isn’t always right. The model that writes the answers is small. It can misread a clause or miss an event, so every answer shows its sources, and nothing on your phone changes without your yes.</p>
+      <p>It also can’t work around the clock. iOS decides when apps may run. <a href="/how-it-works/#limits">What it can’t do well</a> is a list we keep up to date.</p>
+    </div>
+  </section>
+  <section class="wrap section pair"><h2>Questions</h2><Faq items={faq} /></section>
+</Page>
+<style>
+  .big p { font-size: clamp(32px, 5.4vw, 68px); line-height: 1.05; letter-spacing: -.042em; font-weight: 700; text-wrap: balance } .big p + p { padding-top: .5em }
+  .pair { display: grid; gap: 28px } @media (min-width: 900px) { .pair { grid-template-columns: 1fr 1.5fr; gap: 64px } } .pair .prose { font-size: 20px }
+  .gap { margin-bottom: 40px }
+  .table th:first-child { color: var(--sub); font-weight: 500; min-width: 150px } .table :is(td, th) { min-width: 170px; padding-block: 18px; font-size: 17px } .ours { font-weight: 700; color: var(--ink) } .after { padding-top: 24px }
+  .fakes { padding-block: clamp(72px, 9vw, 130px); display: grid; gap: 48px } ol { padding: 0; margin: 0; list-style: none; display: grid; counter-reset: n } li { font-size: 20px; padding: 20px 0; border-top: 2px solid currentColor; display: grid; gap: 4px 40px } li b { font-size: clamp(24px, 2.8vw, 34px); letter-spacing: -.03em; line-height: 1.12 } @media (min-width: 860px) { li { grid-template-columns: 1.25fr 1fr; align-items: baseline } }
+</style>

@@ -1,0 +1,33 @@
+name: Files
+order: 2
+art: page
+title: Nobody names a scan. Now nobody has to.
+seoTitle: Search, rename and organize files on iPhone with AI
+description: AI that reads the PDFs and scans in the folders you pick, suggests names that make sense, and finds a document by what it says. It all runs on your iPhone.
+summary: Find a document by what it says, and give scans real names.
+lead: Point it at a folder. It opens every scan_0042 and document(3), reads what’s inside, and tells you what you’ve actually got. Then it offers better names and a place to put them.
+cases: [scans, lease, receipts]
+tries: [Notice period, What did the plumber charge?, The dishwasher manual, Which contract renews this spring?, Everything about the old apartment]
+points:
+  - title: Names that come from the page
+    text: You see the document next to its new name, and you can edit it before you say yes. Nothing is ever overwritten. If a name is taken, the change is refused.
+  - title: Finds what it says, not what it’s called
+    text: Look for “how do I cancel” and it can lead you to the page that says “notice period”. In scanned PDFs it reads the first 25 pages.
+  - title: Things that belong together
+    text: A lease, an inventory and four letters about the same apartment probably want one folder. It lists every single move before it makes one.
+  - title: Drive, if you want it
+    text: Connect Google Drive and your questions reach it too, read only. Drive is searched when you ask, and never copied.
+stays: It sees the folders you pick and nothing outside them. The text it finds is kept in an index on your iPhone. The app has no way to delete a file.
+limits:
+  - It reads PDF, Word (.docx), plain text, Markdown, CSV, JSON and RTF. Older .doc files are listed but not read.
+  - Files that are only in iCloud are listed by name until they’re on the phone.
+  - Connecting Google needs a client ID of your own for now, which takes a few minutes to set up.
+faq:
+  - q: Can it see all the files on my iPhone?
+    a: No. iOS doesn’t allow that, and neither do we. It sees only the folders you pick.
+  - q: Can I undo a rename or a move?
+    a: Yes, from Activity in the app.
+  - q: Are my documents sent to an AI company?
+    a: No. The model that reads them is on your iPhone. If you choose to attach a document to a chat with ChatGPT or your own server, you review it first.
+posts: [what-is-rag, is-it-safe-to-upload-documents-to-chatgpt, small-model-big-library]
+related: [paperwork, receipts, meetings]

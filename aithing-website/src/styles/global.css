@@ -2,13 +2,16 @@
 :root {
   --bg: #fff; --ink: #0d0d0f; --sub: #66666c; --fill: #f3f3f5; --line: rgba(0, 0, 0, .1);
   --act: #0d0d0f; --on-act: #fff; --glass: rgba(255, 255, 255, .74); --edge: rgba(0, 0, 0, .08); --mark: #ffe9a8;
-  --wide: 1160px; --text: 700px; --gap: clamp(88px, 11vw, 152px); color-scheme: light;
+  --card: #fff; --pix: #ff4a1c; --on-p: #0d0d0f;
+  /* Five tones of the accent, from background to strongest. The pixel pictures use only these. */
+  --p0: color-mix(in srgb, var(--pix) 8%, var(--bg)); --p1: color-mix(in srgb, var(--pix) 30%, var(--bg)); --p2: color-mix(in srgb, var(--pix) 60%, var(--bg)); --p3: var(--pix); --p4: color-mix(in srgb, var(--pix) 42%, #17050a);
+  --wide: 1160px; --text: 700px; --gap: clamp(88px, 10vw, 144px); color-scheme: light;
 }
-[data-theme=dusk] { --bg: #fbf6f6; --fill: #f3e9ea; --act: #8d3a55; --mark: #f6d3dc }
-[data-theme=ocean] { --bg: #f4f8fb; --fill: #e5eef5; --act: #0b5a94; --mark: #cbe4f7 }
-[data-theme=forest] { --bg: #f6f8f3; --fill: #e8eee1; --act: #3c6322; --mark: #d6e8c4 }
+[data-theme=dusk] { --bg: #fbf6f6; --fill: #f3e9ea; --act: #8d3a55; --mark: #f6d3dc; --pix: #d0406f; --on-p: #fff }
+[data-theme=ocean] { --bg: #f4f8fb; --fill: #e5eef5; --act: #0b5a94; --mark: #cbe4f7; --pix: #1a7fd4; --on-p: #fff }
+[data-theme=forest] { --bg: #f6f8f3; --fill: #e8eee1; --act: #3c6322; --mark: #d6e8c4; --pix: #5aa632 }
 @media (prefers-color-scheme: dark) {
-  :root, :root[data-theme] { --bg: #0c0c0e; --ink: #f5f5f7; --sub: #a0a0a8; --fill: #1c1c20; --line: rgba(255, 255, 255, .13); --act: #f5f5f7; --on-act: #0c0c0e; --glass: rgba(44, 44, 50, .74); --edge: rgba(255, 255, 255, .14); --mark: #57471a; color-scheme: dark }
+  :root, :root[data-theme] { --bg: #0c0c0e; --ink: #f5f5f7; --sub: #a0a0a8; --fill: #1c1c20; --line: rgba(255, 255, 255, .13); --act: #f5f5f7; --on-act: #0c0c0e; --glass: rgba(44, 44, 50, .74); --edge: rgba(255, 255, 255, .14); --mark: #57471a; --card: #2a2a30; --p0: color-mix(in srgb, var(--pix) 13%, var(--bg)); --p1: color-mix(in srgb, var(--pix) 34%, var(--bg)); --p2: color-mix(in srgb, var(--pix) 66%, var(--bg)); --p4: color-mix(in srgb, var(--pix) 45%, #fff); color-scheme: dark }
   :root[data-theme=dusk] { --act: #f0a6bb; --mark: #5c2c3b }
   :root[data-theme=ocean] { --act: #86c3f0; --mark: #1f4a6b }
   :root[data-theme=forest] { --act: #a9cf8c; --mark: #35512a }
@@ -46,7 +49,9 @@ img { max-width: 100%; height: auto; display: block }
 .panel { background: var(--fill); border-radius: 36px; overflow: hidden }
 .group { background: var(--fill); border-radius: 28px; padding: 4px 26px; list-style: none }
 .group > * + * { border-top: 1px solid var(--line) }
-.photo { border-radius: 28px; object-fit: cover; width: 100% }
+.art { position: relative; overflow: hidden; border-radius: 28px; background: var(--p0); isolation: isolate }
+.pixels { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: none; display: block }
+.hot { background: var(--pix); color: var(--on-p) }
 .skip { position: absolute; left: -999px }
 .skip:focus { left: 16px; top: 16px; z-index: 99; background: var(--act); color: var(--on-act); padding: 12px 18px; border-radius: 14px }
 
@@ -67,6 +72,10 @@ img { max-width: 100%; height: auto; display: block }
 .table table { border-collapse: collapse; width: 100%; font-size: 16px; line-height: 1.45 }
 .table th, .table td { text-align: left; vertical-align: top; padding: 14px 20px 14px 0; min-width: 120px }
 .table tr + tr > *, .table tbody tr > * { border-top: 1px solid var(--line) }
+.prose > table { display: block; overflow-x: auto; background: var(--fill); border-radius: 26px; padding: 6px 24px; border-collapse: collapse; font-size: 16px; line-height: 1.45 }
+.prose > table :is(th, td) { text-align: left; vertical-align: top; padding: 14px 22px 14px 0; min-width: 104px; border-top: 1px solid var(--line) }
+.prose > table thead th { border-top: 0 }
+.prose > table td:first-child { min-width: 150px }
 @media (prefers-color-scheme: dark) { .astro-code, .astro-code span { color: var(--shiki-dark) !important } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important } html { scroll-behavior: auto } }
 .prose li { min-width: 0 }

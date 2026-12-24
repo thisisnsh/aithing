@@ -1,0 +1,8 @@
+---
+import { getCollection } from 'astro:content';
+import Thing from '../../layouts/Thing.astro';
+export async function getStaticPaths() {
+  return (await getCollection('uses')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+---
+<Thing entry={Astro.props.entry} hub={{ name: 'Good for', path: '/use-cases/' }} />

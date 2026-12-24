@@ -8,8 +8,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && node scripts/check.mjs",
-    "preview": "astro preview",
-    "scenes": "node scripts/scenes.mjs"
+    "preview": "astro preview"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.1",
