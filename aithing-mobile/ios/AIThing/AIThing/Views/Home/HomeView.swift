@@ -29,10 +29,11 @@ struct HomeView: View {
             }
             .navigationTitle("Home")
             .thingDestinations()
-            .toolbar { Button("Ask", systemImage: "text.bubble", action: openAsk) }
+            .toolbar { Button("Ask", systemImage: "text.bubble", action: openAsk).tipSpot(.homeAsk) }
             .sheet(item: $opened) { SuggestionView(suggestion: $0) }
             .safeAreaBar(edge: .bottom) { UndoBar() }
         }
+        .tips(.home, isAvailable: opened == nil)
     }
 
     private var feed: some View {
@@ -136,6 +137,7 @@ struct AnalysisSection: View {
                 Button("Stop") { indexer.stop() }
             } else {
                 Button("Analyze Now") { services.analyze(.requested) }
+                    .tipSpot(.homeAnalyze)
                     .disabled(model.scope.readableSources.isEmpty)
             }
             ForEach(indexer.failures, id: \.self) { failure in

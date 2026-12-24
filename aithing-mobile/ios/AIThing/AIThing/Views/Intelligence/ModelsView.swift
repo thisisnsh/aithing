@@ -29,6 +29,7 @@ struct ModelsView: View {
                 }
                 Button("Import From Files", systemImage: "square.and.arrow.down") { isImporting = true }
                     .disabled(isWorking)
+                    .tipSpot(.modelImport)
             } header: {
                 Text("Imported")
             } footer: {
@@ -57,6 +58,7 @@ struct ModelsView: View {
         }
         .navigationTitle("On This iPhone")
         .navigationBarTitleDisplayMode(.inline)
+        .tips(.models, isAvailable: !isImporting)
         .fileImporter(isPresented: $isImporting, allowedContentTypes: [.folder]) { result in
             isWorking = true
             Task {
@@ -125,7 +127,7 @@ struct CatalogRow: View {
             Label("Installed", systemImage: "checkmark").font(.subheadline).foregroundStyle(.green)
         } else {
             switch services.models.downloads[model.id] {
-            case nil, .failed: Button("Get") { services.models.download(model) }.buttonStyle(.bordered)
+            case nil, .failed: Button("Get") { services.models.download(model) }.buttonStyle(.bordered).tipSpot(.modelGet)
             case .running: Button("Pause") { services.models.pause(model.id) }.buttonStyle(.bordered)
             case .paused: Button("Resume") { services.models.download(model) }.buttonStyle(.bordered)
             case .checking: ProgressView()

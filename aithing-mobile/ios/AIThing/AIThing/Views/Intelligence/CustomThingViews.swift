@@ -130,15 +130,12 @@ struct CustomThingEditor: View {
                 Section {
                     ForEach($thing.steps.indices, id: \.self) { index in step($thing.steps[index]) }
                         .onDelete { thing.steps.remove(atOffsets: $0) }
-                    Menu("Add Search", systemImage: "plus") {
-                        ForEach(SourceKind.allCases, id: \.self) { source in
-                            Button(source.name) { thing.steps.append(.init(source: source, query: "", days: source.isCalendar ? 14 : nil)) }
-                        }
-                    }
+                    addSearch.tipSpot(.thingSearches)
                 } header: { Text("Look For") } footer: { Text("It can read only these sources, and only while they’re turned on.") }
                 Section {
                     TextField("Summarize what’s coming up and what I still need", text: $thing.instructions, axis: .vertical)
                         .lineLimit(3...8)
+                        .tipSpot(.thingInstructions)
                 } header: { Text("Then") } footer: {
                     Text("A model on this iPhone follows these instructions using what was found. It can’t change anything.")
                 }
@@ -146,6 +143,7 @@ struct CustomThingEditor: View {
                     Picker("Run", selection: $thing.trigger) {
                         ForEach(CustomThing.Trigger.allCases, id: \.self) { Text($0.label).tag($0) }
                     }
+                    .tipSpot(.thingRun)
                     if services.models.languages.count > 1 {
                         Picker("Model", selection: $thing.model) {
                             Text("Automatic").tag(ModelID?.none)
@@ -163,6 +161,15 @@ struct CustomThingEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save) }
+            }
+        }
+        .tips(.thing)
+    }
+
+    private var addSearch: some View {
+        Menu("Add Search", systemImage: "plus") {
+            ForEach(SourceKind.allCases, id: \.self) { source in
+                Button(source.name) { thing.steps.append(.init(source: source, query: "", days: source.isCalendar ? 14 : nil)) }
             }
         }
     }

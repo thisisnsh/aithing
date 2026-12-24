@@ -38,6 +38,7 @@ private struct SuggestionButton: View {
     var body: some View {
         Button { opened = suggestion } label: { SuggestionRow(suggestion: suggestion) }
             .tint(.primary)
+            .tipSpot(.homeSuggestion)
             .swipeActions { Button("Dismiss") { Task { await services.dismiss(suggestion) } } }
     }
 }

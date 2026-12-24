@@ -29,6 +29,7 @@ struct IntelligenceView: View {
                         }
                     }
                     Button("New Thing", systemImage: "plus") { isAddingThing = true }
+                        .tipSpot(.intelligenceNewThing)
                 } header: {
                     Text("Your Things")
                 } footer: {
@@ -37,6 +38,7 @@ struct IntelligenceView: View {
                 Section("Models") {
                     NavigationLink { ModelsView() } label: {
                         LabeledContent("On This iPhone", value: services.models.installed.isEmpty ? "None" : "\(services.models.installed.count)")
+                            .tipSpot(.intelligenceModels)
                     }
                     NavigationLink { ProvidersView() } label: {
                         LabeledContent("Connections", value: model.settings.providers.isEmpty ? "None" : "\(model.settings.providers.count)")
@@ -48,6 +50,7 @@ struct IntelligenceView: View {
                     NavigationLink("Privacy and Data") { DataView() }
                 }
                 Section("About") {
+                    Button("Show Tips Again") { model.update { $0.seenTips = [] } }
                     LabeledContent("Version", value: Bundle.main.shortVersion)
                     Link("Source Code", destination: URL(string: "https://github.com/thisisnsh/aithing")!)
                     NavigationLink("Acknowledgments") { AcknowledgmentsView() }
@@ -57,6 +60,7 @@ struct IntelligenceView: View {
             .thingDestinations()
             .sheet(isPresented: $isAddingThing) { CustomThingEditor(thing: CustomThing()) }
         }
+        .tips(.intelligence, isAvailable: !isAddingThing)
     }
 }
 

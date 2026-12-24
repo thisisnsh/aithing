@@ -20,7 +20,7 @@ struct AskView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Conversations", systemImage: "clock") { isShowingHistory = true }
+                    Button("Conversations", systemImage: "clock") { isShowingHistory = true }.tipSpot(.askHistory)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("New Conversation", systemImage: "square.and.pencil") { startNew(nil) }
@@ -36,6 +36,7 @@ struct AskView: View {
                 }
             }
         }
+        .tips(.ask, isAvailable: !isShowingHistory && chat?.review == nil && chat?.activity == nil)
         .onAppear { if chat == nil { startNew(nil) } }
     }
 
@@ -192,11 +193,13 @@ private struct ChatView: View {
             HStack(alignment: .bottom, spacing: 8) {
                 Button("Attach a File", systemImage: "plus") { isPickingFile = true }
                     .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
+                    .tipSpot(.askAttach)
                 TextField("Ask anything", text: $text, axis: .vertical)
                     .lineLimit(1...6)
                     .focused($isFocused)
                     .padding(.horizontal, 14).padding(.vertical, 9)
                     .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
+                    .tipSpot(.askField)
                 if chat.activity == nil {
                     Button("Send", systemImage: "arrow.up") {
                         chat.send(text)
@@ -210,7 +213,7 @@ private struct ChatView: View {
                 }
             }
             HStack {
-                modelPicker
+                modelPicker.tipSpot(.askModel)
                 Spacer()
                 if chat.remote?.model.capabilities.contains(.webSearch) == true {
                     Toggle("Web Search", systemImage: "globe", isOn: $chat.usesWebSearch)

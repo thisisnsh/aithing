@@ -72,7 +72,7 @@ struct ApprovalView: View {
                     }
                     if !photos.isEmpty {
                         Section {
-                            PhotoPickerGrid(photos: photos, selected: $selected)
+                            PhotoPickerGrid(photos: photos, selected: $selected).tipSpot(.changeItems)
                         } header: {
                             Text("\(selected.count) of \(photos.count) selected")
                         } footer: {
@@ -84,7 +84,7 @@ struct ApprovalView: View {
                             Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                         }
                         if let proposal {
-                            Text(proposal.effect)
+                            Text(proposal.effect).tipSpot(.changeEffect)
                         } else if problem == nil {
                             ProgressView()
                         }
@@ -105,6 +105,7 @@ struct ApprovalView: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button(verb, role: isDeletion ? .destructive : nil, action: approve)
                             .disabled(proposal == nil || isWorking || model.settings.autonomy != .approveAndAct)
+                            .tipSpot(.changeConfirm)
                     }
                 } else {
                     ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
@@ -113,6 +114,7 @@ struct ApprovalView: View {
             .interactiveDismissDisabled(isWorking)
             .task(id: current) { await preview() }
         }
+        .tips(.change, isAvailable: proposal != nil && outcome == nil && !isWorking)
     }
 
     private var verb: String {

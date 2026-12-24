@@ -44,6 +44,10 @@ The model can't change anything. At most it fills in a draft, such as the title 
 
 `WrittenDate` finds dates in text. The system's detector takes "due March 1" for a span that starts today, so it hides such words from it.
 
+## Tips
+
+`TipPage` lists the tips of each screen. `tipSpot(_:)` marks a control and `tips(_:)` shows the unseen tips whose control is on screen. `AppSettings.seenTips` remembers each one with its revision, so raising the revision shows it again.
+
 ## Rules enforced in code
 
 | Rule | Where |
