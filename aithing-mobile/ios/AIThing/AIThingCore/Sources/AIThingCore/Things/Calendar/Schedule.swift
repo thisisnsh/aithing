@@ -124,6 +124,14 @@ public enum Schedule {
         return found
     }
 
+    /// Whether an event on that day has a word in common with a text.
+    static func mentions(_ text: String, on day: Date, in events: [Resource]) -> Bool {
+        let words = Set(Library.keywords(text))
+        return events.contains { event in
+            event.created.map { Calendar.current.isDate($0, inSameDayAs: day) } == true && !words.isDisjoint(with: Library.keywords(event.title))
+        }
+    }
+
     /// Multi-day events, or ones that mention travel.
     public static func isTrip(_ event: Resource) -> Bool {
         guard let start = event.created, let end = event.ends else { return false }

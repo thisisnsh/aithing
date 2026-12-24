@@ -7,6 +7,11 @@ public protocol ThingModule: Sendable {
     var tools: [ToolDefinition] { get }
     /// Changes a custom Thing may put in front of the user.
     var changes: [ThingChange] { get }
+    /// The facts in its items that could belong together with those of another Thing. Nil if it
+    /// saves them itself, as one that reads an account a little at a time does.
+    func clues(from context: SuggestionContext) async throws -> [Clue]?
+    /// What it can add once clues turned out to belong together. Each is approved on its own.
+    func additions(to group: LinkedGroup, in context: SuggestionContext) async throws -> [CustomThing.Change]
     /// Everything worth suggesting right now. What it leaves out is taken back.
     func suggestions(from context: SuggestionContext) async throws -> [Suggestion]
     /// How its suggestions read as lines on Home. Several can become one.
@@ -29,6 +34,8 @@ extension ThingModule {
     public var id: ThingID { contract.id }
     public var tools: [ToolDefinition] { [] }
     public var changes: [ThingChange] { [] }
+    public func clues(from context: SuggestionContext) async throws -> [Clue]? { [] }
+    public func additions(to group: LinkedGroup, in context: SuggestionContext) async throws -> [CustomThing.Change] { [] }
     public func suggestions(from context: SuggestionContext) async throws -> [Suggestion] { [] }
     public func followUps(to cited: [SearchHit], in context: SuggestionContext) async throws -> [CustomThing.Change] { [] }
     public func found(by picked: CustomThing.Feature, in context: FeatureContext) async throws -> [SearchHit]? { nil }
@@ -78,5 +85,5 @@ public struct ThingRegistry: Sendable {
     public func thing(for kind: SuggestionKind) -> ThingContract? { byKind[kind].flatMap { contract($0.thing) } }
     public func feature(for kind: SuggestionKind) -> ThingFeature? { byKind[kind]?.feature }
 
-    func importance(of kind: SuggestionKind) -> Double { feature(for: kind)?.importance ?? (kind == .custom ? 1.5 : 1) }
+    func importance(of kind: SuggestionKind) -> Double { feature(for: kind)?.importance ?? (kind == .linked ? 2.5 : kind == .custom ? 1.5 : 1) }
 }

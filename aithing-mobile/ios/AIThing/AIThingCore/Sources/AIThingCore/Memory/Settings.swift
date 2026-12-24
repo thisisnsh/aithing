@@ -16,6 +16,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var enabledThings: Set<ThingID> = []
     /// Sources on this iPhone that wait for the user, although iOS would let the app read them.
     public var pausedSources: Set<SourceKind> = []
+    /// Sources in an account that may be read without asking each time. Only mail can be.
+    public var watchedSources: Set<SourceKind> = []
     public var autonomy = Autonomy.approveAndAct
     public var usesPersonalization = true
     public var notifies = false
@@ -32,7 +34,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var installationID = "urn:uuid:\(UUID().uuidString.lowercased())"
 
     private enum CodingKeys: String, CodingKey {
-        case hasCompletedOnboarding, onboardingStep, seenTips, appearance, themeID = "theme", enabledThings, pausedSources, autonomy, usesPersonalization
+        case hasCompletedOnboarding, onboardingStep, seenTips, appearance, themeID = "theme", enabledThings, pausedSources, watchedSources, autonomy, usesPersonalization
         case notifies, analyzesInBackground, historyDays, hiddenCalendars, assignments, providers, googleClientID, installationID
     }
 
@@ -51,6 +53,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         themeID = value(.themeID, missing: Theme.paper.id, damaged: Theme.paper.id)
         enabledThings = value(.enabledThings, missing: [], damaged: [])
         pausedSources = value(.pausedSources, missing: [], damaged: Set(SourceKind.allCases.filter { !$0.isLive }))
+        watchedSources = value(.watchedSources, missing: [], damaged: [])
         autonomy = value(.autonomy, missing: defaults.autonomy, damaged: .observe)
         usesPersonalization = value(.usesPersonalization, missing: true, damaged: false)
         notifies = value(.notifies, missing: false, damaged: false)

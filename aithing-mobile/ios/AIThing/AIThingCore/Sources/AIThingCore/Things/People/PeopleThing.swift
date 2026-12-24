@@ -32,7 +32,7 @@ public struct PeopleThing: ThingModule {
         ThingFeature(id: .whosComing, name: "Who’s coming", symbol: "person.2", sources: [.contacts], work: .companion),
         ThingFeature(
             id: .birthdays, name: "Birthdays", symbol: "gift", sources: [.contacts], work: .suggestions([.birthday]), importance: 1.5,
-            subject: "birthdays", phrases: #"\bbirthdays?\b"#),
+            subject: "birthdays", joinsLinks: .all, phrases: #"\bbirthdays?\b"#),
     ]
 
     public let tools = [

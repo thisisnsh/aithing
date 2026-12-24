@@ -53,10 +53,8 @@ extension Organizer {
             confidence: .possible, evidence: shown)]
     }
 
-    /// Groups photos taken away from where most photos are taken.
-    public static func trips(
-        _ photos: [Resource], events: [Resource] = [], albums: [PhotoAlbum] = [], minimum: Int = 8
-    ) -> [Suggestion] {
+    /// Groups photos taken away from where most photos are taken, in the order they were taken.
+    static func away(_ photos: [Resource]) -> [[Resource]] {
         let located = photos.filter { $0.kind == .photo && $0.latitude != nil && $0.longitude != nil && $0.created != nil }
             .sorted { $0.created! < $1.created! }
         struct Cell: Hashable { let x, y: Int }
@@ -76,7 +74,14 @@ extension Organizer {
                 groups.append([photo])
             }
         }
-        return groups.filter { group in group.count >= minimum && !albums.contains { $0.covers(group) } }.map { group in
+        return groups
+    }
+
+    /// An album for each time away.
+    public static func trips(
+        _ photos: [Resource], events: [Resource] = [], albums: [PhotoAlbum] = [], minimum: Int = 8
+    ) -> [Suggestion] {
+        away(photos).filter { group in group.count >= minimum && !albums.contains { $0.covers(group) } }.map { group in
             let start = group.first!.created!, end = group.last!.created!
             let event = events.filter { event in
                 guard let from = event.created, let to = event.ends else { return false }

@@ -51,12 +51,22 @@ public struct ThingFeature: Identifiable, Sendable {
     /// What the user keeps accepting or turning down, as in "suggestions for photo albums".
     public let subject: String?
     public let settings: [Setting]
+    /// When an offer is shown with a linked group instead of on a line of its own.
+    public enum Join: Sendable {
+        /// Everything it is about is in the group.
+        case all
+        /// The first of its items is. The others only go with it.
+        case first
+    }
+
+    /// Nil if its offers always stand alone.
+    public let joinsLinks: Join?
     /// How a description of a new Thing asks for this in plain English, as a regular expression.
     let phrases: String?
 
     public init(
         id: FeatureID, name: String, symbol: String, sources: Set<SourceKind>, work: Work, importance: Double = 1, subject: String? = nil,
-        settings: [Setting]? = nil, phrases: String? = nil
+        settings: [Setting]? = nil, joinsLinks: Join? = nil, phrases: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -66,6 +76,7 @@ public struct ThingFeature: Identifiable, Sendable {
         self.importance = importance
         self.subject = subject
         self.settings = settings ?? (work == .search ? [.words(isOptional: false), .period] : [])
+        self.joinsLinks = joinsLinks
         self.phrases = phrases
     }
 

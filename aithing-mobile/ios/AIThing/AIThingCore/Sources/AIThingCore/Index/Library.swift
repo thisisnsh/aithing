@@ -8,6 +8,8 @@ public actor Library {
     private let url: URL?
     /// Vectors by space and source, kept in memory for fast scanning.
     private var vectorCache: [String: VectorBlock] = [:]
+    /// What texts say, by item and revision, so an unchanged one is read once per launch.
+    var clueDetails: [ResourceReference: (revision: String, details: ClueDetails)] = [:]
 
     private struct VectorBlock {
         var chunkIDs: [Int64] = []
@@ -46,48 +48,50 @@ public actor Library {
 
     private static func migrate(_ db: Database) throws {
         let version = try db.query("PRAGMA user_version") { $0.int(0) }.first ?? 0
-        guard version < 1 else { return }
-        try db.script("""
-            CREATE TABLE resources (
-                id INTEGER PRIMARY KEY, source TEXT NOT NULL, account TEXT NOT NULL,
-                identifier TEXT NOT NULL, revision TEXT NOT NULL, kind TEXT NOT NULL,
-                title TEXT NOT NULL, created REAL, modified REAL, ends REAL,
-                latitude REAL, longitude REAL, content_hash TEXT, blur REAL,
-                details TEXT NOT NULL, space TEXT,
-                blocked INTEGER NOT NULL DEFAULT 0, indexed_at REAL NOT NULL,
-                UNIQUE (source, account, identifier));
-            CREATE INDEX resources_hash ON resources (content_hash) WHERE content_hash IS NOT NULL;
-            CREATE INDEX resources_created ON resources (source, created);
-            CREATE TABLE chunks (
-                id INTEGER PRIMARY KEY,
-                resource_id INTEGER NOT NULL REFERENCES resources (id) ON DELETE CASCADE,
-                offset INTEGER NOT NULL, text TEXT NOT NULL, vector BLOB);
-            CREATE INDEX chunks_resource ON chunks (resource_id);
-            CREATE VIRTUAL TABLE words USING fts5 (
-                title, text, tokenize = 'unicode61 remove_diacritics 2');
-            INSERT INTO words (words, rank) VALUES ('secure-delete', 1);
-            CREATE TRIGGER chunks_deleted AFTER DELETE ON chunks BEGIN
-                DELETE FROM words WHERE rowid = old.id;
-            END;
-            CREATE TABLE state (key TEXT PRIMARY KEY, value BLOB NOT NULL);
-            CREATE TABLE suggestions (
-                id TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, kind TEXT NOT NULL,
-                status TEXT NOT NULL, created REAL NOT NULL, decided REAL, body BLOB NOT NULL);
-            CREATE TABLE memories (
-                id TEXT PRIMARY KEY, updated REAL NOT NULL, body BLOB NOT NULL);
-            CREATE TABLE conversations (
-                id TEXT PRIMARY KEY, title TEXT NOT NULL, updated REAL NOT NULL, model TEXT);
-            CREATE TABLE messages (
-                id TEXT PRIMARY KEY,
-                conversation TEXT NOT NULL REFERENCES conversations (id) ON DELETE CASCADE,
-                created REAL NOT NULL, body BLOB NOT NULL);
-            CREATE INDEX messages_conversation ON messages (conversation, created);
-            CREATE TABLE activity (
-                id INTEGER PRIMARY KEY, created REAL NOT NULL, body BLOB NOT NULL);
-            CREATE TABLE custom_things (id TEXT PRIMARY KEY, body BLOB NOT NULL);
-            PRAGMA user_version = 1;
-            """)
+        if version < 1 { try db.script(firstSchema) }
+        if version < 2 { try db.script(clueSchema) }
     }
+
+    private static let firstSchema = """
+        CREATE TABLE resources (
+            id INTEGER PRIMARY KEY, source TEXT NOT NULL, account TEXT NOT NULL,
+            identifier TEXT NOT NULL, revision TEXT NOT NULL, kind TEXT NOT NULL,
+            title TEXT NOT NULL, created REAL, modified REAL, ends REAL,
+            latitude REAL, longitude REAL, content_hash TEXT, blur REAL,
+            details TEXT NOT NULL, space TEXT,
+            blocked INTEGER NOT NULL DEFAULT 0, indexed_at REAL NOT NULL,
+            UNIQUE (source, account, identifier));
+        CREATE INDEX resources_hash ON resources (content_hash) WHERE content_hash IS NOT NULL;
+        CREATE INDEX resources_created ON resources (source, created);
+        CREATE TABLE chunks (
+            id INTEGER PRIMARY KEY,
+            resource_id INTEGER NOT NULL REFERENCES resources (id) ON DELETE CASCADE,
+            offset INTEGER NOT NULL, text TEXT NOT NULL, vector BLOB);
+        CREATE INDEX chunks_resource ON chunks (resource_id);
+        CREATE VIRTUAL TABLE words USING fts5 (
+            title, text, tokenize = 'unicode61 remove_diacritics 2');
+        INSERT INTO words (words, rank) VALUES ('secure-delete', 1);
+        CREATE TRIGGER chunks_deleted AFTER DELETE ON chunks BEGIN
+            DELETE FROM words WHERE rowid = old.id;
+        END;
+        CREATE TABLE state (key TEXT PRIMARY KEY, value BLOB NOT NULL);
+        CREATE TABLE suggestions (
+            id TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, kind TEXT NOT NULL,
+            status TEXT NOT NULL, created REAL NOT NULL, decided REAL, body BLOB NOT NULL);
+        CREATE TABLE memories (
+            id TEXT PRIMARY KEY, updated REAL NOT NULL, body BLOB NOT NULL);
+        CREATE TABLE conversations (
+            id TEXT PRIMARY KEY, title TEXT NOT NULL, updated REAL NOT NULL, model TEXT);
+        CREATE TABLE messages (
+            id TEXT PRIMARY KEY,
+            conversation TEXT NOT NULL REFERENCES conversations (id) ON DELETE CASCADE,
+            created REAL NOT NULL, body BLOB NOT NULL);
+        CREATE INDEX messages_conversation ON messages (conversation, created);
+        CREATE TABLE activity (
+            id INTEGER PRIMARY KEY, created REAL NOT NULL, body BLOB NOT NULL);
+        CREATE TABLE custom_things (id TEXT PRIMARY KEY, body BLOB NOT NULL);
+        PRAGMA user_version = 1;
+        """
 
     func forgetVectorCache() { vectorCache.removeAll() }
 
@@ -156,6 +160,7 @@ public actor Library {
             }
         }
         vectorCache.removeAll()
+        try forgetClues { references.contains($0) }
         try forgetEvidence { references.contains($0) }
     }
 
@@ -166,6 +171,7 @@ public actor Library {
             "DELETE FROM resources WHERE source = ? AND (? IS NULL OR account = ?)",
             [.text(source.rawValue), SQLValue(account), SQLValue(account)])
         vectorCache.removeAll()
+        try forgetClues { $0.source == source && (account == nil || $0.account == account) }
         try forgetEvidence { $0.source == source && (account == nil || $0.account == account) }
     }
 
@@ -456,7 +462,7 @@ public actor Library {
         try db.transaction {
             for table in [
                 "resources", "state", "suggestions", "memories", "messages",
-                "conversations", "activity", "custom_things",
+                "conversations", "activity", "custom_things", "clues", "clue_choices", "clue_reads",
             ] {
                 try db.execute("DELETE FROM \(table)")
             }

@@ -40,7 +40,7 @@ public struct MailCheck: Sendable {
 }
 
 extension Engine {
-    private static let mailTopics: [(MailFinding.Kind, [String])] = [
+    static let mailTopics: [(MailFinding.Kind, [String])] = [
         (.reservation, ["reservation", "booking", "itinerary", "boarding", "appointment", "ticket", "check-in"]),
         (.deadline, ["due", "deadline", "expires", "renewal", "invoice", "overdue"]),
         (.followUp, ["rsvp", "confirm", "reply", "waiting", "question", "reminder"]),
@@ -113,14 +113,9 @@ extension Engine {
         func make(_ kind: MailFinding.Kind, _ title: String, _ date: Date?, _ hasTime: Bool) -> MailFinding? {
             // What is over needs nothing anymore.
             if let date, date < Calendar.current.startOfDay(for: now) { return nil }
-            let words = Set(Library.keywords("\(title) \(subject)"))
-            let isOnCalendar = date.map { date in
-                events.contains {
-                    $0.created.map { Calendar.current.isDate($0, inSameDayAs: date) } == true
-                        && !words.isDisjoint(with: Library.keywords($0.title))
-                }
-            } ?? false
-            return MailFinding(resource: resource, kind: kind, title: title, date: date, hasTime: hasTime, isOnCalendar: isOnCalendar)
+            return MailFinding(
+                resource: resource, kind: kind, title: title, date: date, hasTime: hasTime,
+                isOnCalendar: date.map { Schedule.mentions("\(title) \(subject)", on: $0, in: events) } ?? false)
         }
         guard let model else {
             guard let idea = Organizer.events(in: resource, text: "\(subject)\n\(body)", existing: [], now: now).first,

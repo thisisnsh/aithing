@@ -151,7 +151,8 @@ extension ThingRegistry {
             if !own.isEmpty { all += module.offers(from: own, in: context) }
         }
         all += suggestions.filter { thing(for: $0.kind) == nil }.map {
-            Offer(id: $0.id.uuidString, thing: nil, feature: nil, title: $0.title, detail: $0.reason, items: $0.evidence, suggestions: [$0], draft: $0.action)
+            Offer(id: $0.id.uuidString, thing: nil, feature: nil, title: $0.title, detail: $0.reason, items: $0.evidence, suggestions: [$0], draft: $0.action,
+                  opens: $0.kind == .linked ? .page : .review)
         }
         func place(_ offer: Offer) -> Int { offer.suggestions.compactMap { rank[$0.id] }.min() ?? .max }
         return all.sorted { place($0) < place($1) }

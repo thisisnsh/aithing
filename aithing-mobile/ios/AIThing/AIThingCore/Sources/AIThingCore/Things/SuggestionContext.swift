@@ -5,6 +5,7 @@ import Foundation
 public actor SuggestionContext {
     public nonisolated let now: Date
     private let library: Library
+    private let scope: AccessScope
     private let readable: Set<SourceKind>
     private let space: EmbeddingSpace?
     private let readAlbums: @Sendable () async -> [PhotoAlbum]
@@ -24,6 +25,7 @@ public actor SuggestionContext {
         self.library = library
         self.space = space
         self.now = now
+        self.scope = scope
         readable = scope.readableSources
         readAlbums = albums
         self.embed = embed
@@ -53,6 +55,19 @@ public actor SuggestionContext {
         guard canRead(item.reference.source) else { return "" }
         return try await library.text(of: item.reference, limit: limit)
     }
+
+    /// Dates, numbers, amounts and names in the text of an item.
+    public func details(of item: Resource) async throws -> ClueDetails {
+        guard canRead(item.reference.source) else { return ClueDetails("") }
+        if let known = await library.knownDetails(of: item) { return known }
+        // Worked out here, so that searches don't wait for it.
+        let details = ClueDetails(try await library.text(of: item.reference, limit: 8_000))
+        await library.keep(details, of: item)
+        return details
+    }
+
+    /// What every Thing that is on has noticed so far.
+    public func clues() async throws -> [Clue] { try await library.clues(scope: scope, now: now) }
 
     public func albums() async -> [PhotoAlbum] {
         guard canRead(.photos) else { return [] }

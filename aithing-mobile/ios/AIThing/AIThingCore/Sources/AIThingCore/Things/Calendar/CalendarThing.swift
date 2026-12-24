@@ -31,10 +31,11 @@ public struct CalendarThing: ThingModule {
             work: .suggestions([.conflict]), importance: 2, phrases: #"\b(overlap\w*|conflict\w*|double[- ]book\w*|clash\w*)\b"#),
         ThingFeature(
             id: .foundEvents, name: "Events found in files", symbol: "calendar.badge.plus", sources: [.nativeCalendar],
-            work: .suggestions([.newEvent]), importance: 1.5, subject: "adding events found in documents"),
+            work: .suggestions([.newEvent]), importance: 1.5, subject: "adding events found in documents",
+            joinsLinks: .all),
         ThingFeature(
             id: .preparation, name: "Get ready", symbol: "bag", sources: [.nativeCalendar],
-            work: .suggestions([.preparation]), importance: 2, phrases: #"\bget(ting)? ready\b|\bprepar(e|ation)\b"#),
+            work: .suggestions([.preparation]), importance: 2, joinsLinks: .first, phrases: #"\bget(ting)? ready\b|\bprepar(e|ation)\b"#),
     ]
 
     public let tools = [

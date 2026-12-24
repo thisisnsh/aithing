@@ -38,7 +38,8 @@ public struct PhotosThing: ThingModule {
             id: .blurryPhotos, name: "Blurry photos", symbol: "camera.metering.unknown", sources: [.photos],
             work: .suggestions([.blurryPhotos]), phrases: #"\bblurr?(y|ed)\b"#),
         ThingFeature(
-            id: .albums, name: "Albums", symbol: "rectangle.stack", sources: [.photos], work: .suggestions([.album]), subject: "photo albums"),
+            id: .albums, name: "Albums", symbol: "rectangle.stack", sources: [.photos], work: .suggestions([.album]), subject: "photo albums",
+            joinsLinks: .all),
         ThingFeature(
             id: .screenshots, name: "Screenshots", symbol: "camera.viewfinder", sources: [.photos], work: .suggestions([.screenshots]),
             settings: [.choice(name: "Type", ScreenshotCategory.allCases.map { .init(id: $0.rawValue, name: $0.name) }), .period]),

@@ -18,9 +18,25 @@ extension LiveSource {
 
 /// A mailbox that can be looked through for things that need attention.
 public protocol MailSource: LiveSource {
-    func recent(anyOf words: [String], since: Date, limit: Int) async throws -> [(resource: Resource, text: String)]
+    /// Recent conversations with any of these words, without their text. Advertising is left out.
+    func headers(anyOf words: [String], since: Date, limit: Int) async throws -> [Resource]
+    /// A conversation in full. Nil if it's gone.
+    func conversation(_ reference: ResourceReference) async throws -> (resource: Resource, text: String)?
     /// The latest conversations with someone, by their email addresses.
     func conversations(with addresses: [String], limit: Int) async throws -> [Resource]
+}
+
+extension MailSource {
+    /// Recent conversations with any of these words, read in full.
+    public func recent(anyOf words: [String], since: Date, limit: Int) async throws -> [(resource: Resource, text: String)] {
+        let items = try await headers(anyOf: words, since: since, limit: limit)
+        let texts = await withTaskGroup(of: (ResourceReference, String).self) { group in
+            for item in items { group.addTask { (item.reference, (try? await conversation(item.reference))?.text ?? "") } }
+            return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
+        }
+        try Task.checkCancellation()
+        return items.map { ($0, texts[$0.reference] ?? "") }
+    }
 }
 
 /// Text that strangers wrote can try to give a model orders. The model has no way to
@@ -137,25 +153,17 @@ public struct GmailSource: MailSource {
         }
     }
 
-    /// Recent conversations with any of these words, read in full. Advertising is left out.
-    public func recent(anyOf words: [String], since: Date, limit: Int) async throws -> [(resource: Resource, text: String)] {
+    public func headers(anyOf words: [String], since: Date, limit: Int) async throws -> [Resource] {
         let any = "{\(words.flatMap(Self.words).joined(separator: " "))}"
         let query = "\(any) after:\(Self.day(since)) -category:promotions -category:social"
         let found: Found = try await client.call("search_threads", Search(query: query, pageSize: min(limit, 50)))
         let account = await session.credentials?.email ?? ""
-        let items = (found.threads ?? []).prefix(limit).compactMap { Self.resource($0, account: account) }
-        let texts = await withTaskGroup(of: (String, String).self) { group in
-            for item in items {
-                let id = item.reference.identifier
-                group.addTask {
-                    let thread: Thread? = try? await client.call("get_thread", Get(threadId: id, messageFormat: "PLAIN_TEXT"))
-                    return (id, thread.map(Self.text) ?? "")
-                }
-            }
-            return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
-        }
-        try Task.checkCancellation()
-        return items.map { ($0, texts[$0.reference.identifier] ?? "") }
+        return (found.threads ?? []).prefix(limit).compactMap { Self.resource($0, account: account) }
+    }
+
+    public func conversation(_ reference: ResourceReference) async throws -> (resource: Resource, text: String)? {
+        let thread: Thread = try await client.call("get_thread", Get(threadId: reference.identifier, messageFormat: "PLAIN_TEXT"))
+        return Self.resource(thread, account: reference.account).map { ($0, Self.text(thread)) }
     }
 
     public func conversations(with addresses: [String], limit: Int) async throws -> [Resource] {
