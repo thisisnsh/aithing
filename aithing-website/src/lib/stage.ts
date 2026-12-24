@@ -50,7 +50,8 @@ export function start(root: HTMLElement) {
   const field = root.querySelector<HTMLElement>('.field')!, tiles = [...field.querySelectorAll<HTMLElement>('.tile')];
   const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-case]')], texts = [...root.querySelectorAll<HTMLElement>('[data-text]')];
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let current = '', timer = 0;
+  const typed = root.querySelector<HTMLElement>('.typed')!, idle = typed.dataset.idle!, sheet = root.querySelector('.sheet-of')!;
+  let current = '', timer = 0, typing = 0;
 
   const place = (tile: HTMLElement, x: number, y: number, sx: number, sy: number, turn: number, u: number, look: string, z: number) => {
     tile.style.transform = `translate(${x * u}px, ${y * u}px) translate(-50%, -50%) rotate(${turn}deg) scale(${sx * u}, ${sy * u})`;
@@ -88,13 +89,31 @@ export function start(root: HTMLElement) {
     });
   }
 
+  /** Types the question into the bar, as a person would, and sends it. */
+  function type(name: string, send: () => void) {
+    clearInterval(typing);
+    const text = name ? buttons.find((b) => b.dataset.case === name)!.textContent! : idle;
+    sheet.classList.remove('sent');
+    if (!name || calm.matches) { typed.textContent = text; send(); return; }
+    let n = 0;
+    typing = window.setInterval(() => {
+      typed.textContent = text.slice(0, ++n);
+      if (n < text.length) return;
+      clearInterval(typing);
+      sheet.classList.add('sent');
+      window.setTimeout(() => { sheet.classList.remove('sent'); if (current === name) send(); }, 160);
+    }, 24);
+  }
+
   function show(name: string) {
     clearTimeout(timer);
     current = name;
     buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.case === name)));
-    texts.forEach((t) => { t.hidden = t.dataset.text !== name; });
-    draw(name);
-    if (name === 'monday') timer = window.setTimeout(() => draw(name, true), calm.matches ? 0 : 1500);
+    type(name, () => {
+      texts.forEach((t) => { t.hidden = t.dataset.text !== name; });
+      draw(name);
+      if (name === 'monday') timer = window.setTimeout(() => draw(name, true), calm.matches ? 0 : 1500);
+    });
   }
 
   root.classList.add('ready');

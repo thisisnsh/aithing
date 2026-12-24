@@ -34,12 +34,13 @@ const themes = [['paper', 'Paper', '#ffffff', '#ff4a1c'], ['dusk', 'Dusk', '#f3e
   show();
 </script>
 <style>
-  footer { margin-top: var(--gap); padding-bottom: 64px }
-  .top { border-top: 1px solid var(--line); padding-top: 44px; display: grid; grid-template-columns: minmax(210px, 1.6fr) repeat(4, minmax(120px, 1fr)); gap: 40px 24px }
+  footer { margin-top: var(--gap); padding-bottom: 96px }
+  .top { padding-top: 24px; display: grid; grid-template-columns: minmax(210px, 1.6fr) repeat(4, minmax(120px, 1fr)); gap: 56px 24px }
   .about { display: grid; gap: 18px; justify-items: start; align-content: start }
   nav { display: grid; align-content: start; gap: 2px; font-size: 16px }
-  nav a { text-decoration: none; padding: 5px 0 }
-  nav a:hover { text-decoration: underline }
+  nav a { padding: 6px 0; justify-self: start; position: relative; transition: transform .25s steps(4), color .2s }
+  nav a::before { content: ''; position: absolute; left: -16px; top: 50%; width: 8px; height: 8px; margin-top: -4px; background: var(--p3); opacity: 0 }
+  nav a:hover { transform: translateX(16px); color: var(--link) } nav a:hover::before { opacity: 1 }
   h2 { font-size: 15px; letter-spacing: -.01em; font-weight: 600; color: var(--sub); padding-bottom: 6px; line-height: 1.4 }
   fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px }
   legend { padding: 0 0 10px }

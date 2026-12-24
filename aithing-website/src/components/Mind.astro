@@ -1,0 +1,18 @@
+---
+// The living picture under the title of the home page. See lib/mind.ts.
+import Mist from './Mist.astro';
+---
+<div class="mind"><div class="halo" aria-hidden="true"></div><div class="grid"><canvas aria-hidden="true"></canvas></div><Mist /><div class="dock"><slot /></div></div>
+<script>
+  import { start } from '../lib/mind';
+  document.querySelectorAll<HTMLCanvasElement>('.mind canvas').forEach(start);
+</script>
+<style>
+  .mind { position: relative; height: clamp(400px, 100svh - 424px, 640px); isolation: isolate; overflow: clip; overflow-clip-margin: 120px }
+  .halo { position: absolute; z-index: -1; left: 50%; top: 42%; width: min(1100px, 130vw); height: 118%; transform: translate(-50%, -50%); background: radial-gradient(closest-side, color-mix(in srgb, var(--p2) 80%, transparent), color-mix(in srgb, var(--p1) 40%, transparent) 48%, transparent); filter: blur(50px); animation: breathe 7s ease-in-out infinite alternate } @keyframes breathe { from { opacity: .42 } to { opacity: .72 } }
+  .grid { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; -webkit-mask: linear-gradient(transparent, #000 14%); mask: linear-gradient(transparent, #000 14%) }
+  canvas { display: block; image-rendering: pixelated }
+  .mind :global(.mist) { height: 36% }
+  .dock { position: absolute; left: 50%; bottom: clamp(20px, 3.4vw, 44px); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px) }
+  @media (max-width: 700px) { .mind { height: clamp(380px, 100svh - 410px, 520px) } }
+</style>

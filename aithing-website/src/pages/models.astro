@@ -27,7 +27,7 @@ const data = [{ '@type': 'FAQPage', mainEntity: faq.map(({ q, a }) => ({ '@type'
     <p class="sub note">No model at all? You can still search by exact words, find identical copies and catch clashes in your calendar.</p>
   </section>
 
-  <section class="section"><div class="hot"><div class="wrap guests">
+  <section class="section"><div class="hot band"><div class="wrap guests">
     <h2>Guests get the question. Never the keys.</h2>
     <div class="cols">
       <p>A bigger model knows more about the world, and sometimes that’s what you need. You can bring one in, and it stays a guest. It sees what you type and what you attach, after you’ve looked it over.</p>
@@ -45,13 +45,13 @@ const data = [{ '@type': 'FAQPage', mainEntity: faq.map(({ q, a }) => ({ '@type'
   </section>
 
   <section class="wrap section pair"><h2>Questions</h2><Faq items={faq} /></section>
-  <section class="wrap section"><h2 class="gap">Go deeper</h2><ul class="deep"><li><a href="/blog/how-an-llm-fits-on-a-phone/">How does a model fit on a phone?</a></li><li><a href="/blog/which-iphones-can-run-local-ai/">Which iPhones can run AI models?</a></li><li><a href="/blog/why-local-ai-speed-is-about-memory/">What makes one fast?</a></li><li><a href="/blog/open-models-explained/">What does “open model” mean?</a></li></ul></section>
+  <section class="wrap section"><h2 class="gap">Go deeper</h2><ul class="deep"><li><a class="go soft" href="/blog/how-an-llm-fits-on-a-phone/">How does a model fit on a phone?</a></li><li><a class="go soft" href="/blog/which-iphones-can-run-local-ai/">Which iPhones can run AI models?</a></li><li><a class="go soft" href="/blog/why-local-ai-speed-is-about-memory/">What makes one fast?</a></li><li><a class="go soft" href="/blog/open-models-explained/">What does “open model” mean?</a></li></ul></section>
 </Page>
 <style>
   .head { margin-bottom: 52px } .gap { margin-bottom: 40px }
   .scale { display: grid; gap: 48px 32px; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); align-items: end } article { display: grid; gap: 6px; grid-template-rows: subgrid; grid-row: span 5; row-gap: 6px } svg { width: 100%; max-width: 250px; fill: var(--p3); align-self: end; display: block; margin-bottom: 16px } article:first-child svg { fill: var(--p2) } h3 { font-size: 26px } .job { color: var(--sub) } .note { padding-top: 48px }
-  .guests { padding-block: clamp(76px, 9vw, 136px) } .guests h2 { font-size: clamp(44px, 7.6vw, 104px); line-height: .97; letter-spacing: -.05em; max-width: 9em } .cols { display: grid; gap: 20px 64px; font-size: 20px; padding-top: 48px; max-width: 980px } @media (min-width: 760px) { .cols { grid-template-columns: 1fr 1fr } }
-  .which { display: grid; gap: 56px 48px; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)) } .which ul { list-style: none; padding: 14px 0 18px } .which li { font-size: 24px; line-height: 1.2; letter-spacing: -.027em; font-weight: 600; padding: 13px 0; border-top: 1px solid var(--line) } .accent { font-size: 20px } .accent::before { content: ''; display: inline-block; width: 12px; height: 12px; background: var(--p3); margin-right: 10px }
+  .guests { padding-block: clamp(76px, 9vw, 136px) } .guests h2 { font-size: clamp(44px, 7.6vw, 104px); line-height: 1.04; letter-spacing: -.037em; max-width: 9em } .cols { display: grid; gap: 20px 64px; font-size: 20px; padding-top: 48px; max-width: 980px } @media (min-width: 760px) { .cols { grid-template-columns: 1fr 1fr } }
+  .which { display: grid; gap: 56px 48px; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)) } .which ul { list-style: none; padding: 14px 0 18px } .which li { font-size: 24px; line-height: 1.2; letter-spacing: -.023em; font-weight: 600; padding: 13px 0; border-top: 1px solid var(--line) } .accent { font-size: 20px } .accent::before { content: ''; display: inline-block; width: 12px; height: 12px; background: var(--p3); margin-right: 10px }
   .pair { display: grid; gap: 28px } @media (min-width: 900px) { .pair { grid-template-columns: 1fr 1.8fr; gap: 64px } }
-  .deep { list-style: none; padding: 0; font-size: clamp(24px, 3vw, 36px); letter-spacing: -.03em; font-weight: 600; line-height: 1.2 } .deep li { border-top: 1px solid var(--line); padding: 16px 0 } .deep a { text-decoration: none } .deep a:hover { color: var(--p3) }
+  .deep { list-style: none; padding: 0; display: grid; gap: 24px; font-size: clamp(25px, 3.1vw, 40px); letter-spacing: -.026em; line-height: 1.25 }
 </style>

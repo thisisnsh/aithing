@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import Hero from '../../components/Hero.astro';
 import PostCard from '../../components/PostCard.astro';
 import { pages } from '../../lib/site';
 // Posts of the same day keep this order.
@@ -16,18 +17,16 @@ const kinds = [
 const [first] = posts;
 ---
 <Base title={pages.blog.title} description={pages.blog.description} card="blog" crumbs={[{ name: 'Blog', path: '/blog/' }]}>
-  <div class="wrap top"><h1>Notes on AI that stays home</h1><p class="lead sub">Guides for a tidier phone, plain explanations of the technology, and honest notes from building it.</p>
-    <PostCard post={first} heading="h2" large />
-  </div>
+  <Hero heading="Notes on AI that stays home" lead="Guides for a tidier phone, plain explanations of the technology, and honest notes from building it." />
+  <div class="wrap lead-post"><PostCard post={first} heading="h2" large /></div>
   {kinds.map(([kind, title, about]) => { const list = posts.filter((p) => p.data.kind === kind && p !== first); return list.length > 0 && (
     <section class="wrap section"><div class="stack head"><h2>{title}</h2>{about && <p class="sub" set:html={about} />}</div><div class="posts">{list.map((post) => <PostCard {post} />)}</div></section>
   ); })}
   <p class="wrap sub feed">New posts are also in the <a href="/rss.xml">RSS feed</a>.</p>
 </Base>
 <style>
-  .top { padding-top: clamp(130px, 13vw, 180px); display: grid; gap: 24px } h1 { max-width: 11em }
-  .top > :global(article) { margin-top: 44px }
-  .head { margin-bottom: 36px; gap: 8px }
-  .posts { display: grid; gap: 52px 28px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)) }
+  .lead-post { padding-top: clamp(64px, 8vw, 112px) }
+  .head { margin-bottom: clamp(40px, 5vw, 64px); gap: 12px }
+  .posts { display: grid; gap: 72px clamp(24px, 3vw, 44px); grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)) }
   .feed { padding-top: 72px }
 </style>

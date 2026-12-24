@@ -2,6 +2,8 @@
  * The pictures on this site. Each one is a small formula that gives every pixel a tone from 0
  * (background) to 4 (strongest). The page colors them with one accent, so they follow the theme.
  */
+import { bayer } from './bayer';
+
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * clamp(t);
 const hash = (x: number, y: number, s = 0) => { const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return n - Math.floor(n); };
@@ -295,8 +297,6 @@ const arts: Record<string, Draw> = {
 
 export type ArtName = string;
 export const artNames = Object.keys(arts);
-
-const bayer = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21];
 
 /** One digit per pixel, row by row. Tones in between are mixed with a checker pattern. */
 export function pixels(name: ArtName, cols: number, rows: number, variant = 0): string {

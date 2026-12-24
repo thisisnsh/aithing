@@ -3,65 +3,97 @@
   --bg: #fff; --ink: #0d0d0f; --sub: #66666c; --fill: #f3f3f5; --line: rgba(0, 0, 0, .1);
   --act: #0d0d0f; --on-act: #fff; --glass: rgba(255, 255, 255, .74); --edge: rgba(0, 0, 0, .08); --mark: #ffe9a8;
   --card: #fff; --pix: #ff4a1c; --on-p: #0d0d0f;
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M3 0h1v1h1v1h1v1h1v1H6v1H5v1H4v1H3V6h1V5h1V4H0V3h5V2H4V1H3z'/%3E%3C/svg%3E");
   /* Five tones of the accent, from background to strongest. The pixel pictures use only these. */
   --p0: color-mix(in srgb, var(--pix) 8%, var(--bg)); --p1: color-mix(in srgb, var(--pix) 30%, var(--bg)); --p2: color-mix(in srgb, var(--pix) 60%, var(--bg)); --p3: var(--pix); --p4: color-mix(in srgb, var(--pix) 42%, #17050a);
-  --wide: 1160px; --text: 700px; --gap: clamp(88px, 10vw, 144px); color-scheme: light;
+  --link: color-mix(in srgb, var(--pix) 76%, #0d0d0f); --glow-a: #ffb59c; --glow-b: #ff8f3f;
+  --wide: 1160px; --text: 690px; --gap: clamp(128px, 15vw, 232px); color-scheme: light;
 }
-[data-theme=dusk] { --bg: #fbf6f6; --fill: #f3e9ea; --act: #8d3a55; --mark: #f6d3dc; --pix: #d0406f; --on-p: #fff }
-[data-theme=ocean] { --bg: #f4f8fb; --fill: #e5eef5; --act: #0b5a94; --mark: #cbe4f7; --pix: #1a7fd4; --on-p: #fff }
-[data-theme=forest] { --bg: #f6f8f3; --fill: #e8eee1; --act: #3c6322; --mark: #d6e8c4; --pix: #5aa632 }
+[data-theme=dusk] { --bg: #fbf6f6; --fill: #f3e9ea; --act: #8d3a55; --mark: #f6d3dc; --pix: #d0406f; --on-p: #fff; --glow-a: #a62d74; --glow-b: #b23350 }
+[data-theme=ocean] { --bg: #f4f8fb; --fill: #e5eef5; --act: #0b5a94; --mark: #cbe4f7; --pix: #1a74c4; --on-p: #fff; --glow-a: #1558b8; --glow-b: #17699f }
+[data-theme=forest] { --bg: #f6f8f3; --fill: #e8eee1; --act: #3c6322; --mark: #d6e8c4; --pix: #5aa632; --glow-a: #b5dc82; --glow-b: #7ccf6e }
 @media (prefers-color-scheme: dark) {
-  :root, :root[data-theme] { --bg: #0c0c0e; --ink: #f5f5f7; --sub: #a0a0a8; --fill: #1c1c20; --line: rgba(255, 255, 255, .13); --act: #f5f5f7; --on-act: #0c0c0e; --glass: rgba(44, 44, 50, .74); --edge: rgba(255, 255, 255, .14); --mark: #57471a; --card: #2a2a30; --p0: color-mix(in srgb, var(--pix) 13%, var(--bg)); --p1: color-mix(in srgb, var(--pix) 34%, var(--bg)); --p2: color-mix(in srgb, var(--pix) 66%, var(--bg)); --p4: color-mix(in srgb, var(--pix) 45%, #fff); color-scheme: dark }
+  :root, :root[data-theme] { --bg: #0c0c0e; --ink: #f5f5f7; --sub: #a0a0a8; --fill: #1c1c20; --line: rgba(255, 255, 255, .13); --act: #f5f5f7; --on-act: #0c0c0e; --glass: rgba(44, 44, 50, .74); --edge: rgba(255, 255, 255, .14); --mark: #57471a; --card: #2a2a30; --link: color-mix(in srgb, var(--pix) 72%, #fff); --p0: color-mix(in srgb, var(--pix) 13%, var(--bg)); --p1: color-mix(in srgb, var(--pix) 34%, var(--bg)); --p2: color-mix(in srgb, var(--pix) 66%, var(--bg)); --p4: color-mix(in srgb, var(--pix) 45%, #fff); color-scheme: dark }
   :root[data-theme=dusk] { --act: #f0a6bb; --mark: #5c2c3b }
   :root[data-theme=ocean] { --act: #86c3f0; --mark: #1f4a6b }
   :root[data-theme=forest] { --act: #a9cf8c; --mark: #35512a }
 }
 
 * { box-sizing: border-box }
-html { scroll-behavior: smooth; scroll-padding-top: 96px; -webkit-text-size-adjust: 100% }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 18px/1.55 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', system-ui, sans-serif; letter-spacing: -.011em; transition: background .3s; overflow-x: clip }
+html { scroll-behavior: smooth; scroll-padding-top: 120px; -webkit-text-size-adjust: 100% }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 19px/1.6 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', system-ui, sans-serif; letter-spacing: -.011em; transition: background .3s; overflow-x: clip }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0 }
 h1, h2, h3 { text-wrap: balance; font-weight: 700 }
-h1 { font-size: clamp(44px, 7vw, 88px); line-height: 1; letter-spacing: -.042em }
-h2 { font-size: clamp(34px, 4.6vw, 56px); line-height: 1.05; letter-spacing: -.034em }
-h3 { font-size: 23px; line-height: 1.2; letter-spacing: -.022em }
+h1 { font-size: clamp(42px, 6vw, 80px); line-height: 1.06; letter-spacing: -.032em }
+h2 { font-size: clamp(34px, 4.7vw, 60px); line-height: 1.1; letter-spacing: -.028em }
+h3 { font-size: 24px; line-height: 1.25; letter-spacing: -.018em }
 p { text-wrap: pretty }
-a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 1px }
-a:hover { text-decoration-thickness: 2px }
+a { color: inherit; text-decoration: none }
+/* A link in a text. On hover, pixels fill it from the left. */
+a:not([class]):is(p a, li a, dd a, td a, figcaption a), .ink { color: var(--link); font-weight: 600; margin: 0 -.1em; padding: .08em .1em; border-radius: .26em; -webkit-box-decoration-break: clone; box-decoration-break: clone; background: linear-gradient(var(--p3), var(--p3)) 0 0 / 0 100% no-repeat; transition: background-size .36s steps(9), color .01s .13s }
+a:not([class]):is(p a, li a, dd a, td a, figcaption a):hover, .ink:hover { background-size: 100% 100%; color: var(--on-p) }
+.hot a:not([class]):is(p a, li a, dd a) { color: inherit; background-image: linear-gradient(var(--on-p), var(--on-p)) }
+.hot a:not([class]):is(p a, li a, dd a):hover { color: var(--pix) }
+/* A link that stands alone gets an arrow made of pixels. */
+.go { font-weight: 600; transition: color .2s }
+.go::after { content: ''; display: inline-block; margin-left: .55em; vertical-align: -.04em; width: .8em; height: .8em; background: var(--p3); -webkit-mask: var(--arrow) 0 0 / 100% 100%; mask: var(--arrow) 0 0 / 100% 100%; transition: transform .3s steps(4) }
+.go:hover { color: var(--link) } .go:hover::after, a:hover > .go::after, a:hover .go::after { transform: translateX(.4em) }
+.hot .go::after { background: currentColor } .hot .go:hover { color: inherit }
+/* In a list of these, everything but the one under the cursor goes soft. */
+.soft { display: inline-block; transition: filter .35s, opacity .35s, color .2s }
+@media (hover: hover) { :is(ul, ol, nav):has(.soft:hover) .soft:not(:hover) { filter: blur(3px); opacity: .5 } }
+.row { transition: color .2s } .row:hover { color: var(--link) }
 img { max-width: 100%; height: auto; display: block }
 :focus-visible { outline: 2px solid var(--act); outline-offset: 3px; border-radius: 6px }
 ::selection { background: var(--mark) }
 
 .wrap { max-width: calc(var(--wide) + 48px); margin-inline: auto; padding-inline: 24px }
 .section { padding-top: var(--gap) }
-.stack { display: flex; flex-direction: column; gap: 18px; align-items: flex-start }
-.lead { font-size: clamp(20px, 2.1vw, 25px); line-height: 1.4; letter-spacing: -.018em; max-width: 34em }
+.stack { display: flex; flex-direction: column; gap: 24px; align-items: flex-start }
+.center { text-align: center; align-items: center; justify-items: center; margin-inline: auto }
+.lead { font-size: clamp(20px, 1.9vw, 24px); line-height: 1.52; letter-spacing: -.012em; max-width: 32em }
 .sub { color: var(--sub) }
 .small { font-size: 15px; line-height: 1.45 }
 .bold { font-weight: 600 }
-.plain { text-decoration: none }
-.plain:hover { text-decoration: underline }
 .glass { background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); box-shadow: inset 0 0 0 .6px var(--edge), 0 6px 24px rgba(0, 0, 0, .11) }
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border-radius: 26px; font-weight: 600; font-size: 17px; text-decoration: none; background: var(--act); color: var(--on-act); transition: transform .3s cubic-bezier(.3, 1.4, .5, 1) }
 .button:hover { transform: scale(1.03); text-decoration: none }
-.button.quiet { background: var(--fill); color: var(--ink) }
+.button.quiet { background: color-mix(in srgb, var(--fill) 70%, transparent); color: var(--ink); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px) }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px }
-.panel { background: var(--fill); border-radius: 36px; overflow: hidden }
-.group { background: var(--fill); border-radius: 28px; padding: 4px 26px; list-style: none }
+/* A wide sheet of color, a little in from the edges of the window. */
+.band { width: min(1400px, 100% - 32px); margin-inline: auto; border-radius: clamp(40px, 4vw, 56px) }
+.panel { background: radial-gradient(70% 90% at 0 100%, color-mix(in srgb, var(--p1) 62%, transparent), transparent), radial-gradient(60% 80% at 100% 0, color-mix(in srgb, var(--p1) 46%, transparent), transparent), var(--p0); border-radius: 36px; overflow: hidden }
+/* A sheet of frosted glass. It needs something behind it, such as an .aura or a picture. */
+.frost { background: linear-gradient(color-mix(in srgb, var(--card) 74%, transparent), color-mix(in srgb, var(--card) 46%, transparent)); -webkit-backdrop-filter: blur(34px) saturate(1.7); backdrop-filter: blur(34px) saturate(1.7); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--card) 65%, transparent), 0 40px 90px -36px color-mix(in srgb, var(--pix) 46%, transparent), 0 2px 14px rgba(0, 0, 0, .05); border-radius: 40px }
+/* Soft light in the accent color. The parent keeps it behind its content. */
+.lit { position: relative; isolation: isolate }
+.aura { position: absolute; z-index: -1; inset: 6% 2%; pointer-events: none; filter: blur(70px); opacity: .62; background: radial-gradient(closest-side, var(--p2), transparent) 0 100% / 62% 82% no-repeat, radial-gradient(closest-side, var(--p1), transparent) 100% 0 / 70% 90% no-repeat, radial-gradient(closest-side, var(--p3), transparent) 78% 100% / 40% 60% no-repeat; animation: drift 16s ease-in-out infinite alternate }
+@keyframes drift { from { transform: translate(-3%, 2%) scale(.96) } to { transform: translate(3%, -3%) scale(1.07) } }
+/* The end of a picture, blurred more and more until it is the page. */
+.mist { position: absolute; inset: auto 0 -1px; height: 62%; pointer-events: none }
+.mist i { position: absolute; inset: 0; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); -webkit-mask: linear-gradient(transparent, #000 34%); mask: linear-gradient(transparent, #000 34%) }
+.mist i:nth-child(2) { -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); -webkit-mask: linear-gradient(transparent 22%, #000 58%); mask: linear-gradient(transparent 22%, #000 58%) }
+.mist i:nth-child(3) { -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); -webkit-mask: linear-gradient(transparent 44%, #000 82%); mask: linear-gradient(transparent 44%, #000 82%) }
+.mist::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 12%, var(--bg) 94%) }
+.group { background: var(--fill); border-radius: 32px; padding: 8px 30px; list-style: none }
 .group > * + * { border-top: 1px solid var(--line) }
 .art { position: relative; overflow: hidden; border-radius: 28px; background: var(--p0); isolation: isolate }
 .pixels { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: none; display: block }
-.hot { background: var(--pix); color: var(--on-p) }
+.hot { background: var(--pix); color: var(--on-p); position: relative; isolation: isolate; overflow: hidden }
+.hot::before { content: ''; position: absolute; z-index: -1; inset: -12%; filter: blur(56px); background: radial-gradient(closest-side, var(--glow-a), transparent) 4% 0 / 56% 88% no-repeat, radial-gradient(closest-side, var(--glow-b), transparent) 100% 100% / 72% 96% no-repeat; animation: drift 14s ease-in-out infinite alternate }
+/* Headings come into focus as they arrive. */
+@supports (animation-timeline: view()) { :where(main section) :is(h2, .lead) { animation: focus linear both; animation-timeline: view(); animation-range: entry 5% entry 95% } }
+@keyframes focus { from { opacity: 0; filter: blur(16px); transform: translateY(36px) } }
 .skip { position: absolute; left: -999px }
 .skip:focus { left: 16px; top: 16px; z-index: 99; background: var(--act); color: var(--on-act); padding: 12px 18px; border-radius: 14px }
 
 /* Long text */
 .prose { max-width: var(--text) }
-.prose > * + * { margin-top: 20px }
-.prose h2 { font-size: clamp(27px, 3vw, 34px); letter-spacing: -.028em; line-height: 1.15; margin-top: 60px }
+.prose > * + * { margin-top: 24px }
+.prose h2 { font-size: clamp(27px, 3vw, 34px); letter-spacing: -.028em; line-height: 1.15; margin-top: 76px }
 .prose h3 { margin-top: 38px }
 .prose h2 + *, .prose h3 + * { margin-top: 14px }
-.prose ul, .prose ol { padding-left: 1.25em; display: grid; gap: 10px }
+.prose ul, .prose ol { padding-left: 1.25em; display: grid; gap: 14px }
 .prose li::marker { color: var(--sub) }
 .prose code { font: .88em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--fill); padding: .15em .4em; border-radius: 7px }
 .prose pre { padding: 20px 24px; border-radius: 22px; background: var(--fill) !important; line-height: 1.6; overflow-x: auto }

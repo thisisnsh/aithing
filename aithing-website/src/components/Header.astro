@@ -8,6 +8,7 @@ const isHere = (path: string) => here.startsWith(path) || (path === '/learn/' &&
   <div class="wrap">
     <a class="glass home" href="/" aria-label="AI Thing, home"><Mark />AI Thing</a>
     <nav class="glass wide" aria-label="Main">
+      <i class="drop" aria-hidden="true"></i>
       {links.map(([name, path]) => <a href={path} aria-current={isHere(path) ? 'page' : undefined}>{name}</a>)}
       <a class="get" href="/download/">Get the app</a>
     </nav>
@@ -21,27 +22,36 @@ const isHere = (path: string) => here.startsWith(path) || (path === '/learn/' &&
   </div>
 </header>
 <script>
+  // A drop of tint that follows the cursor from link to link.
+  const bar = document.querySelector<HTMLElement>('.wide')!, drop = bar.querySelector<HTMLElement>('.drop')!, home = bar.querySelector<HTMLElement>('a[aria-current]');
+  const move = (to: HTMLElement | null) => { drop.style.opacity = to ? '1' : '0'; if (to) { drop.style.width = `${to.offsetWidth}px`; drop.style.transform = `translateX(${to.offsetLeft}px)`; } };
+  bar.querySelectorAll<HTMLElement>('a:not(.get)').forEach((a) => ['pointerenter', 'focus'].forEach((on) => a.addEventListener(on, () => move(a))));
+  ['pointerleave', 'focusout'].forEach((on) => bar.addEventListener(on, () => move(home)));
+  move(home);
+  document.fonts?.ready.then(() => move(home));
   // Close the menu on Escape or when tapping elsewhere.
   const menu = document.querySelector<HTMLDetailsElement>('header details');
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu?.open) { menu.open = false; menu.querySelector('summary')?.focus(); } });
   addEventListener('click', (e) => { if (menu?.open && !menu.contains(e.target as Node)) menu.open = false; });
 </script>
 <style>
-  header { position: sticky; top: 14px; z-index: 20; height: 0 }
-  .wrap { display: flex; justify-content: space-between; align-items: flex-start }
-  .home, .wide { height: 52px; border-radius: 26px; display: flex; align-items: center; text-decoration: none }
+  header { position: sticky; top: 16px; z-index: 20; height: 0 }
+  /* The page goes out of focus as it slides under the bar. */
+  header::before { content: ''; position: fixed; inset: 0 0 auto; height: 128px; pointer-events: none; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); background: linear-gradient(color-mix(in srgb, var(--bg) 55%, transparent), transparent); -webkit-mask: linear-gradient(#000 40%, transparent); mask: linear-gradient(#000 40%, transparent) }
+  .wrap { position: relative; display: flex; justify-content: space-between; align-items: flex-start }
+  .home, .wide { height: 56px; border-radius: 28px; display: flex; align-items: center; text-decoration: none }
   .home { padding: 0 20px; gap: 10px; font-weight: 700; font-size: 18px }
-  .wide { padding: 0 5px 0 12px; font-size: 15px; font-weight: 500 }
-  .wide a { padding: 12px 13px; text-decoration: none; border-radius: 20px }
-  .wide a:hover:not(.get) { text-decoration: underline }
-  a[aria-current] { font-weight: 700 }
+  .wide { position: relative; padding: 0 6px; font-size: 15.5px; font-weight: 500 }
+  .wide a { position: relative; padding: 10px 16px; border-radius: 22px }
+  .drop { position: absolute; left: 0; top: 6px; height: 44px; border-radius: 22px; background: color-mix(in srgb, var(--p1) 70%, transparent); opacity: 0; transition: transform .45s cubic-bezier(.3, 1.25, .4, 1), width .45s cubic-bezier(.3, 1.25, .4, 1), opacity .25s }
+  .narrow a[aria-current] { color: var(--link); font-weight: 600 }
   .get { background: var(--act); color: var(--on-act); font-weight: 600; text-decoration: none }
-  .wide .get { margin-left: 8px; padding: 9px 18px; border-radius: 21px }
+  .wide .get { margin-left: 8px; padding: 10px 20px; border-radius: 22px }
   .narrow { display: none; position: relative }
-  summary { list-style: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; cursor: pointer }
+  summary { list-style: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; cursor: pointer }
   summary::-webkit-details-marker { display: none }
-  .narrow nav { position: absolute; right: 0; top: 62px; width: 250px; border-radius: 30px; padding: 12px; display: grid; background: var(--bg) }
-  .narrow nav a { padding: 12px 16px; text-decoration: none; font-size: 18px }
+  .narrow nav { position: absolute; right: 0; top: 62px; width: 250px; border-radius: 30px; padding: 12px; display: grid; background: color-mix(in srgb, var(--bg) 72%, transparent); -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8) }
+  .narrow nav a { padding: 13px 18px; font-size: 18px }
   .narrow .get { border-radius: 22px; text-align: center; margin-top: 8px }
   @media (max-width: 860px) { .wide { display: none } .narrow { display: block } }
 </style>

@@ -161,6 +161,20 @@ The owner chose the direction called **Quiet** over two others that weren't mini
 
 **Words in the app:** short and plain. Say what happens, as in "Delete 4 Photos". No jargon such as "embedding" or "index" where a plain word works.
 
+### The website
+
+aithing.dev has the app's feel without copying its screens. These rules are for `aithing-website` only.
+
+| Decision | Why | Who |
+| --- | --- | --- |
+| Private superintelligence comes first, and features after it | It's what AI Thing is, and the reason to care | Owner |
+| Pixel art in one accent color, no photos | A look of its own | Owner |
+| The home page opens with title, subheading, then a pixel picture that reacts to the cursor | The best part of the page used to be at the end | Owner |
+| Lots of blur and space. Glass may hold content here, unlike in the app | The first versions felt congested | Owner |
+| No underline on hover. Pixels fill a link in a text, and other links change color or move | Underlines look dated | Owner |
+| Example questions stand in double quotes and get typed into a bar | They read as something a person types | Owner |
+| The picture turns from a mind into a heart and a phone | It shows whose intelligence it is, and where it lives | Builder |
+
 ## How to work here
 
 These come from the owner.

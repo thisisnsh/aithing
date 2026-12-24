@@ -54,7 +54,7 @@ export const items: Item[] = [
 export interface Case { ask: string; answer: string; note: string; link: string; more: string }
 
 export const cases: Record<string, Case> = {
-  lisbon: { ask: 'Get me ready for Lisbon', answer: 'You fly Friday at 9:40 PM, seat 21A. Check-in is Saturday from 3.', note: 'Put together from a screenshot, a PDF, an email and your calendar.', link: '/use-cases/trips/', more: 'Trips' },
+  lisbon: { ask: 'Get me ready for Lisbon', answer: 'You fly Friday at 9:40 PM, seat 21A. Check‑in is Saturday from 3.', note: 'Put together from a screenshot, a PDF, an email and your calendar.', link: '/use-cases/trips/', more: 'Trips' },
   lease: { ask: 'When does my lease end?', answer: 'December 31, 2027.', note: 'It was on page one of scan_0042.pdf. Of course it was.', link: '/features/ask/', more: 'Ask' },
   boat: { ask: 'That boat in Greece, at sunset', answer: 'This one.', note: 'It has no caption and no album. It was found by what’s in the picture.', link: '/features/photos/', more: 'Photos' },
   mountain: { ask: 'I took nine photos of one mountain', answer: 'This is the sharpest. The rest can go.', note: 'Or stay. Nothing is deleted until you say so.', link: '/features/photos/', more: 'Photos' },

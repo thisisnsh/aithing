@@ -24,8 +24,8 @@ const guests = [
 </script>
 <style>
   .leaves { padding: clamp(24px, 4vw, 44px); display: grid; gap: 28px; scroll-margin-top: 100px }
-  .who { font-size: clamp(38px, 6vw, 72px); line-height: 1; letter-spacing: -.045em; font-weight: 700; padding-top: 8px; text-wrap: balance } .some .who { color: var(--p3) }
-  ul { list-style: none; padding: 0 } li { border-top: 1px solid var(--line); padding: 20px 0 } b { display: block; font-size: 21px; letter-spacing: -.02em } li .sub { display: block; max-width: 38em; font-size: 17px }
+  .who { font-size: clamp(38px, 6vw, 72px); line-height: 1.04; letter-spacing: -.033em; font-weight: 700; padding-top: 8px; text-wrap: balance } .some .who { color: var(--p3) }
+  ul { list-style: none; padding: 0 } li { border-top: 1px solid var(--line); padding: 20px 0 } b { display: block; font-size: 21px; letter-spacing: -.017em } li .sub { display: block; max-width: 38em; font-size: 17px }
   label { display: flex; justify-content: space-between; gap: 24px; align-items: center; cursor: pointer; position: relative } input { position: absolute; right: 0; width: 72px; height: 44px; opacity: 0 }
   i { flex: none; width: 72px; height: 44px; border-radius: 22px; background: var(--p1); position: relative; transition: background .3s } i::after { content: ''; position: absolute; inset: 4px auto 4px 4px; width: 36px; border-radius: 18px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); transition: transform .35s cubic-bezier(.3, 1.4, .5, 1) }
   input:checked + i { background: var(--p3) } input:checked + i::after { transform: translateX(28px) } input:focus-visible + i { outline: 2px solid var(--ink); outline-offset: 3px }
