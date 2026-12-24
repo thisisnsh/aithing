@@ -274,6 +274,7 @@ These come from the owner.
 - **Report honestly.** Say what you couldn't check, and where you moved away from a request and why.
 - **Don't remove features** while redesigning. If something has no place, choose one and say so.
 - **Never invent** test results, credentials or measurements. Sample data is made up, never real.
+- **Don't look in `aithing-og`** unless asked. It's the old Mac app and its site, kept as an archive.
 - **Don't touch** the CueCard repository, or work in progress that isn't yours.
 - **Don't commit** secrets, model files or personal data.
 
