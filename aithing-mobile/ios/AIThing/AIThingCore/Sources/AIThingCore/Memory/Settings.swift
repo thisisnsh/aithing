@@ -4,6 +4,7 @@ import Foundation
 /// it on. A missing value gets its default, and a damaged one the most private choice.
 public struct AppSettings: Codable, Equatable, Sendable {
     public var hasCompletedOnboarding = false
+    public var onboardingStep = OnboardingStep.welcome
     public var enabledThings: Set<ThingID> = []
     public var autonomy = Autonomy.approveAndAct
     public var usesPersonalization = true
@@ -29,6 +30,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         }
         let defaults = AppSettings()
         hasCompletedOnboarding = value(.hasCompletedOnboarding, missing: false, damaged: false)
+        onboardingStep = value(.onboardingStep, missing: .welcome, damaged: .welcome)
         enabledThings = value(.enabledThings, missing: [], damaged: [])
         autonomy = value(.autonomy, missing: defaults.autonomy, damaged: .observe)
         usesPersonalization = value(.usesPersonalization, missing: true, damaged: false)

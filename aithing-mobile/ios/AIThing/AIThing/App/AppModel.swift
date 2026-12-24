@@ -136,9 +136,11 @@ final class AppModel {
         scopeChanged()
     }
 
-    func completeOnboarding() {
-        update { $0.hasCompletedOnboarding = true }
+    func advanceOnboarding() {
+        update { $0.advanceOnboarding() }
+        guard settings.hasCompletedOnboarding else { return }
         services?.analyze(.automatic)
+        Task { await services?.refreshHome() }
     }
 
     func requestAccess(to source: SourceKind) async {

@@ -61,6 +61,37 @@ import Testing
         #expect(!AppSettings().hasCompletedOnboarding)
     }
 
+    @Test func theFirstLaunchContinuesWhereItStopped() throws {
+        var settings = AppSettings()
+        #expect(settings.onboardingStep == .welcome)
+        settings.returnToPreviousOnboardingStep()
+        settings.advanceOnboarding()
+        try store.save(settings)
+        settings = try #require(try store.load())
+        #expect(settings.onboardingStep == .things && !settings.hasCompletedOnboarding)
+        settings.advanceOnboarding()
+        settings.returnToPreviousOnboardingStep()
+        #expect(settings.onboardingStep == .things)
+        settings.advanceOnboarding()
+        settings.advanceOnboarding()
+        #expect(settings.hasCompletedOnboarding)
+    }
+
+    @Test func peopleWhoFinishedDoNotSeeTheFirstLaunchAgain() throws {
+        // As saved before there were steps.
+        try write(#"{"hasCompletedOnboarding": true}"#)
+        #expect(try store.load()?.hasCompletedOnboarding == true)
+    }
+
+    @Test func connectingTurnsOnAThingThatUsesIt() {
+        var settings = AppSettings()
+        settings.enabledThings = [.mail]
+        settings.enableThings(for: [.gmail, .googleCalendar])
+        #expect(settings.enabledThings == [.mail, .calendar])
+        settings.enableThings(for: [.googleDrive, .gmail])
+        #expect(settings.enabledThings == [.mail, .calendar, .google])
+    }
+
     @Test func roundTripsAndErases() throws {
         #expect(try store.load() == nil)
         var settings = AppSettings()

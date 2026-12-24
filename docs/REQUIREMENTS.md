@@ -137,9 +137,10 @@ How things were checked:
 
 | ID | Status | Notes |
 | --- | --- | --- |
+| First launch | Built | Three steps: welcome, Things, models. Tests for resuming. Screens by hand |
 | UX-01 to UX-05 | Built | Home checked with a screenshot. The rest by hand |
 | UX-06 to UX-12 | Built | By hand. Attachments are text documents only |
-| UX-13 to UX-18 | Built | By hand. There is no privacy policy page yet |
+| UX-13 to UX-18 | Built | By hand. The privacy policy is written but not published |
 | UX-19 to UX-24 | Built | By hand |
 
 ## Performance
@@ -158,7 +159,7 @@ How things were checked:
 | PS-08 | Built | Tests. Disconnecting Google revokes access and deletes what was written from it |
 | PS-13 | Built | By hand |
 | PS-16 | Partial | Google's terms are followed in code. A public release needs its verification. Model licenses are shown |
-| PS-17 | Partial | The app says where each model runs. A published privacy policy is needed for the App Store |
+| PS-17 | Partial | The app says where each model runs. The policy in `aithing-website/privacy-ios.mdx` still needs the owner's review and publishing |
 | PS-18 | Built | No diagnostics are collected |
 | EN-01, EN-02, EN-04 to EN-08, EN-12, EN-14 | Built | |
 | EN-03 | Partial | Licenses reviewed for dependencies and models. EmbeddingGemma 2 and the App Store question are open |

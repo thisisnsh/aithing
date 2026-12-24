@@ -254,6 +254,8 @@ final class Services {
                 ? Google.SignInError.clientNotAccepted : failures.first?.1 ?? Google.SignInError.accessNotGranted
         }
         for source in googleAccounts.keys { googleProblems[source] = nil }
+        app.update { $0.enableThings(for: Set(googleAccounts.keys)) }
+        app.googleChanged()
         return problems
     }
 
