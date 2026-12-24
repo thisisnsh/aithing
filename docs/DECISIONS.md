@@ -276,6 +276,7 @@ aithing.dev has the app's feel without copying its screens. These rules are for 
 | Titles in search results say plainly what a page is about, and so does a small line above the heading. The headings stay as they are | Headings such as “Be the friend who remembers.” don't tell a search engine or a visitor from one what the page is | Owner |
 | Titles in `<head>` have no punctuation except “\| AI Thing” at the end, which every page has. Titles and descriptions there say “phone”, not “iPhone”. Only the post that compares iPhones keeps the word | How the owner wants it | Owner |
 | No page says that nothing is sent to us, or that the app is out before it is | The app sends statistics and crash reports unless that's turned off | Owner |
+| The README uses the website's words and pixel pictures. At the top is the phone from the home page, with things flowing into it, as a loop made from `src/lib/mind.ts`. The others are drawn by `pixelSvg` in `src/lib/pixels.ts`. All are in `docs/images` | People who find the project on GitHub should meet the same thing | Owner |
 | The old Mac pages aren't on the site. They're kept in `aithing-og/aithing-website` | The site is about the iPhone app | Owner |
 | Old addresses such as `/getstarted` lead to those files on GitHub | The Mac app still opens them | Builder |
 | The picture turns from a mind into a heart and a phone | It shows whose intelligence it is, and where it lives | Builder |
