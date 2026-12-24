@@ -26,6 +26,10 @@ struct AgendaSection: View {
                 }
                 if calendar.tasks.contains(where: \.reference.source.isLive) { Note("Google Tasks is read only. Check them off in Google Tasks.") }
             }
+            GroupTitle("Before you leave")
+            CardGroup {
+                Button { router.push(.part(.calendar, CalendarInterface.umbrella)) } label: { LinkRow(title: "Rain on your way", value: data.commute?.name ?? "Off") }.buttonStyle(.row)
+            }
         }
         .task(id: data.lastChecked) { await calendar.readAgenda(data) }
     }

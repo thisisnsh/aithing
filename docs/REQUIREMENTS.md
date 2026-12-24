@@ -101,6 +101,7 @@ How things were checked:
 | CA-01, CA-04 | Built | Simulator. A year back and ahead |
 | CA-02, CA-13 | Built | Tests. Allowed separately from Mail, read only. **No real account has signed in**. Google calendars already on the iPhone also appear through EventKit |
 | Reminders | Built | Not in the specification. Tests, and in the simulator with made-up ones: reading, checking off, undoing, and one that repeats. By hand on a real library |
+| Umbrella | Built | Not in the specification. Tests for when it speaks up, and the pages in the simulator. **No real forecast was read yet**: Apple needs WeatherKit turned on for the app |
 | CA-03 | Built | By hand |
 | CA-05, CA-06, CA-11 | Built | Tests |
 | CA-07, CA-08 | Built | Tests. A preparation opens with related items and a summary on request. Email isn't part of the briefing |

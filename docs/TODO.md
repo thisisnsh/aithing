@@ -12,10 +12,11 @@ Only you can do these.
 - [ ] Once the app has an App Store number, put its rating link into `AppLinks.rate`. The row in Settings shows up by itself
 - [ ] Make the Notes shortcut on an iPhone, share it as an iCloud link, and put the link into `AppLinks.notesShortcut`
 - [ ] Let Xcode register the app group `group.com.thisisnsh.aithing` and the share extension with your team (open the project once and check **Signing & Capabilities** for both targets)
+- [ ] Turn on WeatherKit for `com.thisisnsh.aithing.ios` in the developer account, under both **Capabilities** and **App Services**. It can take half an hour to work. Without it, the app can't be signed or gets no weather
+- [ ] Make sure that support@aithing.dev receives email
+- [ ] Check once that crash reports arrive, as in [ANALYTICS.md](ANALYTICS.md#setting-it-up)
 - [ ] Turn on MusicKit for `com.thisisnsh.aithing.ios` in the developer account (**Identifiers > App Services**), in case creating a playlist asks for it
 - [ ] Ask Google whether a switch for checking mail counts as an "active, user-authorized task"
-- [ ] Decide whether people in the EU must agree before statistics are sent. Today they are on, said in the welcome pages, with a switch in **Privacy and data**
-- [ ] Decide about the license: the app is GPL-3.0, and Google Analytics comes with a part whose source is closed. As the owner of the code you can allow that with an exception in the license. Others who add code would have to agree to it too
 - [ ] Go through [TESTING.md](TESTING.md) once everything below is done
 
 ## To build
@@ -27,7 +28,7 @@ Only you can do these.
 - [x] Music: Apple Music, and "Open in Spotify"
 - [x] Review all of the above against what the owner asked for, and note what is missing:
   - [x] Apple Reminders as a connection in Calendar
-  - [ ] "It will rain on your way to work, take an umbrella", in Calendar. Agreed as an idea, not built. Needs a weather service, so the place would leave the iPhone: ask the owner which one first
+  - [x] "Take an umbrella" before a way with rain, in Calendar, with Apple Weather
 - [x] Study how CueCard for iPhone does analytics, feedback and ratings (read only)
 - [x] Analytics: a list of events that answers which features are useful, which aren't, and what people want
 - [x] Analytics: an event for everything people do, and never any of their content

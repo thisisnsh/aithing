@@ -58,6 +58,7 @@ Use these names the same way in code, docs and the app.
 | Decision | Why | Who |
 | --- | --- | --- |
 | Free, open source, GPLv3 | It's the point of the app. ChatGPT plan use also depends on it | Owner |
+| The license has [an exception for Google Analytics](../LICENSE-EXCEPTION.md) | Its source is closed, which the GPL alone doesn't allow | Owner |
 | No accounts, sign-in, profiles, payments or credits | There is nothing to sign in to. Signing in to Google or ChatGPT is only a connection | Owner |
 | No server of our own | Nobody can lose or sell what they never had | Owner |
 | Google Analytics counts how the app is used, and Crashlytics how it breaks | To know which features are useful, which aren't, and what people want. Before December 24, 2026 there were none | Owner |
@@ -91,11 +92,12 @@ What is counted, and which question it answers, is in [ANALYTICS.md](ANALYTICS.m
 | --- | --- | --- |
 | Everything people do has an event | A question that comes up later can still be answered | Owner |
 | Nothing people have or write is ever in one. The types make it impossible | It's the promise of the app | Builder |
-| On at first, said on the first screen, with a switch in **Privacy and data** | Few people turn something like this on, and then it answers nothing. Whether the EU needs a yes first is open | Builder |
+| On at first, said on the first screen, with a switch in **Privacy and data**. Nobody is asked first, in the EU either | Few people turn something like this on, and then it answers nothing | Owner |
 | Turning it off stops it at once and forgets the ID | A switch should undo what it did | Builder |
 | No ad ID, no ads, no Google signals | It's about the app, not about people | Builder |
 | The real configuration isn't in the repository, and without it nothing is sent | Copies of the app by others shouldn't count as ours | Builder |
-| Feedback, problems and ideas are emails that the user sends themselves | There is no server, and they see all of it | Builder |
+| Feedback, problems and ideas are emails to support@aithing.dev that the user sends themselves | There is no server, and they see all of it | Owner |
+| It follows CueCard: the same rating rhythm, a report after a bad rating with numbers about the answer, a problem in three questions, and a test crash | One way of doing it for both apps | Owner |
 | The rating is asked for after 6 changes or good answers, then after every 20 more, and never twice in 30 days | After something went well, and rarely | Builder |
 
 ## Google
@@ -132,6 +134,10 @@ Statistics never hold anything from Google content, only that a service is conne
 | Say only what the app knows | "Last email in March" is fine. "You haven't talked since March" isn't, because it can't see calls | Owner |
 | Reminders is a connection in Calendar, not a Thing | Both answer "what is ahead?" | Owner |
 | Only open reminders are read. Checking one off is a change like any other, with a review and an undo | Nothing changes without approval | Builder |
+| Umbrella is a feature of Calendar, with Apple Weather | It's about getting ready, and Apple says it doesn't tie requests to people | Owner |
+| The user types in where they go and when. The app never asks for their location | A permission to follow someone all day is too much for an umbrella | Builder |
+| Apple Weather gets the place rounded to a kilometer, at most once an hour, and only if a place is set | It's all that is needed | Builder |
+| It speaks up from a 50% chance, half an hour before leaving, or the evening before if that is at night | Early enough to act on, and the rule about nights stays | Builder |
 | Reminders leave no clues | "Pay rent" says little, and wrong links are worse than missing ones | Builder |
 
 ### Finance
@@ -259,7 +265,10 @@ aithing.dev has the app's feel without copying its screens. These rules are for 
 | “In testing. Not on the App Store yet.” is a bar at the top of every page | Nobody should be misled by the Download button | Owner |
 | One word per item in the header. Subheadings fill at least two lines | Shorter ones looked too small | Owner |
 | On the stage, everything in an answer sits on one grid with shared edges, gaps and corners. Only the mess is a mess | It should look designed | Owner |
-| Every page ends with the logo in pixels, with a heartbeat | The owner asked for a pulsing logo under the footer | Owner |
+| The footer has the logo in pixels on the left, with a heartbeat, in place of the small static one. The beat runs on behind the links | One logo instead of two, and a shorter page | Owner |
+| The header is one bar: logo, links, Download. It lies flat at the top of a page and turns to glass when the page slides under it | Two floating pills looked scattered | Builder |
+| The logo in the header has one color, with no orange dot | The owner didn't want it | Owner |
+| In the footer's logo, the dot of the i has the accent color | The heartbeat starts there | Builder |
 | The old Mac pages aren't on the site. They're kept in `aithing-og/aithing-website` | The site is about the iPhone app | Owner |
 | Old addresses such as `/getstarted` lead to those files on GitHub | The Mac app still opens them | Builder |
 | The picture turns from a mind into a heart and a phone | It shows whose intelligence it is, and where it lives | Builder |

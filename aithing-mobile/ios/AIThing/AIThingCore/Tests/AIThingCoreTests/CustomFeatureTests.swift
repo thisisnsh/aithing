@@ -68,7 +68,7 @@ import Testing
         #expect(problem(.init(.checkMail)) { $0.environment = .cloud } == .neverLeaves(.gmail))
         #expect(problem(.init(.birthdays)) { $0.environment = .cloud } == .neverLeaves(.contacts))
         #expect(problem(.init(.findFiles, words: "x", sources: [.files])) { $0.features = Array(repeating: $0.features[0], count: 7) } == .tooManyFeatures)
-        #expect(appThings.modules.flatMap(\.features).filter { !$0.isPickable }.map(\.id) == [.whosComing])
+        #expect(appThings.modules.flatMap(\.features).filter { !$0.isPickable }.map(\.id) == [.umbrella, .whosComing])
     }
 
     @Test func changesFollowTheFeatures() {

@@ -80,6 +80,7 @@ What to try on an iPhone before a release. Unit tests cover the logic behind mos
 - [ ] **7.5** Add an event that was found in a document. Its date is right. Undo it in **Activity**.
 - [ ] **7.6** Start a review, change that event in the Calendar app, then approve. The app notices and asks you to check again.
 - [ ] **7.7** Connect **Reminders**. Open ones show under **Tasks**, late ones first. Check one off, look in the Reminders app, and undo it.
+- [ ] **7.9** **Calendar > Rain on your way**: choose a place, days and times. The forecast matches the Weather app. On a day with rain there is a line on Home, and a notification half an hour before you leave.
 - [ ] **7.8** Ask "What do I still have to do?" and "What is due this week?".
 
 ## 8. People
@@ -167,7 +168,7 @@ What to try on an iPhone before a release. Unit tests cover the logic behind mos
 - [ ] **14.6** Set **Keep chats for** to 7 days. Older chats and older entries in **Activity** are gone.
 - [ ] **14.7** With the real `GoogleService-Info.plist`, use the app for a few minutes with **DebugView** open. Events arrive, and none holds anything of yours.
 - [ ] **14.8** Turn off **Share how you use the app**. Nothing arrives anymore.
-- [ ] **14.9** **Settings > Request a feature** opens an email with your text.
+- [ ] **14.9** **Settings > Request a feature** and **Report a problem** open an email to support@aithing.dev with your text. So does **Tell Us More** after a thumbs down.
 - [ ] **14.10** Read the [privacy policy](../aithing-website/src/pages/privacy.mdx) next to the app. Each sentence is true.
 
 ## 15. Look and accessibility

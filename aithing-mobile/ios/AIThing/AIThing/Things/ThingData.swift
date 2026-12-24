@@ -59,6 +59,9 @@ struct ThingData {
     func places(for item: ResourceReference) async -> [String] { await services.app.connector(item.source)?.places(for: item) ?? [] }
     /// A start for moving an event. Nil if it can't be moved.
     func moveDraft(_ event: ResourceReference) -> ActionDraft? { services.moveDraft(for: event) }
+    /// Where the user goes on most days.
+    var commute: Commute? { services.app.settings.commute }
+    func setCommute(_ commute: Commute?) { services.app.update { $0.commute = commute } }
     var folderCount: Int { services.app.folders.count }
 
     func text(of item: ResourceReference, limit: Int) async -> String {

@@ -11,6 +11,7 @@ const guests = [
   <ul>
     <li><div><b>Download a model</b><span class="sub">Hugging Face, which hosts the file, sees which one you want and your IP address, like any website. Once.</span></div></li>
     {guests.map((g) => <li><label><span><b>{g.name}</b><span class="sub">{g.gets}</span></span><input type="checkbox" role="switch" data-who={g.id} /><i aria-hidden="true"></i></label></li>)}
+    <li><label><span><b>Rain on your way</b><span class="sub">Apple Weather gets the place you go to, rounded to a kilometer. Only if you set one.</span></span><input type="checkbox" role="switch" data-who="Apple" /><i aria-hidden="true"></i></label></li>
     <li><label><span><b>Usage statistics</b><span class="sub">Google Analytics counts which features are used and what breaks, for us. Nothing you have or write is in it. On until you turn it off.</span></span><input type="checkbox" role="switch" data-who="Google Analytics" checked /><i aria-hidden="true"></i></label></li>
   </ul>
   <p class="small sub">We see the statistics, and nothing of yours. The <a href="/privacy/">privacy policy</a> says it in full.</p>

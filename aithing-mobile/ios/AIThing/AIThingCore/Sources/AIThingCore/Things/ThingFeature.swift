@@ -16,7 +16,8 @@ public struct ThingFeature: Identifiable, Sendable {
         case search
         /// Shows what the Thing has already worked out.
         case suggestions(Set<SuggestionKind>)
-        /// Adds to something that another Thing shows, such as the guests to an event.
+        /// Shows only in the app itself, or adds to something that another Thing shows, such as
+        /// the guests to an event.
         case companion
     }
 
@@ -80,8 +81,7 @@ public struct ThingFeature: Identifiable, Sendable {
         self.phrases = phrases
     }
 
-    /// Whether a custom Thing can have it. One that adds to another Thing's page has nothing
-    /// to show on its own.
+    /// Whether a custom Thing can have it. A companion has nothing to show there.
     public var isPickable: Bool { work != .companion }
 
     public func needsWords(_ picked: CustomThing.Feature) -> Bool {

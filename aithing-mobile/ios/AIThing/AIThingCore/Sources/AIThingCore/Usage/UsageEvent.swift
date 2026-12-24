@@ -144,6 +144,7 @@ public struct UsageEvent: Equatable, Sendable {
         note("keep_chats", \.historyDays) { UsageWord(days: $0) }
         note("check_mail", \.watchedSources) { UsageWord($0.contains(.gmail)) }
         note("hidden_calendars", \.hiddenCalendars) { UsageWord(size: $0.count) }
+        note("umbrella", \.commute) { UsageWord($0 != nil) }
         note("models", \.assignments) { UsageWord(size: $0.count) }
         note("servers", \.providers) { UsageWord(size: $0.count) }
         if old.onboardingStep != new.onboardingStep, !new.hasCompletedOnboarding {
@@ -226,8 +227,8 @@ public struct UsageEvent: Equatable, Sendable {
 
     // MARK: Hearing from people
 
-    public static func feedback(_ kind: UsageWord, _ step: UsageWord, topic: UsageWord? = nil) -> Self {
-        .init("feedback", ["kind": .word(kind), "step": .word(step), "topic": topic.map(Value.word)])
+    public static func feedback(_ kind: UsageWord, _ step: UsageWord, topic: UsageWord? = nil, isAboutAnswer: Bool = false) -> Self {
+        .init("feedback", ["kind": .word(kind), "step": .word(step), "topic": topic.map(Value.word), "about_answer": .word(.init(isAboutAnswer))])
     }
     public static func ratingAsked(moments: Int) -> Self { .init("review_prompt_requested", ["moments": .number(moments)]) }
 }

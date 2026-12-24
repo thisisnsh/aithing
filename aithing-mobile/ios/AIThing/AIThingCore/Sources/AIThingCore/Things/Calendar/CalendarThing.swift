@@ -36,6 +36,7 @@ public struct CalendarThing: ThingModule {
         ThingFeature(
             id: .preparation, name: "Get ready", symbol: "bag", sources: [.nativeCalendar],
             work: .suggestions([.preparation]), importance: 2, joinsLinks: .first, phrases: #"\bget(ting)? ready\b|\bprepar(e|ation)\b"#),
+        ThingFeature(id: .umbrella, name: "Umbrella", symbol: "umbrella", sources: [.nativeCalendar], work: .companion),
     ]
 
     public let tools = [

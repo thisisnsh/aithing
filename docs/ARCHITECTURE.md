@@ -108,6 +108,10 @@ A `CustomThing` is saved data: up to six features of other Things, instructions,
 
 `UsageEvent` in the core is the list of everything that is counted. Its parameters are numbers and `UsageWord`s, and a `UsageWord` can be made only from words in the code or from names that ship with the app. `Usage` in the app is the only place that talks to Firebase. `AppModel.update` counts settings and `Router` counts screens, so new ones need nothing else. `RatingPrompt` decides when to ask for a rating. See [ANALYTICS.md](ANALYTICS.md).
 
+## Umbrella
+
+`Commute` is where the user goes and when, and `WetWay` decides from a forecast whether to say something and at what time. Both are in the core. `Forecast` in the app asks WeatherKit, called by `CalendarInterface` when Home is refreshed, also in the background. Weather isn't something the user has, so it's no connector, no source, and nothing of it is kept.
+
 ## Tips
 
 `TipPage` lists the tips of each screen. `tipSpot(_:)` marks a control and `tips(_:)` shows the unseen tips whose control is on screen. `AppSettings.seenTips` remembers each one with its revision, so raising the revision shows it again.

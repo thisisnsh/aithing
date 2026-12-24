@@ -24,8 +24,50 @@ final class CalendarInterface: ThingInterface {
         return offers.filter { offer in offer.feature != .overlaps || !offer.items.contains(where: shown.contains) }
     }
 
-    func offers(_ data: ThingData) -> [Offer] { preparations.map { calendar.offer($0, in: OfferContext()) } }
-    var reminders: [Notice] { Notices.reminders(preparations) }
+    func offers(_ data: ThingData) -> [Offer] {
+        let umbrella = zip([way].compactMap(\.self), [data.commute].compactMap(\.self)).map { calendar.offer($0, $1, in: OfferContext()) }
+        return umbrella + preparations.map { calendar.offer($0, in: OfferContext()) }
+    }
+    var reminders: [Notice] { [way?.notice()].compactMap(\.self) + Notices.reminders(preparations) }
+
+    // MARK: Umbrella
+
+    static let umbrella = "umbrella"
+    private var forecast: (commute: Commute, hours: [ForecastHour], read: Date)?
+    private(set) var weatherProblem: String?
+    var hasForecast: Bool { forecast != nil }
+    /// Worked out again each time, because the next way changes as the day goes on.
+    var way: WetWay? { forecast.flatMap { WetWay($0.commute, $0.hours) } }
+
+    /// Asks at most once an hour, and only on days when the user sets off within a day.
+    func readForecast(_ data: ThingData) async {
+        guard let commute = data.commute else {
+            forecast = nil
+            weatherProblem = nil
+            return
+        }
+        if let forecast, forecast.commute == commute, forecast.read > .now.addingTimeInterval(-3_600) { return }
+        guard let next = commute.next(after: .now), next.leaves.timeIntervalSinceNow < 24 * 3_600 else {
+            forecast = nil
+            return
+        }
+        do {
+            let hours = try await Forecast.hours(commute, from: next.leaves.addingTimeInterval(-3_600), to: next.returns.addingTimeInterval(2 * 3_600))
+            guard data.commute == commute else { return }
+            forecast = (commute, hours, .now)
+            weatherProblem = nil
+        } catch {
+            guard !Task.isCancelled, data.commute == commute else { return }
+            // An old forecast for other times or another place is worse than none.
+            if forecast?.commute != commute || (forecast?.read ?? .distantPast) < .now.addingTimeInterval(-6 * 3_600) { forecast = nil }
+            if weatherProblem == nil { Usage.log(.problem("weather", UsageWord(error))) }
+            weatherProblem = "Apple Weather can’t be reached right now."
+        }
+    }
+
+    func part(_ name: String, _ data: ThingData) -> AnyView? {
+        name == Self.umbrella ? Page(title: "Rain on your way", detail: "A word before you leave, if rain or snow is likely.") { WayPage(calendar: self, data: data) }.erased : nil
+    }
 
     func preparation(for offer: Offer) -> Briefing.Preparation? {
         preparations.first { $0.event.reference == offer.items.first }
@@ -35,6 +77,8 @@ final class CalendarInterface: ThingInterface {
         // Today's events show at once. Google's follow when it replies, and related items when
         // the model has loaded.
         show(try? await data.engine.briefing(scope: data.scope, embedder: nil, liveEvents: live?.events ?? []))
+        // In the background too, or it would come too late.
+        await readForecast(data)
         guard data.isActive else { return }
         await readLive(data)
         show(try? await data.engine.briefing(scope: data.scope, embedder: data.embedder, liveEvents: live?.events ?? []))
@@ -148,6 +192,8 @@ final class CalendarInterface: ThingInterface {
         googleTasks = []
         today = []
         preparations = []
+        forecast = nil
+        weatherProblem = nil
     }
 
     let examples = ["What do I need for Monday?", "What’s on this week?", "What’s on tomorrow?"]
@@ -175,6 +221,7 @@ final class CalendarInterface: ThingInterface {
         case .result where context.feature?.id == .upcomingEvents: AgendaList(events: context.resources, data: context.data).erased
         case .page: AgendaSection(calendar: self, data: context.data).erased
         case .review: context.draft.flatMap { $0.wrappedValue.call.tool == .updateEvent ? MoveReview(calendar: self, context: context, draft: $0).erased : nil }
+        case .detail where context.offer?.feature == .umbrella: WayPage(calendar: self, data: context.data, isSaid: true).erased
         case .detail: context.offer.flatMap(preparation).map { PreparationPage(preparation: $0, data: context.data).erased }
         default: nil
         }

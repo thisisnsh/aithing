@@ -29,6 +29,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var historyDays: Int?
     /// Calendars the user left out.
     public var hiddenCalendars: Set<String> = []
+    /// Where to look for rain. Nil until the user picks a place, and nothing is asked before.
+    public var commute: Commute?
     public var assignments: [ModelRole: ModelID] = [:]
     public var providers: [Provider] = []
     /// The user's own Google client, for builds that come without one. Not a secret.
@@ -38,7 +40,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case hasCompletedOnboarding, onboardingStep, seenTips, appearance, themeID = "theme", enabledThings, pausedSources, watchedSources, autonomy, usesPersonalization
-        case notifies, analyzesInBackground, historyDays, hiddenCalendars, assignments, providers, googleClientID, installationID, sharesUsage, rating
+        case notifies, analyzesInBackground, historyDays, hiddenCalendars, assignments, providers, googleClientID, installationID, sharesUsage, rating, commute
     }
 
     public init() {}
@@ -65,6 +67,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         rating = value(.rating, missing: RatingPrompt(), damaged: RatingPrompt())
         historyDays = value(.historyDays, missing: nil, damaged: nil)
         hiddenCalendars = value(.hiddenCalendars, missing: [], damaged: [])
+        commute = value(.commute, missing: nil, damaged: nil)
         assignments = value(.assignments, missing: [:], damaged: [:])
         providers = value(.providers, missing: [], damaged: [])
         googleClientID = value(.googleClientID, missing: "", damaged: "")

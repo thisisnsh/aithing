@@ -4,7 +4,9 @@ import UIKit
 import UserNotifications
 
 /// Asks iOS for time to look for changes. iOS decides whether and when to give it
-/// (PR-06, PR-10). No model runs here, and nothing is sent anywhere (PR-11).
+/// (PR-06, PR-10). No model runs here, and nothing of the user's is sent
+/// anywhere (PR-11). Accounts they let it watch are read, and Apple Weather is asked if they set
+/// where they go.
 enum BackgroundWork {
     /// Minutes, while charging and not in use.
     static let id = "com.thisisnsh.aithing.analysis"

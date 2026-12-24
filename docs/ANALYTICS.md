@@ -22,6 +22,7 @@ What AI Thing counts, and how to find out from it what people need. The events a
 | Where do people hesitate? | `review_left` ÷ `review_opened` by `tool`. `had_problem` and `seconds` say if it broke or was unclear |
 | Does it suggest the right change? | `change_made` with `is_edited` = `yes`, and `change_made` with `origin` = `undo` |
 | Are links right? | `link_decided`: `separate` with `is_sure` = `yes` means a wrong link |
+| What was wrong with an answer? | `answer_rated` by `reason`, and `feedback` with `about_answer` = `yes`. The words are in the email |
 | Are answers good? | `answer_rated` by `model` and `reason`, `answer_finished` with `nothing_found`, `stopped` or `failed` |
 | Is it too slow? | `seconds` in `answer_finished` and `reading_finished`, by the property `memory` |
 | What do people want that isn't there? | `feedback` with `kind` = `idea`, by `topic`. The words are in the email |
@@ -41,7 +42,7 @@ What AI Thing counts, and how to find out from it what people need. The events a
 | `app_opened` | The app comes to the front | `is_launch` |
 | `app_left` | It goes to the background | `seconds`, `screens` |
 | `screen_view` | A page or sheet shows | `screen_name`, `thing` |
-| `button_click` | A button that has no event of its own | `button_name`, `screen_name` |
+| `button_click` | A button that has no event of its own. Moving around inside a page, such as "Show All", isn't counted | `button_name`, `screen_name` |
 | `welcome_step`, `welcome_finished` | The first launch | `step`, `things`, `models` |
 | `tip_seen` | A tip was shown | `page` |
 | `day_summary` | Once a day | `things`, `own_things`, `items`, `offers`, `links`, `models`, `accounts` |
@@ -87,7 +88,7 @@ What AI Thing counts, and how to find out from it what people need. The events a
 | `notes_received` | The shortcut ran | `new`, `total` |
 | `notification` | `sent` or `opened` | `step` |
 | `problem` | Something failed. The kind of error, never its text. While reading, each kind once for each launch | `place`, `error` |
-| `feedback` | Feedback, a problem or an idea is `opened`, or `sent` to the mail app. Whether the email went out isn't known | `kind`, `step`, `topic` |
+| `feedback` | Feedback, a problem or an idea is `opened`, or `sent` to the mail app. Whether the email went out isn't known. `about_answer` is `yes` after a bad rating | `kind`, `step`, `topic`, `about_answer` |
 | `review_prompt_requested` | iOS was asked to show the rating. It doesn't say whether it did | `moments` |
 
 ## Properties
@@ -101,3 +102,4 @@ They come with every event: `on_photos`, `on_files` and so on for each Thing, `h
 3. In Google Analytics, register the parameters above as **custom dimensions**, or reports don't show them: first `feature`, `thing`, `kind`, `tool`, `result`, `reason`, `topic`, `place`, `error`, `step`, `source` and `model`. `seconds` and `position` are custom metrics. The properties are user-scoped dimensions.
 4. Turn off Google signals, and set how long data is kept.
 5. To watch events live, run with the argument `-FIRDebugEnabled` and open **DebugView**.
+6. To check that crash reports arrive: in the scheme, set the environment variable `CRASHLYTICS_TEST_CRASH` to `1` and turn off **Debug executable**, because the debugger keeps crashes to itself. Run, tap **Crash Now** in **Settings**, and run again: the report is sent on the next start.
