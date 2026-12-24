@@ -83,10 +83,10 @@ How things were checked:
 | XT-05, XT-06 | Built | Simulator and tests |
 | XT-07, XT-08, XT-09 | Built | Tests |
 | CT-01, CT-02, CT-08, CT-10 | Built | By hand |
-| CT-03 | Partial | Choice of model and sources. Read only, so there are no action types to choose |
-| CT-04 | Partial | By hand, on change or daily. No triggers in plain words |
+| CT-03 | Built | Tests. Model, sources, and which changes it may suggest. Any connected model can be used, with a review before every run. **No real server has been used** |
+| CT-04 | Built | Tests. By hand, on change, daily, or by name in Ask. Plain words fill in the schedule: models, on four descriptions |
 | CT-05 | Built | By hand. The screen says times aren't exact |
-| CT-06 | Partial | Notifications. Custom Things can't propose changes |
+| CT-06 | Built | Tests. New album, add to album, rename, move, add event. Each needs its own approval, and none deletes. The 2B model found both changes it should, the 0.8B one of two |
 | CT-07, CT-09 | Built | Tests |
 
 ## Intelligence, memory and proactive work

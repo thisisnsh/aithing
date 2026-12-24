@@ -6,7 +6,7 @@ public enum TipSpot: String, CaseIterable, Sendable {
     case changeItems, changeEffect, changeConfirm
     case askField, askAttach, askModel, askHistory
     case intelligenceNewThing, intelligenceModels
-    case thingSearches, thingInstructions, thingRun
+    case thingDescribe, thingSearches, thingInstructions, thingRun
     case modelGet, modelImport
 }
 
@@ -55,6 +55,7 @@ public enum TipPage: String, CaseIterable, Sendable {
             Tip(.intelligenceModels, "Add a model", "Models write answers and find items by meaning, without a connection."),
         ]
         case .thing: [
+            Tip(.thingDescribe, "Say it in your own words", "Describe what you want, and a model on this iPhone fills in the rest. Check it before you save."),
             Tip(.thingSearches, "What it looks for", "Add up to six searches. The Thing can read only the sources you pick here."),
             Tip(.thingInstructions, "What it does with them", "Say what you want to know, as you would to a person."),
             Tip(.thingRun, "When it runs", "Run it yourself, or let it run after your items change."),

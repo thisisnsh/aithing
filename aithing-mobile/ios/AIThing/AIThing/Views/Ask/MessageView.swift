@@ -3,6 +3,7 @@ import SwiftUI
 
 struct MessageView: View {
     @Environment(AppModel.self) private var model
+    @Environment(Services.self) private var services
     let message: ChatMessage
     let isLast: Bool
 
@@ -26,6 +27,15 @@ struct MessageView: View {
                     }
                 }
                 if !message.evidence.isEmpty { EvidenceCard(references: message.evidence) }
+                if let thing = services.customThings.first(where: { $0.id == message.thing }) {
+                    let changes = thing.lastRun?.changes?.count ?? 0
+                    NavigationLink { CustomThingView(id: thing.id) } label: {
+                        Label(
+                            changes == 0 ? "Open “\(thing.name)”" : "Review \(changes == 1 ? "1 suggested change" : "\(changes) suggested changes")",
+                            systemImage: thing.symbol)
+                    }
+                    .font(.subheadline)
+                }
                 if !isLast { provenance }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -15,6 +15,8 @@ public struct ChatMessage: Identifiable, Hashable, Codable, Sendable {
     /// Sources that were on but couldn't be used for this answer.
     public var missing: [SourceKind]
     public var failure: String?
+    /// The user's own Thing that wrote this, where any changes it proposes are waiting.
+    public var thing: CustomThing.ID?
     public let created: Date
 
     public init(

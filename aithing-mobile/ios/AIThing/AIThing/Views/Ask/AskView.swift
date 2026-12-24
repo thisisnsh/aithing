@@ -36,7 +36,7 @@ struct AskView: View {
                 }
             }
         }
-        .tips(.ask, isAvailable: !isShowingHistory && chat?.review == nil && chat?.activity == nil)
+        .tips(.ask, isAvailable: !isShowingHistory && chat?.review == nil && chat?.thingRun == nil && chat?.activity == nil)
         .onAppear { if chat == nil { startNew(nil) } }
     }
 
@@ -125,8 +125,14 @@ private struct ChatView: View {
         .safeAreaBar(edge: .bottom) { composer }
         .task { await chat.load() }
         .sheet(item: $chat.review) { review in
-            DisclosureReview(review: review) { items in
+            DisclosureReview(request: review) { items in
                 chat.approve(items, of: review)
+                text = ""
+            }
+        }
+        .sheet(item: $chat.thingRun) { run in
+            DisclosureReview(request: run.request) { items in
+                chat.approve(items, of: run)
                 text = ""
             }
         }
@@ -144,6 +150,7 @@ private struct ChatView: View {
     private func label(_ activity: ChatModel.Activity) -> String {
         switch activity {
         case .thinking: "Thinking"
+        case .running(let name): "Running \(name)"
         case .searching(let sources): "Searching \(sources.map(\.name).sorted().formatted(.list(type: .and)))"
         case .writing: "Writing"
         }
@@ -203,7 +210,7 @@ private struct ChatView: View {
                 if chat.activity == nil {
                     Button("Send", systemImage: "arrow.up") {
                         chat.send(text)
-                        if chat.review == nil { text = "" }
+                        if chat.review == nil, !chat.isPreparingThing { text = "" }
                     }
                     .labelStyle(.iconOnly).buttonStyle(.glassProminent).buttonBorderShape(.circle)
                     .disabled(text.allSatisfy(\.isWhitespace) || chat.isModelMissing)
@@ -268,51 +275,6 @@ private struct ChatView: View {
             } catch {
                 model.alert = "That file couldn’t be attached. \(error.localizedDescription)"
             }
-        }
-    }
-}
-
-/// The exact text that would leave the iPhone, and who would get it.
-private struct DisclosureReview: View {
-    @Environment(\.dismiss) private var dismiss
-    let review: ChatModel.Review
-    let send: ([ContextItem]) -> Void
-    @State private var included: Set<ContextItem.ID> = []
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    LabeledContent("Sent to", value: review.provider.name)
-                    LabeledContent("Model", value: review.model)
-                    LabeledContent("Runs", value: review.provider.environment.label)
-                } footer: {
-                    Text("Once sent, \(review.provider.name)’s own terms apply to this content. AI Thing can’t take it back.")
-                }
-                Section("Your message") { Text(review.question) }
-                ForEach(review.items) { item in
-                    Section {
-                        Toggle("Include", isOn: Binding(
-                            get: { included.contains(item.id) },
-                            set: { if $0 { included.insert(item.id) } else { included.remove(item.id) } }))
-                        DisclosureGroup("Exact text, \(item.text.count.formatted()) characters") {
-                            Text(item.text).font(.footnote.monospaced()).textSelection(.enabled)
-                        }
-                    }
-                }
-            }
-            .navigationTitle("Review Before Sending")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Send") {
-                        send(review.items.filter { included.contains($0.id) })
-                        dismiss()
-                    }
-                }
-            }
-            .onAppear { included = Set(review.items.map(\.id)) }
         }
     }
 }

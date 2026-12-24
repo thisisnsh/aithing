@@ -460,27 +460,106 @@ final class Services {
         customThings = try await library.customThings()
     }
 
-    func run(_ thing: CustomThing) async {
-        guard runningThings.insert(thing.id).inserted else { return }
+    enum ThingProblem: Error, LocalizedError {
+        case modelMissing
+
+        var errorDescription: String? {
+            "The model this Thing uses isn’t available. Install or connect it again, or edit the Thing to use another."
+        }
+    }
+
+    /// Runs with a model on this iPhone. Returns nil if it is running already.
+    @discardableResult
+    func run(_ thing: CustomThing) async -> CustomThing.Run? {
+        guard runningThings.insert(thing.id).inserted else { return nil }
         defer { runningThings.remove(thing.id) }
         var updated = thing
         do {
-            let model = app.isActive ? thing.model.flatMap(models.language) ?? localModel(.workflow) : nil
+            var model: LocalLanguageModel?
+            if app.isActive {
+                // Another model never takes over from one the user picked.
+                if let picked = thing.model {
+                    model = models.language(picked)
+                    if model == nil, thing.environment == .onDevice { throw ThingProblem.modelMissing }
+                } else { model = localModel(.workflow) }
+            }
             updated.lastRun = try await engine.run(
-                thing, scope: app.scope, model: model, embedder: app.isActive ? models.embedder() : nil)
+                thing, scope: app.scope, model: model, embedder: app.isActive ? models.embedder() : nil, albums: await albums(for: thing))
             if thing.notifies, updated.lastRun?.evidence.isEmpty == false, updated.lastRun?.evidence != thing.lastRun?.evidence {
                 await notify(title: thing.name, body: "There’s something new to look at.")
             }
         } catch {
             updated.lastRun = CustomThing.Run(text: "", evidence: [], failure: error.localizedDescription)
         }
-        // The user may have edited or deleted it while it ran.
-        guard var latest = customThings.first(where: { $0.id == thing.id }) else { return }
         // Without a model, as in the background, unchanged results keep their written answer.
-        if !app.isActive, updated.lastRun?.failure == nil, updated.lastRun?.evidence == latest.lastRun?.evidence { return }
-        latest.lastRun = updated.lastRun
+        let latest = customThings.first { $0.id == thing.id }?.lastRun
+        if !app.isActive, updated.lastRun?.failure == nil, updated.lastRun?.evidence == latest?.evidence { return latest }
+        await keep(updated.lastRun, of: thing.id)
+        return updated.lastRun
+    }
+
+    /// The user may have edited or deleted the Thing while it ran.
+    private func keep(_ run: CustomThing.Run?, of id: CustomThing.ID) async {
+        guard var latest = customThings.first(where: { $0.id == id }) else { return }
+        latest.lastRun = run
         try? await library.save(latest)
         customThings = (try? await library.customThings()) ?? customThings
+    }
+
+    private func albums(for thing: CustomThing) async -> [PhotoAlbum] {
+        guard thing.proposals.contains(.addToAlbum), app.scope.readableSources.contains(.photos) else { return [] }
+        return await Task.detached { PhotoSource.contentsOfAlbums() }.value
+    }
+
+    /// A run that waits for the user to look at what it sends.
+    struct RemoteRun: Identifiable {
+        let thing: CustomThing
+        let prepared: RemoteThingRun
+        let request: DisclosureRequest
+        var id: UUID { request.id }
+    }
+
+    /// Searches here and collects what would be sent. Sends nothing.
+    func prepare(_ thing: CustomThing) async throws -> RemoteRun {
+        guard let choice = thing.model.flatMap(remote), choice.provider.environment == thing.environment else { throw ThingProblem.modelMissing }
+        let prepared = try await engine.prepareRemote(thing, scope: app.scope, embedder: models.embedder())
+        return RemoteRun(thing: thing, prepared: prepared, request: DisclosureRequest(
+            question: prepared.question, items: prepared.context, provider: choice.provider, model: choice.model.name,
+            usesWebSearch: thing.usesWebSearch && choice.model.capabilities.contains(.webSearch)))
+    }
+
+    /// Call only after the user pressed Send on the review of this run.
+    @discardableResult
+    func run(_ run: RemoteRun, sending items: [ContextItem]) async -> CustomThing.Run? {
+        guard runningThings.insert(run.thing.id).inserted else { return nil }
+        defer { runningThings.remove(run.thing.id) }
+        let result: CustomThing.Run
+        do {
+            guard let choice = run.thing.model.flatMap(remote), choice.provider.destination == run.request.provider.destination else {
+                throw ThingProblem.modelMissing
+            }
+            result = try await engine.runRemote(
+                run.thing, run.prepared, sending: items,
+                consent: DisclosureConsent(items: Set(items), destination: run.request.provider.destination),
+                model: languageModel(choice), destination: choice.provider.destination, localModel: localModel(.workflow),
+                albums: await albums(for: run.thing))
+        } catch {
+            result = CustomThing.Run(text: "", evidence: [], failure: "\(run.request.provider.name): \(error.localizedDescription)")
+        }
+        await keep(result, of: run.thing.id)
+        return result
+    }
+
+    /// Approved or turned down, a proposed change leaves the list.
+    func settle(_ change: CustomThing.Change, of id: CustomThing.ID) async {
+        guard var run = customThings.first(where: { $0.id == id })?.lastRun else { return }
+        run.changes?.removeAll { $0.id == change.id }
+        await keep(run, of: id)
+    }
+
+    func draftThing(from description: String) async throws -> CustomThing? {
+        guard let model = localModel(.chat) else { return nil }
+        return try await engine.draftThing(from: description, scope: app.scope, model: model)
     }
 
     private func runDueThings(didChange: Bool) async {

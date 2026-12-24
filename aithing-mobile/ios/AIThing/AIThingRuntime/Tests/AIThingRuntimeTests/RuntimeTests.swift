@@ -142,4 +142,55 @@ struct RuntimeTests {
         }
         print("BENCH peak", ModelRuntime.peakMemory / 1_000_000, "MB")
     }
+
+    /// Prints what comes out, to judge by reading. Checks only what must always hold.
+    @Test(arguments: ["Qwen3.5-0.8B-4bit", "Qwen3.5-2B-4bit"])
+    func draftsThings(model: String) async throws {
+        let engine = Engine(library: try Library(url: nil))
+        for text in [
+            "Every morning, tell me what's on my calendar this week and which documents I need for it",
+            "Find receipts in my screenshots from the last month, add up what I spent and put them in an album",
+            "Look through my email for bills and add their due dates to my calendar",
+            "Whenever I add new files, suggest clearer names for scans",
+        ] {
+            let thing = try #require(try await engine.draftThing(from: text, scope: scope, model: language(model)))
+            print("DRAFT \(model)\n  \(text)\n  \(thing.name) [\(thing.symbol)] \(thing.trigger) \(thing.proposals.map(\.rawValue))")
+            for step in thing.steps { print("   - \(step.source) “\(step.query)” \(step.days ?? 0)") }
+            print("   > \(thing.instructions)")
+        }
+    }
+
+    @Test(arguments: ["Qwen3.5-0.8B-4bit", "Qwen3.5-2B-4bit"])
+    func proposesChanges(model: String) async throws {
+        let library = try await library()
+        let year = Calendar.current.component(.year, from: .now) + 1
+        let file = Resource(reference: .init(source: .files, account: "f", identifier: "scan_0031.pdf"), revision: "1", kind: .document, title: "scan_0031.pdf", created: .now)
+        try await library.index(file, chunks: [IndexedChunk(text: "Passport renewal appointment. Bring your old passport. March 3, \(year) at 10:30 AM, City Hall.")], space: nil)
+        let thing = CustomThing(
+            name: "Passport", instructions: "Tell me when my passport appointment is, add it to my calendar and give the scan a clear name",
+            steps: [.init(source: .files, query: "passport")])
+        var asking = thing
+        asking.proposals = [.renameFile, .addEvent]
+        let run = try await Engine(library: library).run(asking, scope: scope, model: language(model), embedder: nil)
+        print("RUN \(model)\n  \(run.text)")
+        for change in run.changes ?? [] { print("   * \(change.title) \(change.draft.call.arguments)") }
+        #expect(!run.text.localizedCaseInsensitiveContains("I have added"))
+        #expect((run.changes ?? []).allSatisfy { [.renameFile, .createEvent].contains($0.draft.call.tool) })
+    }
+
+    @Test(arguments: ["Qwen3.5-0.8B-4bit", "Qwen3.5-2B-4bit"])
+    func sortsMail(model: String) async throws {
+        let year = Calendar.current.component(.year, from: .now) + 1
+        for (subject, sender, text) in [
+            ("Your reservation at Hotel Avenida", "Hotel Avenida (stay@example.com)", "Dear guest, your booking HX-4471 is confirmed. Check-in: March 3, \(year), 3:00 PM."),
+            ("Electricity bill", "City Power (billing@example.com)", "Your statement is ready. Amount: 84.20 euros. Due February 12, \(year)."),
+            ("Dinner on Friday?", "Maya Ito (maya@example.com)", "Hey! Are you coming on Friday? Let me know so I can book a table."),
+            ("50% off everything", "Shop (news@example.com)", "Our winter sale ends January 31, \(year). Shop now!"),
+            ("Your receipt", "Coffee Bar (hi@example.com)", "Thanks for your visit. You paid 4.50 euros."),
+        ] {
+            let mail = Resource(reference: .init(source: .gmail, identifier: subject), revision: "", kind: .message, title: subject, created: .now, details: ["from": sender])
+            let found = try await Engine.finding(in: mail, text: text, model: language(model), events: [], now: .now)
+            print("MAIL \(model) \(subject) -> \(found.map { "\($0.kind) “\($0.title)” \($0.date?.formatted() ?? "no date")" } ?? "nothing")")
+        }
+    }
 }

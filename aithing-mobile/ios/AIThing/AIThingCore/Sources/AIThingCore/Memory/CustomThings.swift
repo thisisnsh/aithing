@@ -2,7 +2,8 @@ import Foundation
 
 /// A workflow the user puts together from existing tools. It is data, never code.
 public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
-    public static let currentVersion = 1
+    /// 2 added models elsewhere, web search and changes to propose.
+    public static let currentVersion = 2
 
     public enum Trigger: String, CaseIterable, Codable, Sendable {
         case manual
@@ -25,6 +26,33 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
         }
     }
 
+    /// A change it may put in front of the user. There is none that deletes anything.
+    public enum Proposal: String, CaseIterable, Codable, Sendable {
+        case newAlbum, addToAlbum, renameFile, moveFile, addEvent
+
+        /// The search that has to find the items. An event can come from anything.
+        var source: SourceKind? {
+            switch self {
+            case .newAlbum, .addToAlbum: .photos
+            case .renameFile, .moveFile: .files
+            case .addEvent: nil
+            }
+        }
+    }
+
+    /// One change the last run came up with. Approving it is up to the user.
+    public struct Change: Identifiable, Hashable, Codable, Sendable {
+        public let id: UUID
+        public let title: String
+        public let draft: ActionDraft
+
+        public init(id: UUID = UUID(), title: String, draft: ActionDraft) {
+            self.id = id
+            self.title = title
+            self.draft = draft
+        }
+    }
+
     public let id: UUID
     public var version: Int
     public var name: String
@@ -38,6 +66,10 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
     public var isEnabled: Bool
     /// Nil uses the model assigned to workflows.
     public var model: ModelID?
+    /// Where that model runs. Anywhere but this iPhone, a person has to start every run.
+    public var environment = ExecutionEnvironment.onDevice
+    public var usesWebSearch = false
+    public var proposals: Set<Proposal> = []
     public var lastRun: Run?
 
     public struct Run: Hashable, Codable, Sendable {
@@ -45,8 +77,12 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
         public let text: String
         public let evidence: [ResourceReference]
         public let failure: String?
+        public var changes: [Change]?
 
-        public init(date: Date = .now, text: String, evidence: [ResourceReference], failure: String? = nil) {
+        public init(
+            date: Date = .now, text: String, evidence: [ResourceReference], failure: String? = nil, changes: [Change]? = nil
+        ) {
+            self.changes = changes
             self.date = date
             self.text = text
             self.evidence = evidence
@@ -78,17 +114,49 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
         case emptyQuery(SourceKind)
         /// Google content may only be read for something the user is doing.
         case needsManualRun(SourceKind)
+        /// Google content never goes to a model elsewhere, whatever the user agrees to.
+        case neverLeaves(SourceKind)
+        /// A model elsewhere needs a review before each run, so it can't run on its own.
+        case needsPerson
+        case needsSearch(Proposal, SourceKind)
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        version = try values.decode(Int.self, forKey: .version)
+        name = try values.decode(String.self, forKey: .name)
+        symbol = try values.decode(String.self, forKey: .symbol)
+        purpose = try values.decode(String.self, forKey: .purpose)
+        instructions = try values.decode(String.self, forKey: .instructions)
+        steps = try values.decode([Step].self, forKey: .steps)
+        trigger = try values.decode(Trigger.self, forKey: .trigger)
+        autonomy = try values.decode(Autonomy.self, forKey: .autonomy)
+        notifies = try values.decode(Bool.self, forKey: .notifies)
+        isEnabled = try values.decode(Bool.self, forKey: .isEnabled)
+        model = try values.decodeIfPresent(ModelID.self, forKey: .model)
+        environment = try values.decodeIfPresent(ExecutionEnvironment.self, forKey: .environment) ?? .onDevice
+        usesWebSearch = try values.decodeIfPresent(Bool.self, forKey: .usesWebSearch) ?? false
+        proposals = try values.decodeIfPresent(Set<Proposal>.self, forKey: .proposals) ?? []
+        lastRun = try values.decodeIfPresent(Run.self, forKey: .lastRun)
     }
 
     /// Checked when saving and again before every run (CT-07).
     public func validate() throws(Problem) {
         func isBlank(_ text: String) -> Bool { text.allSatisfy(\.isWhitespace) }
-        guard version == Self.currentVersion else { throw .unsupportedVersion }
+        guard (1...Self.currentVersion).contains(version) else { throw .unsupportedVersion }
         guard !isBlank(name) else { throw .missingName }
         guard !isBlank(instructions) else { throw .missingInstructions }
-        guard !steps.isEmpty else { throw .noSteps }
+        let isElsewhere = environment != .onDevice
+        // A model elsewhere can work from the instructions alone, such as to plan a trip.
+        guard !steps.isEmpty || isElsewhere else { throw .noSteps }
         guard steps.count <= 6 else { throw .tooManySteps }
+        guard !isElsewhere || trigger == .manual else { throw .needsPerson }
+        for proposal in Proposal.allCases where proposals.contains(proposal) {
+            if let source = proposal.source, !steps.contains(where: { $0.source == source }) { throw .needsSearch(proposal, source) }
+        }
         for step in steps {
+            guard !step.source.isGoogleDerived || !isElsewhere else { throw .neverLeaves(step.source) }
             guard !step.source.isLive || trigger == .manual else { throw .needsManualRun(step.source) }
             guard !isBlank(step.query) else { throw .emptyQuery(step.source) }
         }
@@ -111,6 +179,8 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
 
 extension Library {
     public func save(_ thing: CustomThing) throws {
+        var thing = thing
+        thing.version = max(thing.version, CustomThing.currentVersion)
         try db.execute(
             "INSERT OR REPLACE INTO custom_things (id, body) VALUES (?, ?)",
             [.text(thing.id.uuidString), .blob(try JSONEncoder().encode(thing))])

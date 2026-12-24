@@ -9,6 +9,7 @@ import Observation
 final class ChatModel {
     enum Activity: Equatable {
         case thinking
+        case running(String)
         case searching(Set<SourceKind>)
         case writing
     }
@@ -22,15 +23,10 @@ final class ChatModel {
     private var consent: DisclosureConsent?
     var usesWebSearch = false
     /// Set when a server needs the user's agreement to the attached items.
-    var review: Review?
-
-    struct Review: Identifiable {
-        let id = UUID()
-        let question: String
-        let items: [ContextItem]
-        let provider: Provider
-        let model: String
-    }
+    var review: DisclosureRequest?
+    /// Set when a Thing asked for by name uses a model elsewhere.
+    var thingRun: Services.RemoteRun?
+    private(set) var isPreparingThing = false
 
     private let services: Services
     private var task: Task<Void, Never>?
@@ -80,7 +76,7 @@ final class ChatModel {
 
     // MARK: Sending
 
-    func approve(_ items: [ContextItem], of review: Review) {
+    func approve(_ items: [ContextItem], of review: DisclosureRequest) {
         attachments = items
         consent = DisclosureConsent(items: Set(items), destination: review.provider.destination)
         send(review.question)
@@ -89,9 +85,11 @@ final class ChatModel {
     func send(_ text: String) {
         let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, activity == nil else { return }
+        if let command = ThingCommand(question, things: services.customThings), run(command, question) { return }
         if let remote, case .needsConsent = DisclosurePolicy.evaluate(
             attachments, to: remote.provider.destination, consent: consent) {
-            review = Review(question: question, items: attachments, provider: remote.provider, model: remote.model.name)
+            review = DisclosureRequest(
+                question: question, items: attachments, provider: remote.provider, model: remote.model.name, usesWebSearch: usesWebSearch)
             return
         }
         let history = messages.filter { $0.failure == nil && !$0.text.isEmpty }
@@ -122,6 +120,76 @@ final class ChatModel {
     }
 
     func stop() { task?.cancel() }
+
+    // MARK: Things by name
+
+    /// Returns false if the message is better treated as a question.
+    private func run(_ command: ThingCommand, _ question: String) -> Bool {
+        switch command {
+        case .unknown(let name):
+            // A server may well know what is meant.
+            guard remote == nil else { return false }
+            let names = services.customThings.map(\.name)
+            reply(to: question, ChatMessage(
+                role: .assistant, text: "", failure: "You don’t have a Thing called “\(name)”."
+                    + (names.isEmpty ? " You can make one in Intelligence." : " You have \(names.formatted(.list(type: .and))).")))
+        case .run(let id):
+            guard let thing = services.customThings.first(where: { $0.id == id }) else { return false }
+            // Its results would end up in a conversation that a server continues.
+            guard remote == nil else {
+                reply(to: question, ChatMessage(
+                    role: .assistant, text: "", failure: "Start a conversation with a model on this iPhone to run “\(thing.name)”, or run it in Intelligence."))
+                return true
+            }
+            guard thing.isEnabled else {
+                reply(to: question, ChatMessage(role: .assistant, text: "", failure: "“\(thing.name)” is turned off. You can turn it on in Intelligence."))
+                return true
+            }
+            activity = .running(thing.name)
+            isPreparingThing = thing.environment != .onDevice
+            task = Task {
+                if thing.environment == .onDevice {
+                    let run = await services.run(thing)
+                    finish(thing, run, question, model: thing.model.flatMap(services.models.language)?.descriptor.name ?? services.localModel(.workflow)?.descriptor.name)
+                } else {
+                    do { thingRun = try await services.prepare(thing) } catch is CancellationError {
+                    } catch { reply(to: question, ChatMessage(role: .assistant, text: "", failure: error.localizedDescription)) }
+                    activity = nil
+                    isPreparingThing = false
+                }
+            }
+        }
+        return true
+    }
+
+    func approve(_ items: [ContextItem], of run: Services.RemoteRun) {
+        guard activity == nil else { return }
+        activity = .running(run.thing.name)
+        task = Task {
+            let result = await services.run(run, sending: items)
+            finish(run.thing, result, "Run \(run.thing.name)", model: run.request.model, provider: run.request.provider)
+        }
+    }
+
+    private func finish(_ thing: CustomThing, _ run: CustomThing.Run?, _ question: String, model: String?, provider: Provider? = nil) {
+        activity = nil
+        var message = ChatMessage(
+            role: .assistant, text: run?.text ?? "", evidence: Array((run?.evidence ?? []).prefix(12)), model: model,
+            environment: provider?.environment ?? .onDevice, provider: provider?.id,
+            failure: run == nil ? "“\(thing.name)” is already running." : run?.failure)
+        message.thing = thing.id
+        reply(to: question, message)
+    }
+
+    private func reply(to question: String, _ message: ChatMessage) {
+        Task {
+            do {
+                try await store(ChatMessage(role: .user, text: question))
+                conversation.messages.append(message)
+                try await services.library.save(message, in: conversation.id)
+            } catch { services.app.alert = "The conversation couldn’t be saved. \(error.localizedDescription)" }
+        }
+    }
 
     private func finish(_ reply: ChatMessage) {
         show(reply)

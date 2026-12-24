@@ -289,16 +289,19 @@ private final class Reader: LanguageModel, @unchecked Sendable {
         let model = Reader([
             #"{"kind":"reservation","title":"Hotel in Lisbon","date":"2027-01-08"}"#, #"{"kind":"deadline","title":"Pay rent","date":"2027-01-05"}"#,
             #"{"kind":"nothing","title":"Sale"}"#, #"{"kind":"followUp","title":"Answer Maya"}"#, #"{"kind":"reservation","title":"Dentist visit","date":"2027-01-12"}"#,
-            #"{"kind":"deadline","title":"Old bill","date":"2026-11-01"}"#,
+            #"{"kind":"deadline","title":"Old bill","date":"2026-11-01"}"#, #"{"kind":"deadline","title":"Tax","date":"soon"}"#,
         ])
         let found = try await check([
             mail("1", "Booking", "Your stay starts January 8, 2027 at 3:00 PM"), mail("2", "Rent", "Please pay soon"), mail("3", "Sale", "50% off"),
             mail("4", "Question", "Can you come?"), mail("5", "Visit", "See you January 12, 2027"), mail("6", "Bill", "Due November 1, 2026"),
+            mail("7", "Tax", "File it by April 15, 2027"),
         ], model)
-        #expect(found.map(\.title) == ["Hotel in Lisbon", "Dentist visit", "Pay rent", "Answer Maya"])
+        #expect(found.map(\.title) == ["Hotel in Lisbon", "Dentist visit", "Tax", "Pay rent", "Answer Maya"])
         #expect(found[0].hasTime && found[0].draft?.targets == [found[0].id])
         // On the calendar already, made up by the model, and nothing to plan.
-        #expect(found[1].isOnCalendar && found[2].date == nil && found.dropFirst().allSatisfy { $0.draft == nil })
+        #expect(found[1].isOnCalendar && found[1].draft == nil && found[3].date == nil && found.suffix(2).allSatisfy { $0.draft == nil })
+        // The model's date was no use, but the message has only one.
+        #expect(found[2].date == Engine.date("2027-04-15"))
     }
 
     @Test func plantedOrdersAndOtherModelsAreRefused() async throws {

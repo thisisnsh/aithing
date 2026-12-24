@@ -189,7 +189,7 @@ struct SuggestionView: View {
             .sheet(item: $draft, onDismiss: { if isDone { dismiss() } }) { draft in
                 ApprovalView(
                     title: suggestion.title, reason: suggestion.reason, draft: draft,
-                    photos: [.deletePhotos, .createAlbum, .addToAlbum].contains(draft.call.tool)
+                    photos: draft.call.tool.isAboutPhotos
                         ? suggestion.evidence.filter { $0.source == .photos } : []
                 ) {
                     isDone = true

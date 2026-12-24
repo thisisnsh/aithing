@@ -44,6 +44,15 @@ The model can't change anything. At most it fills in a draft, such as the title 
 
 `WrittenDate` finds dates in text. The system's detector takes "due March 1" for a span that starts today, so it hides such words from it.
 
+## Custom Things
+
+A `CustomThing` is saved data: searches, instructions, a schedule, a model and the changes it may suggest.
+
+- **On this iPhone:** the default. It can run by hand, by name in Ask, daily, or after something changed.
+- **Another model:** ChatGPT, Ollama or another server. `Engine.run` refuses these. `prepareRemote` searches on the iPhone and sends nothing. The review shows the whole message, and `runRemote` needs the consent from it, even when no item is included. It runs only when a person starts it, and content from Google is never included. If the server fails, the run fails, and no other model takes over. Such a Thing can have no searches, such as one that plans a trip.
+- **Suggested changes:** after an answer, a model on the iPhone is asked about one kind of change at a time. `Engine` then builds each change from items that were really found. An event needs a date that is written in the material. Every change goes through the usual approval.
+- **Descriptions:** a model on the iPhone fills in a new Thing. Schedules, sources and changes that are said plainly in English are taken from the words, because small models miss them. The user edits the result, and `validate()` has the last word.
+
 ## Tips
 
 `TipPage` lists the tips of each screen. `tipSpot(_:)` marks a control and `tips(_:)` shows the unseen tips whose control is on screen. `AppSettings.seenTips` remembers each one with its revision, so raising the revision shows it again.
@@ -61,6 +70,7 @@ The model can't change anything. At most it fills in a draft, such as the title 
 | A server gets typed messages, and attachments only with consent for that text and that server | `Engine.askRemote`, `DisclosurePolicy` |
 | A conversation never continues with a different provider | `Engine.askRemote`, `ChatModel` |
 | Credentials, embeddings, full memory, full libraries and Google content never go off the device | `DisclosurePolicy` |
+| A Thing with a model elsewhere needs a review for every run | `CustomThing.validate`, `Engine.runRemote` |
 | Unencrypted connections are for local addresses only | `EndpointPolicy` |
 | Google content is never indexed or embedded, and answers based on it go after 30 days or on disconnecting | `LiveSource`, `Library.forgetAnswers` |
 | Google sources have read-only tools and permissions, and don't run on a schedule | `Google.scopes`, `CapabilityRegistry`, `CustomThing.validate` |

@@ -13,12 +13,15 @@ public enum EngineError: Error, Equatable, LocalizedError {
     case conversationBelongsElsewhere
     case customThing(CustomThing.Problem)
     case plan(PlanViolation)
+    /// This Thing uses a model elsewhere, so the user has to look at what it sends first.
+    case needsReview
 
     public var errorDescription: String? {
         switch self {
         case .disclosureNotAllowed: "Some of this content can’t be sent to that model."
         case .conversationBelongsElsewhere: "This conversation was with another model. Start a new one to use this model."
         case .customThing: "This Thing needs changes before it can run."
+        case .needsReview: "This Thing uses a model that isn’t on this iPhone. Run it yourself, so you can check what is sent."
         case .plan(.thingDisabled), .plan(.sourceNotAuthorized): "A source this needs is off or can’t be read."
         case .plan: "The steps for this request aren’t valid."
         }
@@ -409,38 +412,16 @@ public struct Engine: Sendable {
                 sources: Set(context.flatMap(\.derivedFrom)).sorted { $0.rawValue < $1.rawValue },
                 model: model.descriptor.name))
         }
-        let shared = context.map(\.text).joined(separator: "\n\n")
-        let text = shared.isEmpty ? question : "\(question)\n\nContext I chose to share:\n\(shared)"
         let messages = history.map { PromptMessage($0.role == .user ? .user : .assistant, $0.text) }
-            + [PromptMessage(.user, text)]
+            + [PromptMessage(.user, Self.sharedText(question, context))]
         return model.stream(messages, options: GenerationOptions(
             maxTokens: 4_000, usesWebSearch: usesWebSearch && model.descriptor.capabilities.contains(.webSearch)))
     }
 
-    // MARK: Custom Things
-
-    public func run(
-        _ thing: CustomThing, scope: AccessScope, model: (any LanguageModel)?,
-        embedder: (any Embedder)?, now: Date = .now
-    ) async throws -> CustomThing.Run {
-        do { try thing.validate() } catch { throw EngineError.customThing(error) }
-        let scope = scope.restricted(to: Set(thing.steps.map(\.source)))
-        let results = try await run(thing.calls(now: now), scope: scope, embedder: embedder)
-        let hits = results.hits
-        var text = hits.isEmpty ? "Nothing matched." : "Found \(hits.count) items."
-        if let model, !hits.isEmpty {
-            guard model.descriptor.environment == .onDevice else { throw EngineError.conversationBelongsElsewhere }
-            text = ""
-            let prompt = Self.answerPrompt(
-                thing.instructions, history: [], hits: hits, didSearch: true, memories: [], now: now)
-            for try await part in model.stream(prompt, options: GenerationOptions(maxTokens: 500)) { text += part }
-        }
-        try await library.record(ActivityEntry(
-            kind: .workflow, outcome: .succeeded, summary: "Ran \(thing.name)",
-            tools: thing.calls(now: now).map(\.tool), sources: Set(thing.steps.map(\.source)).sorted { $0.rawValue < $1.rawValue },
-            model: model?.descriptor.name))
-        return CustomThing.Run(
-            date: now, text: text, evidence: hits.map(\.id), failure: hits.isEmpty ? results.failures.values.first : nil)
+    /// The message exactly as a server gets it, for sending and for the review before it.
+    public static func sharedText(_ question: String, _ context: [ContextItem]) -> String {
+        let shared = context.map(\.text).joined(separator: "\n\n")
+        return shared.isEmpty ? question : "\(question)\n\nContext I chose to share:\n\(shared)"
     }
 
     // MARK: Briefing
