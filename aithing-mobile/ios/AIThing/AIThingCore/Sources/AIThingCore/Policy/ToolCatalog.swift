@@ -62,7 +62,8 @@ extension CapabilityRegistry {
                        parameters: ["title": .init(.string), "start": .init(.date), "end": .init(.date),
                                     "allDay": .init(.boolean), "notes": .init(.string, required: false)]),
         ToolDefinition(id: .updateEvent, thing: .calendar, source: .nativeCalendar, effect: .modify,
-                       parameters: ["event": .init(.string), "start": .init(.date), "end": .init(.date)]),
+                       parameters: ["event": .init(.string), "start": .init(.date), "end": .init(.date),
+                                    "span": .init(.string, required: false)]),
     ])
 
     public static func searchTool(for source: SourceKind) -> ToolID {
@@ -144,10 +145,11 @@ public struct ActionDraft: Hashable, Codable, Sendable {
         return ActionDraft(call: ToolCall(tool: .createEvent, arguments: arguments), targets: evidence)
     }
 
-    public static func moveEvent(_ event: ResourceReference, start: Date, end: Date) -> ActionDraft {
-        ActionDraft(
-            call: ToolCall(tool: .updateEvent, arguments: [
-                "event": .string(event.identifier), "start": .date(start), "end": .date(end)]),
-            targets: [event])
+    /// `span` is set for a repeating event.
+    public static func moveEvent(_ event: ResourceReference, start: Date, end: Date, span: EventSpan? = nil) -> ActionDraft {
+        var arguments: [String: ArgumentValue] = [
+            "event": .string(event.identifier), "start": .date(start), "end": .date(end)]
+        arguments["span"] = span.map { .string($0.rawValue) }
+        return ActionDraft(call: ToolCall(tool: .updateEvent, arguments: arguments), targets: [event])
     }
 }

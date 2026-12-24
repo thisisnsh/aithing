@@ -74,11 +74,10 @@ private struct SourceSection: View {
 private struct CalendarsSection: View {
     @Environment(AppModel.self) private var model
     @Environment(Services.self) private var services
-    @State private var calendars: [CalendarSource.Listed] = []
 
     var body: some View {
         Section {
-            ForEach(calendars) { calendar in
+            ForEach(services.calendar.calendars()) { calendar in
                 Toggle(isOn: Binding(
                     get: { !model.settings.hiddenCalendars.contains(calendar.id) },
                     set: { model.setHidden(!$0, calendar: calendar.id) }
@@ -92,7 +91,6 @@ private struct CalendarsSection: View {
         } footer: {
             Text("Calendars you turn off aren’t read.")
         }
-        .onAppear { calendars = services.calendar.calendars() }
     }
 }
 

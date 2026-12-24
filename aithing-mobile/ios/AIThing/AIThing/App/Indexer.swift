@@ -126,68 +126,58 @@ final class Indexer {
         }
     }
 
+    private func show(_ done: Int, _ total: Int) async {
+        progress?.done = done
+        progress?.total = total
+        if done > 0, done.isMultiple(of: 50) { await refreshCounts() }
+    }
+
     private func calendars(_ input: Input) async throws -> Bool {
         progress = Progress(source: .nativeCalendar)
         let calendar = calendar, hidden = input.hiddenCalendars
         let events = await Task.detached { calendar.events(hiding: hidden) }.value
-        let known = try await library.revisions(source: .nativeCalendar)
-        let current = Set(events.map(\.0.reference.identifier))
-        let gone = try await library.resources(SearchFilter(sources: [.nativeCalendar]))
-            .map(\.reference).filter { !current.contains($0.identifier) }
-        try await library.remove(gone)
-        let changed = events.filter { known[$0.0.reference.identifier] != $0.0.revision }
-        progress?.total = changed.count
-        for (event, chunks) in changed {
-            try Task.checkCancellation()
-            try await library.index(event, chunks: chunks, space: nil)
-            progress?.done += 1
-        }
-        return !gone.isEmpty || !changed.isEmpty
+        let byID = Dictionary(events.map { ($0.0.reference.identifier, $0) }, uniquingKeysWith: { first, _ in first })
+        return try await IndexPass.run(
+            library, source: .nativeCalendar, current: byID.mapValues(\.0.revision),
+            checkpoint: { try Task.checkCancellation() }, progress: show, read: { byID[$0] })
     }
 
     private func photos(_ reason: Reason) async throws -> Bool {
         progress = Progress(source: .photos)
         let current = await Task.detached { PhotoSource.allRevisions() }.value
-        let known = try await library.revisions(source: .photos)
-        let gone = known.keys.filter { current[$0] == nil }
-        try await library.remove(gone.map(PhotoSource.reference))
-        let changed = current.filter { known[$0.key] != $0.value }.map(\.key)
-        progress?.total = changed.count
-        // Newest first, so partial results are the useful ones (UX-22).
-        let assets = await Task.detached {
-            PhotoSource.assets(changed).sorted { ($0.creationDate ?? .distantPast) > ($1.creationDate ?? .distantPast) }
-        }.value
-        for asset in assets {
-            try checkpoint(reason)
-            let (resource, chunks) = await PhotoSource.analyze(asset)
-            try await library.index(resource, chunks: chunks, space: nil)
-            progress?.done += 1
-            if progress!.done.isMultiple(of: 50) { await refreshCounts() }
-        }
-        return !gone.isEmpty || !changed.isEmpty
+        var assets: [String: PHAsset] = [:]
+        return try await IndexPass.run(
+            library, source: .photos, account: PhotoSource.account, current: current,
+            // Newest first, so partial results are the useful ones (UX-22).
+            order: { changed in
+                let sorted = await Task.detached {
+                    PhotoSource.assets(changed).sorted { ($0.creationDate ?? .distantPast) > ($1.creationDate ?? .distantPast) }
+                }.value
+                assets = Dictionary(uniqueKeysWithValues: sorted.map { ($0.localIdentifier, $0) })
+                return sorted.map(\.localIdentifier)
+            },
+            checkpoint: { try checkpoint(reason) }, progress: show,
+            read: { identifier in
+                guard let asset = assets[identifier] else { return nil }
+                return await PhotoSource.analyze(asset)
+            })
     }
 
     private func files(_ reason: Reason, _ folders: [AuthorizedFolder]) async throws -> Bool {
         var didChange = false
-        progress = Progress(source: .files)
         for folder in folders {
+            progress = Progress(source: .files)
             do {
                 try await FileSource.withAccess(folder) { root in
                     let current = await Task.detached { FileSource.revisions(in: root) }.value
-                    let account = folder.id.uuidString
-                    let known = try await library.revisions(source: .files, account: account)
-                    let gone = known.keys.filter { current[$0] == nil }
-                    try await library.remove(gone.map { ResourceReference(source: .files, account: account, identifier: $0) })
-                    let changed = current.filter { known[$0.key] != $0.value }.sorted { $0.value > $1.value }
-                    didChange = didChange || !gone.isEmpty || !changed.isEmpty
-                    progress?.total += changed.count
-                    for (path, revision) in changed {
-                        try checkpoint(reason)
-                        let (resource, chunks) = await FileSource.analyze(path, revision: revision, folder: folder, root: root)
-                        try Task.checkCancellation()
-                        try await library.index(resource, chunks: chunks, space: nil)
-                        progress?.done += 1
-                    }
+                    let didChangeHere = try await IndexPass.run(
+                        library, source: .files, account: folder.id.uuidString, current: current,
+                        order: { $0.sorted { current[$0]! > current[$1]! } },
+                        checkpoint: { try checkpoint(reason) }, progress: show,
+                        read: { path in
+                            await FileSource.analyze(path, revision: current[path]!, folder: folder, root: root)
+                        })
+                    didChange = didChange || didChangeHere
                 }
             } catch let problem as FileSource.Problem {
                 // One missing folder shouldn't stop the others. What was learned from it

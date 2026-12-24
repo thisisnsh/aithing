@@ -12,7 +12,8 @@ struct SuggestionSections: View {
             let all = services.suggestions.filter { $0.kind.thing == thing.id }
             let single = all.filter { !$0.kind.isReviewedInGroups }
             let hasMail = thing.id == .mail && model.scope.readableSources.contains(.gmail)
-            if !all.isEmpty || hasMail {
+            let hasPhotos = thing.id == .photos && services.recentPhotoGroups > 0
+            if !all.isEmpty || hasMail || hasPhotos {
                 Section(thing.name) {
                     if thing.id == .photos { PhotoReviewLinks(suggestions: all) }
                     if hasMail { MailCheckLink() }

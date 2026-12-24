@@ -14,7 +14,7 @@ final class ActionRunner {
     }
 
     enum Problem: Error, LocalizedError {
-        case canceled, nothingLeft, albumMissing, eventMissing, eventExists, readOnly
+        case canceled, nothingLeft, albumMissing, eventMissing, eventExists, readOnly, sameTime, seriesDay
 
         var errorDescription: String? {
             switch self {
@@ -23,6 +23,8 @@ final class ActionRunner {
             case .albumMissing: "That album isn’t available anymore."
             case .eventMissing: "That event has changed or been deleted."
             case .eventExists: "That event is already on your calendar."
+            case .sameTime: "Pick another time."
+            case .seriesDay: "A repeating event can only move to another time on the same day. Change the day in Calendar, or move only this occurrence."
             case .readOnly: "That calendar can’t be changed."
             }
         }
@@ -109,9 +111,14 @@ final class ActionRunner {
             guard let event = calendar.event(arguments.string("event")) else { throw Problem.eventMissing }
             guard event.calendar.allowsContentModifications else { throw Problem.readOnly }
             let from = event.startDate.formatted(date: .abbreviated, time: .shortened)
-            let to = try arguments.date("start").formatted(date: .abbreviated, time: .shortened)
+            let start = try arguments.date("start")
+            let to = start.formatted(date: .abbreviated, time: .shortened)
+            let end = try arguments.date("end")
+            guard start != event.startDate || end != event.endDate else { throw Problem.sameTime }
+            let span = EventSpan(rawValue: arguments.string("span")) ?? .this
+            guard span == .this || calendar.first(of: event, movingTo: start) != nil else { throw Problem.seriesDay }
             effect = "Move “\(event.title ?? "Event")” from \(from) to \(to)."
-                + (event.hasRecurrenceRules ? " Only this occurrence changes." : "")
+                + (event.hasRecurrenceRules ? " " + span.effect : "")
                 + (event.hasAttendees ? " Your calendar may notify the other people invited." : "")
             revision = "\(Int(event.lastModifiedDate?.timeIntervalSince1970 ?? 0))"
         default:
@@ -221,13 +228,16 @@ final class ActionRunner {
             guard let event = calendar.event(id) else { throw Problem.eventMissing }
             let (oldStart, oldEnd) = (event.startDate!, event.endDate!)
             let start = try arguments.date("start")
-            try calendar.reschedule(event, start: start, end: try arguments.date("end"))
-            let newID = "\(id.split(separator: "|")[0])|\(Int(start.timeIntervalSince1970))"
-            let reference = ResourceReference(
-                source: .nativeCalendar, account: event.calendar.calendarIdentifier, identifier: newID)
+            let title = event.title ?? "Event"
+            let account = event.calendar.calendarIdentifier
+            let span = EventSpan(rawValue: arguments.string("span"))
+            let newID = try calendar.reschedule(event, start: start, end: try arguments.date("end"), span: span ?? .this)
+            // Read back instead of assuming that it worked (XT-06).
+            guard calendar.event(newID) != nil else { throw Problem.eventMissing }
+            let reference = ResourceReference(source: .nativeCalendar, account: account, identifier: newID)
             return Outcome(
-                message: "Moved “\(event.title ?? "Event")”.", outcome: .succeeded,
-                undo: .moveEvent(reference, start: oldStart, end: oldEnd))
+                message: "Moved “\(title)”.", outcome: .succeeded,
+                undo: .moveEvent(reference, start: oldStart, end: oldEnd, span: span))
         default:
             throw ActionRefusal.invalid(.unknownTool(proposal.call.tool))
         }

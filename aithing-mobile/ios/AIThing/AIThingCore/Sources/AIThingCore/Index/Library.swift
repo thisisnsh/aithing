@@ -102,6 +102,13 @@ public actor Library {
         return Dictionary(rows, uniquingKeysWith: { first, _ in first })
     }
 
+    public func references(source: SourceKind, account: String? = nil) throws -> [ResourceReference] {
+        try db.query(
+            "SELECT account, identifier FROM resources WHERE source = ? AND (? IS NULL OR account = ?)",
+            [.text(source.rawValue), SQLValue(account), SQLValue(account)]
+        ) { ResourceReference(source: source, account: $0.string(0), identifier: $0.string(1)) }
+    }
+
     /// Replaces everything known about one resource.
     public func index(_ resource: Resource, chunks: [IndexedChunk], space: EmbeddingSpace?) throws {
         let details = try JSONEncoder().encode(resource.details)

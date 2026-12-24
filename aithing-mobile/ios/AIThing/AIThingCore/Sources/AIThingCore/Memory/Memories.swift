@@ -13,18 +13,21 @@ public struct Memory: Identifiable, Hashable, Codable, Sendable {
     public var text: String
     public var confidence: Confidence
     public var evidence: [ResourceReference]
+    /// Who this is about, if it was worked out from what they share with the user.
+    public var person: String?
     public let created: Date
     public var updated: Date
 
     public init(
         id: UUID = UUID(), kind: Kind, text: String, confidence: Confidence = .certain,
-        evidence: [ResourceReference] = [], created: Date = .now, updated: Date = .now
+        evidence: [ResourceReference] = [], person: String? = nil, created: Date = .now, updated: Date = .now
     ) {
         self.id = id
         self.kind = kind
         self.text = text
         self.confidence = confidence
         self.evidence = evidence
+        self.person = person
         self.created = created
         self.updated = updated
     }
@@ -43,12 +46,22 @@ extension Library {
         }.compactMap(\.self)
     }
 
+    /// A person the user removes isn't suggested again.
     public func deleteMemory(_ id: Memory.ID) throws {
+        if let person = try memories().first(where: { $0.id == id })?.person {
+            let forgotten = try state(Set<String>.self, for: Self.forgottenPeople) ?? []
+            try setState(forgotten.union([Self.personKey(person)]), for: Self.forgottenPeople)
+        }
+        try removeMemory(id)
+    }
+
+    func removeMemory(_ id: Memory.ID) throws {
         try db.execute("DELETE FROM memories WHERE id = ?", [.text(id.uuidString)])
     }
 
     public func deleteAllMemories() throws {
         try db.execute("DELETE FROM memories")
+        try setState(Set<String>?.none, for: Self.forgottenPeople)
     }
 
     /// Notes a repeated choice, such as accepting albums. Never replaces something
@@ -65,7 +78,7 @@ extension Library {
                 : no >= 3 && no >= yes * 3 ? "Usually dismisses suggestions for \(subject)." : nil
             let old = try memories().filter { $0.kind == .inferred && $0.text.hasSuffix("suggestions for \(subject).") }
             if old.map(\.text) == [text].compactMap(\.self) { continue }
-            for memory in old { try deleteMemory(memory.id) }
+            for memory in old { try removeMemory(memory.id) }
             if let text { try save(Memory(kind: .inferred, text: text, confidence: .likely)) }
         }
     }

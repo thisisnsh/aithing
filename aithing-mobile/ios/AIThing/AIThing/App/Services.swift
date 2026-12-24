@@ -25,6 +25,8 @@ final class Services {
     private(set) var googleProblems: [SourceKind: String] = [:]
 
     private(set) var suggestions: [Suggestion] = []
+    /// Groups waiting in the review of recent photos.
+    private(set) var recentPhotoGroups = 0
     /// Shown for a moment with a way to undo it.
     private(set) var lastDismissed: Suggestion?
     /// What the last look through the mail found. In memory only.
@@ -148,7 +150,10 @@ final class Services {
                     + Schedule.conflictSuggestions(events.filter { ($0.ends ?? .distantPast) > .now })
             }.value
             try await library.replacePending(found, of: Set(SuggestionKind.allCases).subtracting([.custom, .preparation]))
-            if app.settings.usesPersonalization { try await library.inferPreferences() }
+            if app.settings.usesPersonalization {
+                try await library.inferPreferences()
+                try await library.inferPeople(scope: app.scope)
+            }
         } catch {
             app.alert = "Suggestions couldn’t be updated. \(error.localizedDescription)"
         }
@@ -170,12 +175,20 @@ final class Services {
     func refreshHome() async {
         let scope = app.scope
         suggestions = (try? await library.pendingSuggestions(scope: scope, usesFeedback: app.settings.usesPersonalization)) ?? []
+        recentPhotoGroups = (try? await photoReview(.recent).groups.count) ?? 0
         // Today's events show at once. Google's follow when it replies, and related items
         // when the model has loaded.
         briefing = try? await engine.briefing(scope: scope, embedder: nil, liveEvents: liveToday?.events ?? [])
         guard app.isActive else { return }
         let today = await googleEventsToday()
         briefing = (try? await engine.briefing(scope: app.scope, embedder: models.embedder(), liveEvents: today)) ?? briefing
+    }
+
+    /// A change to start from for an event that the user wants to move. Nil if it's gone.
+    func moveDraft(for reference: ResourceReference) -> ActionDraft? {
+        guard reference.source == .nativeCalendar, let event = calendar.event(reference.identifier), event.calendar.allowsContentModifications,
+              !event.isAllDay else { return nil }
+        return .moveEvent(reference, start: event.startDate, end: event.endDate, span: event.hasRecurrenceRules ? .this : nil)
     }
 
     func dismiss(_ suggestion: Suggestion) async {
@@ -204,8 +217,9 @@ final class Services {
     /// Built from all open groups, including kinds that Home has stopped offering.
     func photoReview(_ scope: PhotoReview.Scope) async throws -> PhotoReview {
         let open = try await library.pendingSuggestions(scope: app.scope, usesFeedback: false)
+        let hasGroups = open.contains { $0.kind == .duplicatePhotos || $0.kind == .similarPhotos }
         let photos = Dictionary(
-            try await library.resources(SearchFilter(sources: [.photos])).map { ($0.reference, $0) }, uniquingKeysWith: { $1 })
+            (hasGroups ? try await library.resources(SearchFilter(sources: [.photos])) : []).map { ($0.reference, $0) }, uniquingKeysWith: { $1 })
         return .make(scope, from: open, photos: photos, lastReview: try await library.state(Date.self, for: "photos.reviewed"))
     }
 

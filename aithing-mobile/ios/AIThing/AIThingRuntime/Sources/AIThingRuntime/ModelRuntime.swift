@@ -58,7 +58,11 @@ public actor ModelRuntime {
     private var waiting: [(priority: Priority, continuation: CheckedContinuation<Void, any Error>)] = []
     public private(set) var lastStatistics: GenerationStatistics?
 
-    public init() {
+    private let freeMemory: @Sendable () -> Int
+
+    /// `freeMemory` is replaced in tests, to see what happens when there is little.
+    public init(freeMemory: @escaping @Sendable () -> Int = { ModelRuntime.availableMemory }) {
+        self.freeMemory = freeMemory
         // Buffers kept for reuse. The default grows with use and would count against
         // the memory limit iOS sets for the app.
         #if !targetEnvironment(simulator)
@@ -134,12 +138,12 @@ public actor ModelRuntime {
     // MARK: Loading
 
     private func makeRoom(for weights: Int, keepEmbedding: Bool, keepLanguage: Bool) throws {
-        if MemoryBudget.canLoad(weights: weights, available: Self.availableMemory) { return }
+        if MemoryBudget.canLoad(weights: weights, available: freeMemory()) { return }
         // Models load one after another when they don't fit together (PF-03).
         if !keepLanguage { language = nil }
         if !keepEmbedding { embedding = nil }
         Memory.clearCache()
-        let available = Self.availableMemory
+        let available = freeMemory()
         guard MemoryBudget.canLoad(weights: weights, available: available) else {
             throw RuntimeError.notEnoughMemory(needed: weights + 600_000_000, available: available)
         }

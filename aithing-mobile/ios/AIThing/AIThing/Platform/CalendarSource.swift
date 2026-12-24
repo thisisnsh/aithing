@@ -42,6 +42,8 @@ final class CalendarSource: @unchecked Sendable {
             details["declined"] = "true"
         }
         let people = event.attendees?.compactMap(\.name).joined(separator: ", ") ?? ""
+        let guests = event.attendees?.filter { !$0.isCurrentUser && $0.participantType == .person }.compactMap(\.name) ?? []
+        if !guests.isEmpty, guests.count <= Library.mostGuests { details["people"] = guests.joined(separator: "\n") }
         let text = [event.title, event.location, people, event.notes].compactMap(\.self).filter { !$0.isEmpty }
             .joined(separator: "\n")
         let modified = Int(event.lastModifiedDate?.timeIntervalSince1970 ?? 0)
@@ -50,7 +52,8 @@ final class CalendarSource: @unchecked Sendable {
                 reference: ResourceReference(
                     source: .nativeCalendar, account: event.calendar?.calendarIdentifier ?? "",
                     identifier: "\(id)|\(Int(start.timeIntervalSince1970))"),
-                revision: "\(modified)-\(Int(end.timeIntervalSince1970))-\(details["declined"] ?? "")\(details["canceled"] ?? "")",
+                // The number changes when more is read from an event, so that all are read again.
+                revision: "2-\(modified)-\(Int(end.timeIntervalSince1970))-\(details["declined"] ?? "")\(details["canceled"] ?? "")",
                 kind: .event, title: event.title ?? "Event", created: start, modified: event.lastModifiedDate, ends: end,
                 details: details),
             [IndexedChunk(text: String(text.prefix(4_000)))])
@@ -88,9 +91,24 @@ final class CalendarSource: @unchecked Sendable {
         return "\(event.eventIdentifier ?? "")|\(Int(start.timeIntervalSince1970))"
     }
 
-    func reschedule(_ event: EKEvent, start: Date, end: Date) throws {
-        event.startDate = start
-        event.endDate = end
-        try store.save(event, span: .thisEvent, commit: true)
+    /// What moving a whole series does to its first occurrence, which stands for all of them.
+    /// Nil if the day would change.
+    func first(of event: EKEvent, movingTo start: Date) -> (event: EKEvent, start: Date)? {
+        guard let first = store.event(withIdentifier: event.eventIdentifier),
+              let moved = EventSpan.start(of: first.startDate, moving: event.startDate, to: start, timeZone: event.timeZone) else { return nil }
+        return (first, moved)
     }
+
+    /// Returns the identifier of the occurrence that moved.
+    func reschedule(_ event: EKEvent, start: Date, end: Date, span: EventSpan) throws -> String {
+        let length = end.timeIntervalSince(start)
+        var changed = event, moved = start
+        if span == .all, let first = first(of: event, movingTo: start) { (changed, moved) = (first.event, first.start) }
+        changed.startDate = moved
+        changed.endDate = moved.addingTimeInterval(length)
+        try store.save(changed, span: span == .this ? .thisEvent : .futureEvents, commit: true)
+        return "\(changed.eventIdentifier ?? "")|\(Int(start.timeIntervalSince1970))"
+    }
+
+    func isRepeating(_ identifier: String) -> Bool { event(identifier)?.hasRecurrenceRules ?? false }
 }

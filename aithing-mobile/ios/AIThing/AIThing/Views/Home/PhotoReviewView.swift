@@ -23,17 +23,12 @@ extension PhotoReview.Scope {
 struct PhotoReviewLinks: View {
     @Environment(Services.self) private var services
     let suggestions: [Suggestion]
-    @State private var recent = 0
 
     var body: some View {
-        let groups = suggestions.filter(\.kind.isReviewedInGroups)
-        Group {
-            if recent > 0 { link(.recent, recent) }
-            let copies = groups.count { $0.kind == .duplicatePhotos }, alike = groups.count { $0.kind == .similarPhotos }
-            if copies > 0 { link(.duplicates, copies) }
-            if alike > 0 { link(.similar, alike) }
-        }
-        .task(id: groups.map(\.id)) { recent = (try? await services.photoReview(.recent).groups.count) ?? 0 }
+        let copies = suggestions.count { $0.kind == .duplicatePhotos }, alike = suggestions.count { $0.kind == .similarPhotos }
+        if services.recentPhotoGroups > 0 { link(.recent, services.recentPhotoGroups) }
+        if copies > 0 { link(.duplicates, copies) }
+        if alike > 0 { link(.similar, alike) }
     }
 
     private func link(_ scope: PhotoReview.Scope, _ count: Int) -> some View {

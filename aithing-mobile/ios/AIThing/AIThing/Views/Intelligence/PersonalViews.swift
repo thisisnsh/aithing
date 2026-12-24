@@ -21,7 +21,7 @@ struct MemoriesView: View {
                 Text("Uses the facts below in answers, and what you accept or dismiss to order suggestions. It stays on this iPhone and is never sent to a server.")
             }
             Section {
-                ForEach(memories) { memory in
+                ForEach(memories.filter { $0.person == nil || $0.kind == .confirmed }) { memory in
                     Button { editing = memory } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(memory.text)
@@ -36,6 +36,28 @@ struct MemoriesView: View {
                 }
                 Button("Add a Fact", systemImage: "plus") { editing = Memory(kind: .confirmed, text: "") }
             } header: { Text("Facts") }
+            let people = memories.filter { $0.person != nil && $0.kind == .inferred }
+            if !people.isEmpty {
+                Section {
+                    ForEach(people) { memory in
+                        NavigationLink {
+                            PersonView(memory: memory, edit: { editing = memory }, forget: {
+                                change { try await services.library.deleteMemory(memory.id) }
+                            })
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(memory.person ?? "")
+                                Text(memory.text).font(.subheadline).foregroundStyle(.secondaryText)
+                            }
+                        }
+                        .swipeActions {
+                            Button("Forget", role: .destructive) { change { try await services.library.deleteMemory(memory.id) } }
+                        }
+                    }
+                } header: { Text("People") } footer: {
+                    Text("Guesses from events on this iPhone that you share with someone. Used in an answer only when you mention them.")
+                }
+            }
             Section {
                 Button("Forget What It Learned", role: .destructive) { isConfirmingReset = true }
                     .confirmationDialog("Forget everything it learned about you?", isPresented: $isConfirmingReset, titleVisibility: .visible) {
@@ -45,7 +67,7 @@ struct MemoriesView: View {
                                 try await services.library.resetFeedback()
                             }
                         }
-                    } message: { Text("This deletes the facts above and the record of suggestions you accepted or dismissed.") }
+                    } message: { Text("This deletes everything above and the record of suggestions you accepted or dismissed. People can come back from your calendar, unless you turn off Personalize.") }
             }
         }
         .navigationTitle("What AI Thing Knows")
@@ -64,6 +86,31 @@ struct MemoriesView: View {
             await load()
             await services.refreshHome()
         }
+    }
+}
+
+private struct PersonView: View {
+    @Environment(\.dismiss) private var dismiss
+    let memory: Memory
+    let edit: () -> Void
+    let forget: () -> Void
+
+    var body: some View {
+        ThemedList {
+            Section {
+                Text(memory.text)
+                Button("Correct This", action: edit)
+            } footer: { Text(memory.confidence == .possible ? "A guess with little to go by." : "A guess.") }
+            Section("Based On") { EvidenceList(references: memory.evidence) }
+            Section {
+                Button("Forget This Person", role: .destructive) {
+                    forget()
+                    dismiss()
+                }
+            } footer: { Text("They won’t be suggested here again. Your events and files stay as they are.") }
+        }
+        .navigationTitle(memory.person ?? "")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

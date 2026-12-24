@@ -72,7 +72,7 @@ How things were checked:
 | CA-07, CA-08 | Built | Tests. A preparation opens with related items and a summary on request. Email isn't part of the briefing |
 | CA-09 | Built | Simulator. Looks for English cue words such as "check-in" and "due" |
 | CA-10 | Built | Simulator: create, move, undo, and refusing an event that changed meanwhile |
-| CA-12 | Partial | Repeats, all-day events and time zones. Edits change one occurrence only |
+| CA-12 | Built | Tests, and in the simulator: moving one event, it and later ones, or the whole series, and undoing each. A series can move to another time, not another day. All-day events are not moved |
 
 ## Cross-Thing and custom Things
 
@@ -94,8 +94,8 @@ How things were checked:
 | ID | Status | Notes |
 | --- | --- | --- |
 | PI-01, PI-03, PI-04, PI-05 | Built | Tests |
-| PI-02 | Partial | Preferences from choices. No relationships between people or items |
-| PI-06 | Partial | Guesses are updated as choices change. Facts the user added are never changed |
+| PI-02 | Built | Tests. Preferences from choices, and people from shared events on the iPhone, with the files and photos that name them. By hand on a real calendar |
+| PI-06 | Built | Tests. Guesses follow the choices and items they are based on, and go when those go. A person the user removes stays away. Facts the user added are never changed |
 | PI-07, PI-08 | Built | By hand |
 | PI-09 | Built | Tests. A JSON file |
 | PI-10 | Partial | Index entries, suggestions and evidence are removed. Past answers stay until deleted, except those based on Google |
@@ -165,6 +165,6 @@ How things were checked:
 | EN-01, EN-02, EN-04 to EN-08, EN-12, EN-14 | Built | |
 | EN-03 | Partial | Licenses reviewed for dependencies and models. EmbeddingGemma 2 and the App Store question are open |
 | EN-09 | Partial | Unit tests, and model tests on a Mac. The checks run in the simulator aren't kept as automated tests |
-| EN-10 | Partial | Refused access, planted instructions, bad addresses and provider errors. Not low memory or interrupted indexing |
+| EN-10 | Built | Tests. Refused access, planted instructions, bad addresses, provider errors, too little memory and interrupted indexing. How iOS itself ends the app is by hand |
 | EN-11 | Built | Tests that servers get no personal data without consent. Network traffic on a device hasn't been recorded |
 | EN-13 | Partial | Installed and started on an iPhone 18 Pro Max. Not used further there |

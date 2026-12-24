@@ -60,7 +60,7 @@ struct DisclosureReview: View {
                     }
                 }
             }
-            .navigationTitle("Review Before Sending")
+            .navigationTitle("Before You Send")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

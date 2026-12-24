@@ -111,6 +111,10 @@ private struct EvidenceCard: View {
                         }
                         .labelStyle(.iconOnly)
                     }
+                    if resource.reference.source == .nativeCalendar, let draft = services.moveDraft(for: resource.reference) {
+                        Button("Move", systemImage: "calendar.badge.clock") { change = Change(title: "Move Event", draft: draft) }
+                            .labelStyle(.iconOnly)
+                    }
                 }
             }
             if photos.count > 1 {

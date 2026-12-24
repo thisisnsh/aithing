@@ -36,7 +36,7 @@ public struct PhotoBasis: Hashable, Codable, Sendable {
     public var summary: String {
         if isEmpty { return "The photo itself wasn’t looked at, and has no text or similar photos to go by." }
         let parts = [
-            didLook ? "the photo itself" : nil, hasText ? "the text in it" : nil,
+            didLook ? "the photo itself" : nil, hasText ? (didLook ? "the text in it" : "the text in the photo") : nil,
             similar == 0 ? nil : similar == 1 ? "1 similar photo" : "\(similar) similar photos",
         ].compactMap(\.self)
         let list = parts.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))

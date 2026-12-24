@@ -102,7 +102,7 @@ public struct Engine: Sendable {
                     // the search agrees by finding nothing.
                     let didSearch = !plan.calls.isEmpty && (plan.isPersonal || !hits.isEmpty)
                     if let model {
-                        let memories = usesMemory ? try await library.memories() : []
+                        let memories = usesMemory ? try await library.memories().filter { $0.isRelevant(to: question) } : []
                         let full = attachments.isEmpty ? question : "\(question)\n\nAttached by the user:\n\(attachments)"
                         let prompt = Self.answerPrompt(
                             full, history: history, hits: hits, didSearch: didSearch,

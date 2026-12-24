@@ -60,7 +60,8 @@ struct ApprovalView: View {
                             TextField("Name", text: $name).submitLabel(.done)
                         }
                     }
-                    if tool == .createEvent { EventTimes(draft: $draft) }
+                    if tool == .createEvent || tool == .updateEvent { EventTimes(draft: $draft) }
+                    if let span { spanPicker(span) }
                     if tool == .moveFiles {
                         Section {
                             ForEach(draft.targets, id: \.self) { file in
@@ -125,6 +126,26 @@ struct ApprovalView: View {
         case .createAlbum: "Create"
         default: "Add"
         }
+    }
+
+    /// Set for a repeating event.
+    private var span: EventSpan? {
+        guard tool == .updateEvent, case .string(let value)? = draft.call.arguments["span"] else { return nil }
+        return EventSpan(rawValue: value)
+    }
+
+    private func spanPicker(_ span: EventSpan) -> some View {
+        Section {
+            Picker("Repeats", selection: Binding(get: { span }, set: { value in
+                var arguments = draft.call.arguments
+                arguments["span"] = .string(value.rawValue)
+                draft = ActionDraft(call: ToolCall(tool: tool, arguments: arguments), targets: draft.targets)
+            })) {
+                Text("Only This Event").tag(EventSpan.this)
+                Text("This and Later Events").tag(EventSpan.future)
+                Text("All Events").tag(EventSpan.all)
+            }
+        } header: { Text("Change") }
     }
 
     /// The draft with the user's edits.

@@ -1,6 +1,7 @@
 import CoreText
 import Foundation
 import ImageIO
+import Synchronization
 import Testing
 @testable import AIThingCore
 @testable import AIThingRuntime
@@ -283,5 +284,93 @@ struct RuntimeTests {
             let found = try await Engine.finding(in: mail, text: text, model: language(model), events: [], now: .now)
             print("MAIL \(model) \(subject) -> \(found.map { "\($0.kind) “\($0.title)” \($0.date?.formatted() ?? "no date")" } ?? "nothing")")
         }
+    }
+}
+
+/// Little memory, and work that is stopped. Needs no models, except where it says so.
+@Suite(.serialized)
+struct LowMemoryTests {
+    /// Stands in for a model of 3 GB without taking up the space.
+    private func hugeModel() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: "model.safetensors")
+        #expect(FileManager.default.createFile(atPath: file.path, contents: nil))
+        let handle = try FileHandle(forWritingTo: file)
+        try handle.truncate(atOffset: 3_000_000_000)
+        try handle.close()
+        return folder
+    }
+
+    private func model(_ directory: URL, _ runtime: ModelRuntime, id: String = "huge") -> LocalLanguageModel {
+        LocalLanguageModel(
+            descriptor: ModelDescriptor(
+                id: ModelID(rawValue: id), name: id, environment: .onDevice, capabilities: [.textGeneration, .structuredOutput], isAvailable: true),
+            directory: directory, runtime: runtime)
+    }
+
+    @Test func aModelThatDoesNotFitIsRefusedBeforeLoading() async throws {
+        let folder = try hugeModel()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let runtime = ModelRuntime(freeMemory: { 2_000_000_000 })
+        let model = model(folder, runtime)
+        let refusal = RuntimeError.notEnoughMemory(needed: 3_600_000_000, available: 2_000_000_000)
+        await #expect(throws: refusal) { for try await _ in model.stream([PromptMessage(.user, "Hi")], options: GenerationOptions()) {} }
+        await #expect(throws: refusal) { try await model.json([PromptMessage(.user, "Hi")], schema: "{}", maxTokens: 5) }
+        #expect(await runtime.loadedModels.isEmpty)
+        #expect(refusal.localizedDescription.contains("smaller model"))
+        let embedder = LocalEmbedder(id: ModelID(rawValue: "huge"), directory: folder, runtime: runtime)
+        await #expect(throws: RuntimeError.self) { try await embedder.embed(query: "Hi") }
+    }
+
+    /// Search and suggestions go on with words alone.
+    @Test func askStillSearchesWhenNoModelFits() async throws {
+        let folder = try hugeModel()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let runtime = ModelRuntime(freeMemory: { 1_000_000_000 })
+        let library = try Library(url: nil)
+        try await library.index(
+            Resource(reference: .init(source: .files, account: "f", identifier: "lease"), revision: "1", kind: .document, title: "lease"),
+            chunks: [IndexedChunk(text: "The rent is 900")], space: nil)
+        var found: [String] = []
+        await #expect(throws: RuntimeError.self) {
+            for try await event in Engine(library: library).ask(
+                "rent", scope: AccessScope(enabledThings: [.files], authorizations: [.files: .granted]), model: model(folder, runtime),
+                embedder: LocalEmbedder(id: ModelID(rawValue: "huge"), directory: folder, runtime: runtime), usesMemory: false) {
+                if case .evidence(let hits) = event { found = hits.map(\.id.identifier) }
+            }
+        }
+        #expect(found == ["lease"])
+    }
+
+    @Test func nothingStartsWhileSuspended() async throws {
+        let runtime = ModelRuntime()
+        await runtime.suspend()
+        let model = model(URL(filePath: "/nowhere"), runtime)
+        await #expect(throws: RuntimeError.stopped) { try await model.json([PromptMessage(.user, "Hi")], schema: "{}", maxTokens: 5) }
+        await runtime.resume()
+        await #expect(throws: (any Error).self) { try await model.json([PromptMessage(.user, "Hi")], schema: "{}", maxTokens: 5) }
+    }
+
+    /// With room for one model, loading the second lets go of the first.
+    @Test(.enabled(if: models != nil)) func modelsTakeTurnsWhenBothDoNotFit() async throws {
+        // Little is free until something is let go, once `isFull` is set.
+        let isFull = Mutex(false)
+        let runtime = ModelRuntime(freeMemory: {
+            isFull.withLock { full in
+                defer { full = false }
+                return full ? 100_000_000 : 6_000_000_000
+            }
+        })
+        let embedder = LocalEmbedder(
+            id: CatalogModel.embedding.id, directory: models!.appending(path: CatalogModel.embedding.id.rawValue), runtime: runtime)
+        _ = try await embedder.embed(query: "rent")
+        #expect(await runtime.loadedModels == [CatalogModel.embedding.id])
+        let id = "Qwen3.5-0.8B-4bit"
+        var text = ""
+        isFull.withLock { $0 = true }
+        for try await part in model(models!.appending(path: id), runtime, id: id).stream([PromptMessage(.user, "Say hello")], options: GenerationOptions(maxTokens: 10)) { text += part }
+        #expect(!text.isEmpty)
+        #expect(await runtime.loadedModels.map(\.rawValue) == [id])
     }
 }

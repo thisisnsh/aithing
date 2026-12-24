@@ -79,7 +79,7 @@ private let jpeg = Data([0xFF, 0xD8, 0xFF])
         #expect(result.basis == PhotoBasis(didLook: false, hasText: true, similar: 2))
         let prompt = try #require(model.prompts.last)
         #expect(prompt.allSatisfy(\.images.isEmpty) && prompt[0].text.contains("you can't see it") && prompt[1].text.contains("TOTAL 12"))
-        #expect(try #require(result.basis).summary == "Based on the text in it and 2 similar photos. The photo itself wasn’t looked at.")
+        #expect(try #require(result.basis).summary == "Based on the text in the photo and 2 similar photos. The photo itself wasn’t looked at.")
     }
 
     @Test func ordersInAPhotoAreLeftOut() {

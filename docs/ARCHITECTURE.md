@@ -120,9 +120,13 @@ To build one in, set `GOOGLE_CLIENT_ID` in `Config/Google.xcconfig`, or in `Conf
 
 ## Indexing
 
-`Indexer` compares revisions, so only new and changed items are read. Each item is saved when done, and a stopped pass continues later. Items that are only in iCloud are indexed by what is on the iPhone and never downloaded.
+`Indexer` decides when to run and reads the items. `IndexPass` in the core compares revisions, so only new and changed items are read. Each item is saved when done, and a stopped pass continues later. Items that are only in iCloud are indexed by what is on the iPhone and never downloaded.
 
 iOS ends apps that use the GPU in the background. So background work reads text, metadata and hashes, and embeddings are made while the app is open. Work pauses when the iPhone is hot, and in Low Power Mode unless the user pressed Analyze Now.
+
+## People
+
+After an analysis, `inferPeople` lists who shares at least two events with the user, and which files and photos hold their full name. It reads only the index, so nothing from Google is used. Each guess keeps the items it is based on and goes when they go. An answer uses one only if the question names that person.
 
 ## Storage
 

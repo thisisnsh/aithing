@@ -97,18 +97,53 @@ struct EvidenceList: View {
     @Environment(Services.self) private var services
     let references: [ResourceReference]
     @State private var resources: [Resource] = []
-    @State private var opened: Resource?
+    /// What `resources` was read for.
+    @State private var loaded: [ResourceReference]?
+    @State private var moves: [ResourceReference: ActionDraft] = [:]
 
     var body: some View {
-        ForEach(resources) { resource in
-            Button { opened = resource } label: { ResourceRow(resource: resource) }
+        ForEach(resources) { EvidenceRow(resource: $0, move: moves[$0.reference]) }
+        // A row of its own: a task on a `ForEach` without rows never runs.
+        if loaded != references {
+            ProgressView().task(id: references) { await load() }
+        } else if resources.isEmpty, !references.isEmpty {
+            Text("No longer available.").foregroundStyle(.secondaryText)
+        }
+    }
+
+    private func load() async {
+        let wanted = references
+        let found = await services.resources(wanted)
+        guard !Task.isCancelled else { return }
+        resources = found
+        moves = Dictionary(found.compactMap { resource in
+            services.moveDraft(for: resource.reference).map { (resource.reference, $0) }
+        }, uniquingKeysWith: { first, _ in first })
+        loaded = wanted
+    }
+}
+
+private struct EvidenceRow: View {
+    let resource: Resource
+    /// Set for an event that can be moved.
+    let move: ActionDraft?
+    @State private var isOpen = false
+    @State private var isMoving = false
+
+    var body: some View {
+        HStack {
+            Button { isOpen = true } label: { ResourceRow(resource: resource).frame(maxWidth: .infinity, alignment: .leading) }
                 .tint(.primary)
                 .accessibilityHint("Opens the original")
+                .sheet(isPresented: $isOpen) { OriginalView(resource: resource) }
+            if let move {
+                Button("Move", systemImage: "calendar.badge.clock") { isMoving = true }
+                    .labelStyle(.iconOnly)
+                    .sheet(isPresented: $isMoving) { ApprovalView(title: "Move Event", draft: move) }
+            }
         }
-        .task(id: references) {
-            resources = await services.resources(references)
-        }
-        .sheet(item: $opened) { OriginalView(resource: $0) }
+        // Without this, a tap on the row would press both.
+        .buttonStyle(.borderless)
     }
 }
 
