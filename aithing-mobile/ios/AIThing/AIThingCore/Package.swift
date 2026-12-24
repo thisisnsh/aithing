@@ -8,7 +8,7 @@ let package = Package(
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [.library(name: "AIThingCore", targets: ["AIThingCore"])],
     targets: [
-        .target(name: "AIThingCore"),
+        .target(name: "AIThingCore", resources: [.process("Resources")]),
         .testTarget(name: "AIThingCoreTests", dependencies: ["AIThingCore"]),
     ]
 )

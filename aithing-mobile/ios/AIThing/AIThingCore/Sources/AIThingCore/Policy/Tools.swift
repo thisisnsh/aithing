@@ -19,6 +19,7 @@ public enum ArgumentValue: Hashable, Codable, Sendable {
     case integer(Int)
     case boolean(Bool)
     case strings([String])
+    case date(Date)
 
     var type: ArgumentType {
         switch self {
@@ -26,12 +27,13 @@ public enum ArgumentValue: Hashable, Codable, Sendable {
         case .integer: .integer
         case .boolean: .boolean
         case .strings: .strings
+        case .date: .date
         }
     }
 }
 
 public enum ArgumentType: String, Codable, Sendable {
-    case string, integer, boolean, strings
+    case string, integer, boolean, strings, date
 }
 
 public struct ToolDefinition: Sendable {
@@ -87,6 +89,20 @@ public struct AccessScope: Sendable {
         self.authorizations = authorizations
     }
 
+    /// Sources that may be read right now: open, authorized, and used by a Thing
+    /// that is turned on.
+    public var readableSources: Set<SourceKind> {
+        let used = ThingContract.builtIn.filter { enabledThings.contains($0.id) }.flatMap(\.sources)
+        return Set(used.filter { $0.gate == nil && authorizations[$0]?.canRead == true })
+    }
+
+    /// A narrower scope, for a custom Thing or a single question. It can't add access.
+    public func restricted(to sources: Set<SourceKind>) -> AccessScope {
+        AccessScope(
+            enabledThings: enabledThings,
+            authorizations: authorizations.filter { sources.contains($0.key) })
+    }
+
     func check(_ tool: ToolDefinition) throws(PlanViolation) {
         guard enabledThings.contains(tool.thing) else {
             throw .thingDisabled(tool.thing)
@@ -119,6 +135,8 @@ public struct CapabilityRegistry: Sendable {
     public init(_ definitions: [ToolDefinition]) {
         tools = Dictionary(uniqueKeysWithValues: definitions.map { ($0.id, $0) })
     }
+
+    func definition(_ id: ToolID) -> ToolDefinition? { tools[id] }
 
     /// Checks one call against its schema and the current scope (IE-05).
     @discardableResult

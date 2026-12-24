@@ -1,0 +1,279 @@
+[
+  {
+    "id": "embeddinggemma-2-4bit",
+    "repository": "mlx-community/embeddinggemma-2-4bit",
+    "revision": "8ab839e127cb8cb305edd71fb7a02c82f2d49ab3",
+    "files": [
+      {
+        "path": "1_Pooling/config.json",
+        "size": 90,
+        "sha256": "8759bdf7c77efc7df7723f64856a593c8943b71ee38baf2a88771fbaf78438f9"
+      },
+      {
+        "path": "2_Normalize/config.json",
+        "size": 97,
+        "sha256": "cdb09dfca347a56aa2d691744e38d5ad3c7cbc2834e7181272b9a15328b82524"
+      },
+      {
+        "path": "chat_template.jinja",
+        "size": 1016,
+        "sha256": "4b852efc0b9960283e735363331e6f325b33bc74bdbaa076f595bc4e9b94d85e"
+      },
+      {
+        "path": "config.json",
+        "size": 5463,
+        "sha256": "1de4f0de47333d33fc3aa06811193e47908e269021a428a6076ecc23df704ed7"
+      },
+      {
+        "path": "config_sentence_transformers.json",
+        "size": 1565,
+        "sha256": "031e56a498d33c349ab489a21885bcfe25b4fcba841149dc99e1e90d4a7c28f5"
+      },
+      {
+        "path": "model.safetensors",
+        "size": 1098381958,
+        "sha256": "c02e89e903650186b79b4aad7fd4bdccaeb07a91f6046487ad0bd209e7d4b0c0"
+      },
+      {
+        "path": "model.safetensors.index.json",
+        "size": 153721,
+        "sha256": "509e6538c51bf3eb1ef6672261f100258356d77660da530dde1096c184e68d59"
+      },
+      {
+        "path": "modules.json",
+        "size": 413,
+        "sha256": "3d02572a0455b832de67fb8e63a54981bc7e8b46e337c95e917bd8122a533bfd"
+      },
+      {
+        "path": "preprocessor_config.json",
+        "size": 511,
+        "sha256": "ea2ae257e901064abdd98dceb19f2b0da06af600bed15e0f99f5c85c37ee9d78"
+      },
+      {
+        "path": "processor_config.json",
+        "size": 1788,
+        "sha256": "168f6a08522f3ce5dea596d94d003af2fd691742d4f41fe1f9d8cce76bfbf69c"
+      },
+      {
+        "path": "sentence_bert_config.json",
+        "size": 747,
+        "sha256": "b1bcd9f2dce3ae863b359e87d0710b5dbc3314a59ecb4e2f97c7778fc8e4b228"
+      },
+      {
+        "path": "tokenizer.json",
+        "size": 32170510,
+        "sha256": "4d777ef5bdc1aa36227abdfb77c3e49e7b9c892d16e1b6bda41c393504828be4"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "size": 1599,
+        "sha256": "17bd5d6e9364ca49a534e1502076593317c298d4a663623091ed45388f004874"
+      }
+    ],
+    "name": "EmbeddingGemma 2",
+    "maker": "Google",
+    "license": "Apache 2.0",
+    "parameters": "740M",
+    "quantization": "4-bit",
+    "summary": "Finds photos and documents by meaning. Needed for smart search.",
+    "capabilities": [
+      "embeddings",
+      "multimodalRetrieval"
+    ],
+    "roles": [
+      "embedding"
+    ],
+    "estimatedMemory": 900000000
+  },
+  {
+    "id": "Qwen3.5-0.8B-4bit",
+    "repository": "mlx-community/Qwen3.5-0.8B-4bit",
+    "revision": "da28692b5f139cb0ec58a356b437486b7dac7462",
+    "files": [
+      {
+        "path": "chat_template.jinja",
+        "size": 7755,
+        "sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80"
+      },
+      {
+        "path": "config.json",
+        "size": 3112,
+        "sha256": "ba7770da23eae5ebd6827571f086e331956b33f4442a9e876fb4aa10969a6772"
+      },
+      {
+        "path": "model.safetensors",
+        "size": 625229487,
+        "sha256": "f5a0d9dd3efa73510542a8023d610ff26be2b4b020d181cfc4bedaa1fcc5dd9e"
+      },
+      {
+        "path": "model.safetensors.index.json",
+        "size": 71473,
+        "sha256": "6e48f2fa5d6f033a6d77bf833abfa9698ca24d1715ecea4c67447bcfaee44650"
+      },
+      {
+        "path": "preprocessor_config.json",
+        "size": 390,
+        "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516"
+      },
+      {
+        "path": "processor_config.json",
+        "size": 1300,
+        "sha256": "14932921ca485d458a04dafd8069fbb0a4505622a48208d19ed247115801385b"
+      },
+      {
+        "path": "tokenizer.json",
+        "size": 19989343,
+        "sha256": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "size": 1139,
+        "sha256": "e98f1901ac6f0adff67b1d540bfa0c36ac1a0cf59eb72ed78146ef89aafa1182"
+      }
+    ],
+    "name": "Qwen3.5 0.8B",
+    "maker": "Alibaba Cloud",
+    "license": "Apache 2.0",
+    "parameters": "0.8B",
+    "quantization": "4-bit",
+    "summary": "Small and quick. Answers are simpler and less reliable.",
+    "capabilities": [
+      "textGeneration",
+      "structuredOutput"
+    ],
+    "roles": [
+      "chat",
+      "reasoning",
+      "workflow"
+    ],
+    "estimatedMemory": 900000000
+  },
+  {
+    "id": "Qwen3.5-2B-4bit",
+    "repository": "mlx-community/Qwen3.5-2B-4bit",
+    "revision": "674aaa7240b91e8012fcad5d791b7dfe5ba90207",
+    "files": [
+      {
+        "path": "chat_template.jinja",
+        "size": 7755,
+        "sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80"
+      },
+      {
+        "path": "config.json",
+        "size": 3113,
+        "sha256": "beb7fc5a6e0405fe332821cf1a8ef7b69bb390a8c8933171647de5579debf949"
+      },
+      {
+        "path": "model.safetensors",
+        "size": 1722271785,
+        "sha256": "713fe7e5d3c3965f7106b0d0ee17615f7869c23c8d327996df8c1196fbcf07d5"
+      },
+      {
+        "path": "model.safetensors.index.json",
+        "size": 81722,
+        "sha256": "8294c05cca7d53a6c33e3db2b379539bd296d054e0b689711b16b6ac93c7e49d"
+      },
+      {
+        "path": "preprocessor_config.json",
+        "size": 390,
+        "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516"
+      },
+      {
+        "path": "processor_config.json",
+        "size": 1300,
+        "sha256": "14932921ca485d458a04dafd8069fbb0a4505622a48208d19ed247115801385b"
+      },
+      {
+        "path": "tokenizer.json",
+        "size": 19989343,
+        "sha256": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "size": 1139,
+        "sha256": "e98f1901ac6f0adff67b1d540bfa0c36ac1a0cf59eb72ed78146ef89aafa1182"
+      }
+    ],
+    "name": "Qwen3.5 2B",
+    "maker": "Alibaba Cloud",
+    "license": "Apache 2.0",
+    "parameters": "2B",
+    "quantization": "4-bit",
+    "summary": "A good balance of quality and speed.",
+    "capabilities": [
+      "textGeneration",
+      "structuredOutput",
+      "reasoning"
+    ],
+    "roles": [
+      "chat",
+      "reasoning",
+      "workflow"
+    ],
+    "estimatedMemory": 2000000000
+  },
+  {
+    "id": "Qwen3.5-4B-4bit",
+    "repository": "mlx-community/Qwen3.5-4B-4bit",
+    "revision": "0e7ffd5c629ef7719d4cbc04069232580bfa9d9c",
+    "files": [
+      {
+        "path": "chat_template.jinja",
+        "size": 7756,
+        "sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715"
+      },
+      {
+        "path": "config.json",
+        "size": 3366,
+        "sha256": "f3efc81b2ea8d96a45301037d3ccccbcccdef44a961845c87f286aaddbc6eaaa"
+      },
+      {
+        "path": "model.safetensors",
+        "size": 3034300695,
+        "sha256": "5fb9acd0246866381cf8c5c354c6db1019f6498eec4ccb4f5edcc71ffeacb2db"
+      },
+      {
+        "path": "model.safetensors.index.json",
+        "size": 101944,
+        "sha256": "52e534c41f7b97708329c85f762e5882bf48bd5955a422c6ae74eba321e6048a"
+      },
+      {
+        "path": "preprocessor_config.json",
+        "size": 390,
+        "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516"
+      },
+      {
+        "path": "processor_config.json",
+        "size": 1300,
+        "sha256": "14932921ca485d458a04dafd8069fbb0a4505622a48208d19ed247115801385b"
+      },
+      {
+        "path": "tokenizer.json",
+        "size": 19989343,
+        "sha256": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4"
+      },
+      {
+        "path": "tokenizer_config.json",
+        "size": 1139,
+        "sha256": "e98f1901ac6f0adff67b1d540bfa0c36ac1a0cf59eb72ed78146ef89aafa1182"
+      }
+    ],
+    "name": "Qwen3.5 4B",
+    "maker": "Alibaba Cloud",
+    "license": "Apache 2.0",
+    "parameters": "4B",
+    "quantization": "4-bit",
+    "summary": "The best answers, for iPhones with plenty of memory.",
+    "capabilities": [
+      "textGeneration",
+      "structuredOutput",
+      "reasoning"
+    ],
+    "roles": [
+      "chat",
+      "reasoning",
+      "workflow"
+    ],
+    "estimatedMemory": 3500000000
+  }
+]

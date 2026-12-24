@@ -1,0 +1,150 @@
+import Foundation
+
+public struct ChatMessage: Identifiable, Hashable, Codable, Sendable {
+    public enum Role: String, Codable, Sendable { case user, assistant }
+
+    public let id: UUID
+    public let role: Role
+    public var text: String
+    public var evidence: [ResourceReference]
+    /// Which model wrote this and where it ran (UX-07, XT-09).
+    public var model: String?
+    public var environment: ExecutionEnvironment?
+    /// The provider that received this conversation. Nil for on-device answers.
+    public var provider: String?
+    /// Sources that were on but couldn't be used for this answer.
+    public var missing: [SourceKind]
+    public var failure: String?
+    public let created: Date
+
+    public init(
+        id: UUID = UUID(), role: Role, text: String, evidence: [ResourceReference] = [],
+        model: String? = nil, environment: ExecutionEnvironment? = nil, provider: String? = nil,
+        missing: [SourceKind] = [], failure: String? = nil, created: Date = .now
+    ) {
+        self.id = id
+        self.role = role
+        self.text = text
+        self.evidence = evidence
+        self.model = model
+        self.environment = environment
+        self.provider = provider
+        self.missing = missing
+        self.failure = failure
+        self.created = created
+    }
+}
+
+public struct Conversation: Identifiable, Hashable, Codable, Sendable {
+    public let id: UUID
+    public var title: String
+    public var updated: Date
+    /// Nil uses the model assigned to chat.
+    public var model: ModelID?
+    public var messages: [ChatMessage] = []
+
+    public init(id: UUID = UUID(), title: String = "", updated: Date = .now, model: ModelID? = nil) {
+        self.id = id
+        self.title = title
+        self.updated = updated
+        self.model = model
+    }
+}
+
+/// Something that happened: a change to the user's data, or data sent off the device.
+/// Holds what is needed to account for it, not the content itself (PS-10, IE-10).
+public struct ActivityEntry: Hashable, Codable, Sendable, Identifiable {
+    public enum Kind: String, Codable, Sendable { case action, disclosure, workflow }
+    public enum Outcome: String, Codable, Sendable { case succeeded, partial, failed }
+
+    public let id: UUID
+    public let kind: Kind
+    public let outcome: Outcome
+    public let summary: String
+    public let detail: String?
+    public let tools: [ToolID]
+    public let sources: [SourceKind]
+    public let model: String?
+    public let created: Date
+
+    public init(
+        kind: Kind, outcome: Outcome, summary: String, detail: String? = nil,
+        tools: [ToolID] = [], sources: [SourceKind] = [], model: String? = nil, created: Date = .now
+    ) {
+        id = UUID()
+        self.kind = kind
+        self.outcome = outcome
+        self.summary = summary
+        self.detail = detail
+        self.tools = tools
+        self.sources = sources
+        self.model = model
+        self.created = created
+    }
+}
+
+extension Library {
+    public func save(_ conversation: Conversation) throws {
+        try db.execute(
+            """
+            INSERT INTO conversations (id, title, updated, model) VALUES (?, ?, ?, ?)
+            ON CONFLICT (id) DO UPDATE SET title = excluded.title, updated = excluded.updated, model = excluded.model
+            """,
+            [.text(conversation.id.uuidString), .text(conversation.title),
+             SQLValue(conversation.updated), SQLValue(conversation.model?.rawValue)])
+    }
+
+    public func save(_ message: ChatMessage, in conversation: Conversation.ID) throws {
+        try db.execute(
+            "INSERT OR REPLACE INTO messages (id, conversation, created, body) VALUES (?, ?, ?, ?)",
+            [.text(message.id.uuidString), .text(conversation.uuidString),
+             SQLValue(message.created), .blob(try JSONEncoder().encode(message))])
+    }
+
+    public func conversations() throws -> [Conversation] {
+        try db.query("SELECT id, title, updated, model FROM conversations ORDER BY updated DESC") {
+            Conversation(
+                id: UUID(uuidString: $0.string(0)) ?? UUID(), title: $0.string(1),
+                updated: $0.date(2) ?? .now, model: $0.optionalString(3).map(ModelID.init))
+        }
+    }
+
+    public func messages(in conversation: Conversation.ID) throws -> [ChatMessage] {
+        try db.query(
+            "SELECT body FROM messages WHERE conversation = ? ORDER BY created",
+            [.text(conversation.uuidString)]) { try? JSONDecoder().decode(ChatMessage.self, from: $0.data(0)) }
+            .compactMap(\.self)
+    }
+
+    public func deleteConversation(_ id: Conversation.ID) throws {
+        try db.execute("DELETE FROM conversations WHERE id = ?", [.text(id.uuidString)])
+    }
+
+    public func deleteAllConversations() throws {
+        try db.execute("DELETE FROM conversations")
+    }
+
+    /// Applies the history setting. Nil keeps everything.
+    public func pruneHistory(olderThan days: Int?, now: Date = .now) throws {
+        guard let days else { return }
+        let cutoff = SQLValue(now.addingTimeInterval(-Double(days) * 86_400))
+        try db.execute("DELETE FROM conversations WHERE updated < ?", [cutoff])
+        try db.execute("DELETE FROM activity WHERE created < ?", [cutoff])
+    }
+
+    public func record(_ entry: ActivityEntry) throws {
+        try db.execute(
+            "INSERT INTO activity (created, body) VALUES (?, ?)",
+            [SQLValue(entry.created), .blob(try JSONEncoder().encode(entry))])
+    }
+
+    public func activity(limit: Int = 200) throws -> [ActivityEntry] {
+        try db.query(
+            "SELECT body FROM activity ORDER BY created DESC, id DESC LIMIT ?", [.integer(Int64(limit))]
+        ) { try? JSONDecoder().decode(ActivityEntry.self, from: $0.data(0)) }.compactMap(\.self)
+    }
+
+    public func deleteActivity() throws {
+        try db.execute("DELETE FROM activity")
+    }
+}
