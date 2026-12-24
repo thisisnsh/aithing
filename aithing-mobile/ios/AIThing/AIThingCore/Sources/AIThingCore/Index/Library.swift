@@ -53,7 +53,8 @@ public actor Library {
                 identifier TEXT NOT NULL, revision TEXT NOT NULL, kind TEXT NOT NULL,
                 title TEXT NOT NULL, created REAL, modified REAL, ends REAL,
                 latitude REAL, longitude REAL, content_hash TEXT, blur REAL,
-                details TEXT NOT NULL, space TEXT, indexed_at REAL NOT NULL,
+                details TEXT NOT NULL, space TEXT,
+                blocked INTEGER NOT NULL DEFAULT 0, indexed_at REAL NOT NULL,
                 UNIQUE (source, account, identifier));
             CREATE INDEX resources_hash ON resources (content_hash) WHERE content_hash IS NOT NULL;
             CREATE INDEX resources_created ON resources (source, created);
@@ -87,6 +88,8 @@ public actor Library {
             PRAGMA user_version = 1;
             """)
     }
+
+    func forgetVectorCache() { vectorCache.removeAll() }
 
     // MARK: Indexing
 
@@ -156,15 +159,7 @@ public actor Library {
             "DELETE FROM resources WHERE source = ? AND (? IS NULL OR account = ?)",
             [.text(source.rawValue), SQLValue(account), SQLValue(account)])
         vectorCache.removeAll()
-        if account == nil { try setState(nil as String?, for: "cursor.\(source.rawValue)") }
         try forgetEvidence { $0.source == source && (account == nil || $0.account == account) }
-    }
-
-    /// Items whose embedding is missing or belongs to another model.
-    public func needsEmbedding(source: SourceKind, space: EmbeddingSpace) throws -> Set<String> {
-        Set(try db.query(
-            "SELECT identifier FROM resources WHERE source = ? AND (space IS NULL OR space != ?)",
-            [.text(source.rawValue), .text(space.key)]) { $0.string(0) })
     }
 
     public struct Counts: Sendable, Equatable {
@@ -192,12 +187,12 @@ public actor Library {
 
     // MARK: Reading
 
-    private static let columns = """
+    static let columns = """
         r.source, r.account, r.identifier, r.revision, r.kind, r.title, r.created, r.modified,
         r.ends, r.latitude, r.longitude, r.content_hash, r.blur, r.details
         """
 
-    private static func resource(_ row: Database.Row) -> Resource {
+    static func resource(_ row: Database.Row) -> Resource {
         Resource(
             reference: ResourceReference(
                 source: SourceKind(rawValue: row.string(0)) ?? .files,
@@ -321,10 +316,11 @@ public actor Library {
             var ranked: [(id: Int64, similarity: Float)] = []
             for source in filter.sources {
                 let floor = Float(minimumSimilarity[source] ?? 0)
-                ranked += try nearest(to: vector, source: source, space: space, allowed: allowed)
-                    .filter { $0.similarity >= floor }
+                ranked += try nearest(to: vector, source: source, space: space, allowed: allowed, floor: floor)
             }
             ranked.sort { $0.similarity > $1.similarity }
+            // Anything far behind the best match is noise, not a weaker answer.
+            if let best = ranked.first?.similarity { ranked.removeAll { $0.similarity < best - 0.1 } }
             for (rank, item) in ranked.prefix(100).enumerated() {
                 candidates[item.id, default: Candidate()].score += 1 / Double(60 + rank)
                 candidates[item.id]?.similarity = Double(item.similarity)
@@ -350,7 +346,7 @@ public actor Library {
     }
 
     private func nearest(
-        to query: [Float], source: SourceKind, space: EmbeddingSpace, allowed: Set<Int64>
+        to query: [Float], source: SourceKind, space: EmbeddingSpace, allowed: Set<Int64>, floor: Float
     ) throws -> [(id: Int64, similarity: Float)] {
         guard query.count == space.dimensions else { return [] }
         let key = "\(space.key)|\(source.rawValue)"
@@ -375,7 +371,15 @@ public actor Library {
         vDSP_mmul(
             block.values, 1, query, 1, &scores, 1,
             vDSP_Length(block.chunkIDs.count), 1, vDSP_Length(space.dimensions))
-        return zip(block.chunkIDs, scores).compactMap { allowed.contains($0) ? ($0, $1) : nil }
+        // Unrelated items still score well above zero, by an amount that varies with the
+        // query. With enough items, a real match is one that stands out from the rest.
+        var floor = floor
+        if scores.count >= 100 {
+            let mean = vDSP.mean(scores)
+            let deviation = sqrt(max(0, vDSP.meanSquare(scores) - mean * mean))
+            floor = max(floor, mean + 2 * deviation)
+        }
+        return zip(block.chunkIDs, scores).compactMap { $1 >= floor && allowed.contains($0) ? ($0, $1) : nil }
     }
 
     /// Quotes every word, so punctuation in a question can't act as search syntax.

@@ -76,19 +76,30 @@ let fullScope = AccessScope(
         try await library.index(item("lease"), chunks: [IndexedChunk(text: "Signed copy")], space: nil)
         #expect(try await search(library, "rent").isEmpty)
         #expect(try await search(library, "signed").count == 1)
-        #expect(try await library.needsEmbedding(source: .files, space: space) == ["lease"])
-        #expect(try await library.needsEmbedding(source: .photos, space: space).isEmpty)
+        #expect(try await library.pendingEmbedding(source: .files, space: space, limit: 9).map(\.title) == ["lease"])
+        #expect(try await library.pendingEmbedding(source: .photos, space: space, limit: 9).isEmpty)
     }
 
     @Test func changingTheEmbeddingModelAsksForNewVectorsButKeepsMemories() async throws {
         let library = try await filled()
         try await library.save(Memory(kind: .confirmed, text: "Vegetarian"))
         let next = EmbeddingSpace(model: ModelID(rawValue: "next"), dimensions: 3)
-        #expect(try await library.needsEmbedding(source: .files, space: next) == ["lease"])
+        #expect(try await library.pendingEmbedding(source: .files, space: next, limit: 9).map(\.title) == ["lease"])
         let hits = try await library.search(
             text: "xyz", vector: [1, 0, 0], space: next, filter: SearchFilter(sources: [.files]), scope: fullScope)
         #expect(hits.isEmpty)
         #expect(try await library.memories().count == 1)
+    }
+
+    @Test func vectorsForAnOlderRevisionAreIgnored() async throws {
+        let library = try Library(url: nil)
+        let file = item("a")
+        try await library.index(file, chunks: [IndexedChunk(text: "x")], space: nil)
+        try await library.setVectors([[1, 0, 0]], for: file.reference, revision: "0", space: space)
+        #expect(try await library.pendingEmbeddingCount(source: .files, space: space) == 1)
+        try await library.setVectors([[1, 0, 0]], for: file.reference, revision: "1", space: space)
+        #expect(try await library.pendingEmbeddingCount(source: .files, space: space) == 0)
+        #expect(try await search(library, "zzz", vector: [1, 0, 0]).count == 1)
     }
 
     @Test func removingAnAccountRemovesItsDerivedData() async throws {

@@ -45,13 +45,13 @@ private final class ScriptedModel: LanguageModel, @unchecked Sendable {
     }
 
     @Test func followsAValidPlan() async throws {
-        let result = try await ask("rent?", plan: #"{"searches":[{"source":"files","query":"rent"}]}"#)
+        let result = try await ask("rent?", plan: #"{"personal":true,"query":"rent"}"#)
         #expect(result.hits.map(\.resource.title) == ["lease"])
         #expect(result.text == "ok [1]")
     }
 
     @Test(arguments: [
-        "not json", #"{"searches":[{"source":"gmail","query":"rent"}]}"#, #"{"searches":[{"source":"photos.delete","query":"rent"}]}"#,
+        "not json", #"{"personal":"maybe"}"#, #"{"personal":true,"query":"","after":"soon","before":"2020-13-99"}"#,
     ])
     func badPlansFallBackToSearchingReadableSources(plan: String) async throws {
         #expect(try await ask("rent", plan: plan).hits.map(\.resource.title) == ["lease"])
@@ -65,8 +65,20 @@ private final class ScriptedModel: LanguageModel, @unchecked Sendable {
 
     @Test func dateQuestionListsEventsWithoutMatchingWords() async throws {
         let day = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
-        let plan = #"{"searches":[{"source":"calendar","query":"plans","after":"\#(Date.now.formatted(day))"}]}"#
+        let plan = #"{"personal":true,"query":"plans","after":"\#(Date.now.formatted(day))"}"#
         #expect(try await ask("what's on?", plan: plan).hits.map(\.resource.title) == ["dentist"])
+    }
+
+    @Test func smallTalkIsAnsweredWithoutSearchResults() async throws {
+        let result = try await ask("hello", plan: #"{"personal":false,"query":""}"#)
+        #expect(result.hits.isEmpty)
+        #expect(result.model.prompts.first?.last?.text == "hello")
+    }
+
+    @Test func evidenceOverrulesAModelThatCallsItSmallTalk() async throws {
+        let result = try await ask("rent", plan: #"{"personal":false,"query":""}"#)
+        #expect(result.hits.map(\.resource.title) == ["lease"])
+        #expect(result.model.prompts.first?.last?.text.contains("2450") == true)
     }
 
     @Test func worksAsSearchWithoutAModel() async throws {

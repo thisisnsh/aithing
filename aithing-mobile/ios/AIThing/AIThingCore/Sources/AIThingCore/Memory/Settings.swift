@@ -1,18 +1,42 @@
 import Foundation
 
 /// Settings with a safe starting point: every Thing is off until the user turns
-/// it on, and a value that can't be read falls back to its off state.
+/// it on. A missing value gets its default, and a damaged one the most private choice.
 public struct AppSettings: Codable, Equatable, Sendable {
     public var hasCompletedOnboarding = false
     public var enabledThings: Set<ThingID> = []
+    public var autonomy = Autonomy.approveAndAct
+    public var usesPersonalization = true
+    public var notifies = false
+    public var analyzesInBackground = true
+    /// Nil keeps history until it is deleted by hand.
+    public var historyDays: Int?
+    /// Calendars the user left out.
+    public var hiddenCalendars: Set<String> = []
+    public var assignments: [ModelRole: ModelID] = [:]
+    public var providers: [Provider] = []
+    /// Identifies this installation to ChatGPT sign-in. Random, and not tied to the user.
+    public var installationID = "urn:uuid:\(UUID().uuidString.lowercased())"
 
     public init() {}
 
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
-        hasCompletedOnboarding =
-            (try? values.decode(Bool.self, forKey: .hasCompletedOnboarding)) ?? false
-        enabledThings = (try? values.decode(Set<ThingID>.self, forKey: .enabledThings)) ?? []
+        func value<T: Decodable>(_ key: CodingKeys, missing: T, damaged: T) -> T {
+            do { return try values.decodeIfPresent(T.self, forKey: key) ?? missing } catch { return damaged }
+        }
+        let defaults = AppSettings()
+        hasCompletedOnboarding = value(.hasCompletedOnboarding, missing: false, damaged: false)
+        enabledThings = value(.enabledThings, missing: [], damaged: [])
+        autonomy = value(.autonomy, missing: defaults.autonomy, damaged: .observe)
+        usesPersonalization = value(.usesPersonalization, missing: true, damaged: false)
+        notifies = value(.notifies, missing: false, damaged: false)
+        analyzesInBackground = value(.analyzesInBackground, missing: true, damaged: false)
+        historyDays = value(.historyDays, missing: nil, damaged: nil)
+        hiddenCalendars = value(.hiddenCalendars, missing: [], damaged: [])
+        assignments = value(.assignments, missing: [:], damaged: [:])
+        providers = value(.providers, missing: [], damaged: [])
+        installationID = value(.installationID, missing: defaults.installationID, damaged: defaults.installationID)
     }
 }
 

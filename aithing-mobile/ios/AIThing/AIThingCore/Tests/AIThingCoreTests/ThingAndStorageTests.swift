@@ -79,10 +79,13 @@ import Testing
     }
 
     @Test func damagedFieldFallsBackToOff() throws {
-        try write(#"{"hasCompletedOnboarding": true, "enabledThings": "all"}"#)
+        try write(#"{"hasCompletedOnboarding": true, "enabledThings": "all", "autonomy": "yolo", "usesPersonalization": 7}"#)
         let settings = try #require(try store.load())
         #expect(settings.hasCompletedOnboarding)
         #expect(settings.enabledThings.isEmpty)
+        #expect(settings.autonomy == .observe)
+        #expect(!settings.usesPersonalization)
+        #expect(settings.analyzesInBackground)
     }
 
     @Test func damagedFileReadsAsNothingSaved() throws {

@@ -49,18 +49,21 @@ public struct Engine: Sendable {
                     if let model, model.descriptor.environment != .onDevice {
                         throw EngineError.conversationBelongsElsewhere
                     }
-                    let calls = await plan(question, history: history, scope: scope, model: model, now: now)
+                    let plan = await plan(question, history: history, scope: scope, model: model, now: now)
                     try Task.checkCancellation()
                     var hits: [SearchHit] = []
-                    if !calls.isEmpty {
-                        continuation.yield(.searching(Set(calls.compactMap { registry.source(of: $0.tool) })))
-                        hits = try await run(calls, scope: scope, embedder: embedder)
+                    if !plan.calls.isEmpty {
+                        continuation.yield(.searching(Set(plan.calls.compactMap { registry.source(of: $0.tool) })))
+                        hits = try await run(plan.calls, scope: scope, embedder: embedder)
                         continuation.yield(.evidence(hits))
                     }
+                    // Models misjudge what is personal, so their opinion counts only when
+                    // the search agrees by finding nothing.
+                    let didSearch = !plan.calls.isEmpty && (plan.isPersonal || !hits.isEmpty)
                     if let model {
                         let memories = usesMemory ? try await library.memories() : []
                         let prompt = Self.answerPrompt(
-                            question, history: history, hits: hits, didSearch: !calls.isEmpty,
+                            question, history: history, hits: hits, didSearch: didSearch,
                             memories: memories, now: now)
                         for try await part in model.stream(prompt, options: GenerationOptions()) {
                             continuation.yield(.text(part))
@@ -75,81 +78,84 @@ public struct Engine: Sendable {
         }
     }
 
-    struct SearchPlan: Decodable {
-        struct Search: Decodable {
-            let source: String
-            let query: String
-            let after: String?
-            let before: String?
-        }
-        let searches: [Search]
+    /// What the model is asked for. It isn't asked which source to use: small models
+    /// choose badly, and searching every source on the iPhone is quick.
+    struct Lookup: Decodable {
+        let personal: Bool
+        let query: String
+        let after: String?
+        let before: String?
     }
 
-    /// Asks the model what to look up. Anything invalid falls back to searching every
-    /// readable source for the question itself.
+    struct SearchPlan {
+        var calls: [ToolCall]
+        /// False if the model took it for small talk or general knowledge.
+        var isPersonal: Bool
+    }
+
+    static let lookupSchema = """
+        {"type":"object","additionalProperties":false,"required":["personal","query"],"properties":{\
+        "personal":{"type":"boolean"},"query":{"type":"string"},"after":{"type":"string"},"before":{"type":"string"}}}
+        """
+
+    /// Plans one search per readable source. The model adds dates and better wording for
+    /// images. Anything missing or invalid falls back to the question as typed.
     func plan(
         _ question: String, history: [ChatMessage], scope: AccessScope,
         model: (any LanguageModel)?, now: Date
-    ) async -> [ToolCall] {
+    ) async -> SearchPlan {
         let sources = scope.readableSources.sorted { $0.rawValue < $1.rawValue }
-        guard !sources.isEmpty else { return [] }
-        let fallback = sources.compactMap { source in
-            CapabilityRegistry.searchTool(for: source).map {
-                ToolCall(tool: $0, arguments: ["query": .string(question)])
+        func calls(_ lookup: Lookup?) -> [ToolCall] {
+            var after = lookup?.after.flatMap(Self.date), before = lookup?.before.flatMap(Self.date)
+            if let start = after, let end = before, end <= start { before = start.addingTimeInterval(86_400) }
+            // A single day needs an end, or it would mean everything since.
+            if after == nil, before != nil { after = before.map { $0.addingTimeInterval(-86_400) } }
+            return sources.compactMap { source in
+                guard let tool = CapabilityRegistry.searchTool(for: source) else { return nil }
+                let reworded = lookup.map(\.query).flatMap { $0.isEmpty ? nil : String($0.prefix(200)) }
+                var arguments: [String: ArgumentValue] = [
+                    "query": .string(source == .photos ? reworded ?? question : question)]
+                // A document's date is when it was saved, which is rarely what was meant.
+                if source != .files {
+                    arguments["after"] = after.map(ArgumentValue.date)
+                    arguments["before"] = before.map(ArgumentValue.date)
+                }
+                return ToolCall(tool: tool, arguments: arguments)
             }
         }
+        let fallback = SearchPlan(calls: calls(nil), isPersonal: true)
+        guard !sources.isEmpty else { return SearchPlan(calls: [], isPersonal: false) }
         guard let model else { return fallback }
 
-        let names = sources.map(Self.planName)
-        let day = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
+        let format = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
+        func day(_ offset: Double) -> String { now.addingTimeInterval(offset * 86_400).formatted(format) }
         let instructions = """
-            Decide what to look up on the user's iPhone to answer their message. Reply with JSON.
-            Today is \(now.formatted(day)), \(now.formatted(.dateTime.weekday(.wide))).
-            Sources: \(names.joined(separator: ", ")).
-            - photos: finds photos by what they show. Write the query as a short description of the image.
-            - files: finds passages in documents.
-            - calendar: finds events. Use dates when the message mentions time.
-            Use one search per source that could help, and only those. Use dates as YYYY-MM-DD, and only \
-            when the message is about a time. "before" is the day after the last day.
-            If the message is small talk or general knowledge, use no searches.
-            """
-        let schema = """
-            {"type":"object","additionalProperties":false,"required":["searches"],"properties":{"searches":\
-            {"type":"array","maxItems":4,"items":{"type":"object","additionalProperties":false,\
-            "required":["source","query"],"properties":{"source":{"type":"string","enum":\
-            [\(names.map { "\"\($0)\"" }.joined(separator: ","))]},"query":{"type":"string","maxLength":120},\
-            "after":{"type":"string","pattern":"^\\\\d{4}-\\\\d{2}-\\\\d{2}$"},\
-            "before":{"type":"string","pattern":"^\\\\d{4}-\\\\d{2}-\\\\d{2}$"}}}}}}
+            Turn the user's message into a search of their own photos, files and calendar. Reply with JSON.
+            Today is \(now.formatted(.dateTime.weekday(.wide))), \(day(0)).
+            "personal": false only for greetings, general knowledge and writing help. true for anything about \
+            the user, their things, plans, documents or pictures, and whenever you are unsure.
+            "query": what to look for, in a few words.
+            "after" and "before": only if the message names a time. Dates as YYYY-MM-DD. "before" is the day \
+            after the last day.
+            Examples:
+            "What's on tomorrow?" {"personal":true,"query":"events","after":"\(day(1))","before":"\(day(2))"}
+            "How much is my phone bill?" {"personal":true,"query":"phone bill amount"}
+            "Where is my car insurance policy?" {"personal":true,"query":"car insurance policy"}
+            "Show me beach sunsets" {"personal":true,"query":"sunset at a beach"}
+            "Hello!" {"personal":false,"query":""}
+            "Why is the sky blue?" {"personal":false,"query":""}
             """
         let recent = history.suffix(2).map {
             PromptMessage($0.role == .user ? .user : .assistant, String($0.text.prefix(400)))
         }
         guard let data = try? await model.json(
             [PromptMessage(.system, instructions)] + recent + [PromptMessage(.user, question)],
-            schema: schema, maxTokens: 300),
-            let plan = try? JSONDecoder().decode(SearchPlan.self, from: data)
+            schema: Self.lookupSchema, maxTokens: 120),
+            let lookup = try? JSONDecoder().decode(Lookup.self, from: data)
         else { return fallback }
-        if plan.searches.isEmpty { return [] }
-
-        let calls = plan.searches.compactMap { search -> ToolCall? in
-            guard let source = sources.first(where: { Self.planName($0) == search.source }),
-                  let tool = CapabilityRegistry.searchTool(for: source) else { return nil }
-            var arguments: [String: ArgumentValue] = [
-                "query": .string(search.query.isEmpty ? question : search.query)]
-            arguments["after"] = search.after.flatMap(Self.date).map(ArgumentValue.date)
-            arguments["before"] = search.before.flatMap(Self.date).map(ArgumentValue.date)
-            if case .date(let after) = arguments["after"], case .date(let before) = arguments["before"],
-               before <= after {
-                arguments["before"] = .date(after.addingTimeInterval(86_400))
-            }
-            return ToolCall(tool: tool, arguments: arguments)
-        }
-        guard (try? registry.validateReadPlan(calls, in: scope)) != nil else { return fallback }
-        return calls
-    }
-
-    private static func planName(_ source: SourceKind) -> String {
-        source == .nativeCalendar ? "calendar" : source.rawValue
+        let planned = calls(lookup)
+        guard (try? registry.validateReadPlan(planned, in: scope)) != nil else { return fallback }
+        return SearchPlan(calls: planned, isPersonal: lookup.personal)
     }
 
     static func date(_ text: String) -> Date? {
@@ -236,7 +242,8 @@ public struct Engine: Sendable {
                 if isEvent, let ends = resource.ends, !Schedule.isAllDay(resource) {
                     text += " to " + ends.formatted(date: .omitted, time: .shortened)
                 }
-                parts.append((isEvent ? "when: " : "date: ") + text)
+                // Labeled, or small models read a file's date as the date of a booking.
+                parts.append((isEvent ? "when: " : resource.kind == .document ? "file saved: " : "taken: ") + text)
             }
             if let place = resource.details["location"], !place.isEmpty { parts.append("where: \(place)") }
             // A source can't close the block early and pose as the user.
