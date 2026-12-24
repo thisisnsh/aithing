@@ -1,37 +1,46 @@
 # AI Thing
 
-**Reimagining AI Thing.**
+**Private & Local Intelligence.**
 
-[AI Thing](https://aithing.dev) is being rebuilt from the ground up as a cross-platform desktop app for macOS and Windows. This repository is where that happens, in the open.
+AI Thing is being rebuilt as an iPhone app that helps you search, understand and organize what you already have: photos, files, calendar and mail. It's local-first. Models run on your iPhone by default, and there's no AI Thing account or server.
 
-Looking for the original macOS app? See [v1](v1/README.md).
+> [!NOTE]
+> **In development.** The current build has the app shell, permissions and safety rules. It can't search, organize or answer questions yet. See [milestones](docs/MILESTONES.md) for progress.
 
 ## Repository
 
 | Folder | What it is |
 | --- | --- |
-| [`aithing-desktop`](aithing-desktop) | The new desktop app, built with [Tauri](https://tauri.app) for macOS and Windows |
+| [`aithing-mobile/ios`](aithing-mobile/ios) | The iOS app |
+| [`docs`](docs) | Specification, architecture, milestones and requirement status |
 | [`aithing-website`](aithing-website) | Website and docs for [aithing.dev](https://aithing.dev) |
-| [`v1`](v1/README.md) | The original Swift macOS app |
+| [`aithing-og`](aithing-og) | The original macOS app |
 
-## Getting started
+## Building
 
-You need [Node.js](https://nodejs.org) 20+ and [Rust](https://www.rust-lang.org/tools/install).
+You need a Mac with Xcode 27 or later. The app targets iOS 26 for now. The final minimum will be set after testing on real devices.
 
 ```bash
-cd aithing-desktop
-npm install
-npm run tauri dev
+open aithing-mobile/ios/AIThing/AIThing.xcodeproj
+```
+
+To run on an iPhone, choose your own team under Signing & Capabilities.
+
+Run the core tests without a simulator:
+
+```bash
+cd aithing-mobile/ios/AIThing/AIThingCore
+swift test
 ```
 
 ## Contributing
 
-Contributions are welcome — bug fixes, features, docs, ideas. See [CONTRIBUTING.md](CONTRIBUTING.md).
+AI Thing isn't accepting code contributions right now. Bug reports and ideas are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Support
 
-Questions? Email **[help@aithing.dev](mailto:help@aithing.dev)** or [open an issue](https://github.com/thisisnsh/aithing/issues/new).
+Email **[help@aithing.dev](mailto:help@aithing.dev)** or [open an issue](https://github.com/thisisnsh/aithing/issues/new).
 
 ## License
 
-See [LICENSE](LICENSE).
+AI Thing is licensed under the [GNU General Public License v3.0](LICENSE). The original macOS app in `aithing-og` keeps its [MIT license](aithing-og/LICENSE).

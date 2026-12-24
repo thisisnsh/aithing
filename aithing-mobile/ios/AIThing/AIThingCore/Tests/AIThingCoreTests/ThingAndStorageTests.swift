@@ -1,0 +1,98 @@
+import Foundation
+import Testing
+@testable import AIThingCore
+
+@Suite struct ThingStatusTests {
+    private func contract(_ id: ThingID) -> ThingContract {
+        ThingContract.builtIn.first { $0.id == id }!
+    }
+
+    private func status(
+        _ id: ThingID, enabled: Bool = true, _ states: [SourceKind: SourceAuthorization] = [:]
+    ) -> ThingStatus {
+        .derive(for: contract(id), isEnabled: enabled, authorizations: states)
+    }
+
+    @Test func mailIsGatedWhateverTheSettingsSay() {
+        #expect(status(.mail, enabled: true, [.gmail: .granted]) == .gated(.googleWorkspace))
+    }
+
+    @Test func calendarWorksWithoutItsGatedGoogleSource() {
+        #expect(status(.calendar, [.nativeCalendar: .granted]) == .ready)
+    }
+
+    @Test func accessDoesNotTurnAThingOn() {
+        #expect(status(.photos, enabled: false, [.photos: .granted]) == .off)
+    }
+
+    @Test func followsAuthorization() {
+        #expect(status(.photos) == .needsAccess)
+        #expect(status(.photos, [.photos: .limited]) == .partial)
+        #expect(status(.photos, [.photos: .denied]) == .blocked)
+        #expect(status(.calendar, [.nativeCalendar: .insufficient]) == .blocked)
+    }
+
+    @Test func folderAuthorizationReflectsReachability() {
+        #expect(SourceAuthorization.folders(reachable: 0, total: 0) == .notRequested)
+        #expect(SourceAuthorization.folders(reachable: 2, total: 2) == .granted)
+        #expect(SourceAuthorization.folders(reachable: 1, total: 2) == .limited)
+        #expect(SourceAuthorization.folders(reachable: 0, total: 2) == .unavailable)
+    }
+}
+
+@Suite final class StorageTests {
+    private let directory = FileManager.default.temporaryDirectory
+        .appending(path: "AIThingCoreTests-\(UUID().uuidString)")
+    private var store: ProtectedStore<AppSettings> {
+        ProtectedStore(directory: directory, name: "settings")
+    }
+
+    deinit { try? FileManager.default.removeItem(at: directory) }
+
+    private func write(_ json: String) throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data(json.utf8).write(to: store.url)
+    }
+
+    @Test func everythingStartsOff() {
+        #expect(AppSettings().enabledThings.isEmpty)
+        #expect(!AppSettings().hasCompletedOnboarding)
+    }
+
+    @Test func roundTripsAndErases() throws {
+        #expect(try store.load() == nil)
+        var settings = AppSettings()
+        settings.enabledThings = [.photos]
+        settings.hasCompletedOnboarding = true
+        try store.save(settings)
+        #expect(try store.load() == settings)
+        try store.erase()
+        #expect(try store.load() == nil)
+        try store.erase()
+    }
+
+    @Test func savedFilesStayOutOfBackups() throws {
+        try store.save(AppSettings())
+        try store.save(AppSettings())
+        let values = try store.url.resourceValues(forKeys: [.isExcludedFromBackupKey])
+        #expect(values.isExcludedFromBackup == true)
+    }
+
+    @Test func damagedFieldFallsBackToOff() throws {
+        try write(#"{"hasCompletedOnboarding": true, "enabledThings": "all"}"#)
+        let settings = try #require(try store.load())
+        #expect(settings.hasCompletedOnboarding)
+        #expect(settings.enabledThings.isEmpty)
+    }
+
+    @Test func damagedFileReadsAsNothingSaved() throws {
+        try write("not json")
+        #expect(try store.load() == nil)
+    }
+
+    @Test func unreadableFileThrowsInsteadOfLookingEmpty() throws {
+        try store.save(AppSettings())
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: store.url.path)
+        #expect(throws: (any Error).self) { try store.load() }
+    }
+}

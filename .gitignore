@@ -177,3 +177,8 @@ yarn.lock
 .env.local
 .env.*.local
 
+
+# Model weights. Only manifests and licenses belong in the repository.
+*.safetensors
+*.gguf
+*.litertlm
