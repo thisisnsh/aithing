@@ -474,7 +474,7 @@ private struct PlannedModel: LanguageModel {
             case .evidence(let value): hits = value
             case .unavailable(let failure): failures.append(failure.source)
             case .text(let text): prompt += text
-            case .photo, .searching: break
+            case .photo, .searching, .changes: break
             }
         }
         return (hits, failures, prompt)

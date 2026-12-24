@@ -33,6 +33,21 @@ struct FilePage: View {
     }
 }
 
+/// The first lines of a file, as small as they fit on a card.
+struct FileCard: View {
+    let file: Resource
+    let data: ThingData
+    @State private var lines: [String] = []
+
+    var body: some View {
+        SmallCard(title: lines.first ?? file.title, lines: lines.isEmpty ? [file.details["owner"]].compactMap(\.self) : Array(lines.dropFirst()))
+            .task {
+                let text = await data.text(of: file.reference, limit: 400)
+                lines = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            }
+    }
+}
+
 struct RenameReview: View {
     let context: ElementContext
     @Binding var draft: ActionDraft

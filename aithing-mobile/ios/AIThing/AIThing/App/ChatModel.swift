@@ -131,7 +131,8 @@ final class ChatModel {
         if let remote, case .needsConsent = DisclosurePolicy.evaluate(
             attachments, to: remote.provider.destination, consent: consent) {
             review = DisclosureRequest(
-                question: question, items: attachments, provider: remote.provider, model: remote.model.name, usesWebSearch: usesWebSearch)
+                question: question, items: attachments, provider: remote.provider, model: remote.model.name, usesWebSearch: usesWebSearch,
+                earlier: messages.count)
             return
         }
         let history = messages.filter { $0.failure == nil && !$0.text.isEmpty }
@@ -247,6 +248,15 @@ final class ChatModel {
         }
     }
 
+    /// The change was made, so the chat doesn't offer it again.
+    func settle(_ change: CustomThing.Change, in id: ChatMessage.ID) {
+        guard var message = messages.first(where: { $0.id == id }) else { return }
+        message.changes?.removeAll { $0.id == change.id }
+        show(message)
+        let conversation = conversation.id
+        Task { try? await services.library.save(message, in: conversation) }
+    }
+
     private func show(_ reply: ChatMessage) {
         if let index = conversation.messages.lastIndex(where: { $0.id == reply.id }) {
             conversation.messages[index] = reply
@@ -271,11 +281,12 @@ final class ChatModel {
         let attached = included.filter { $0.image == nil }.map(\.text).joined(separator: "\n\n")
         let events = services.engine.ask(
             question, attachments: String(attached.prefix(6_000)), photos: photos, history: history, scope: services.app.scope, model: model, embedder: services.models.embedder(),
-            usesMemory: services.app.settings.usesPersonalization)
+            usesMemory: services.app.settings.usesPersonalization, albums: services.albumContents())
         for try await event in events {
             switch event {
             case .searching(let sources):
                 activity = .searching(sources)
+                reply.searched = SourceKind.allCases.filter(sources.contains)
                 for account in services.googleAccounts {
                     for source in sources { services.note(nil, for: .init(source, account.email)) }
                 }
@@ -290,6 +301,7 @@ final class ChatModel {
                 if !reply.missing.contains(failure.source) { reply.missing.append(failure.source) }
                 if failure.isOneOfSeveral { missingAccounts[reply.id, default: []].append(failure.account) }
                 services.note(failure.reason, for: .init(failure.source, failure.account))
+            case .changes(let changes): reply.changes = changes
             case .text(let part):
                 reply.text += part
                 activity = .writing

@@ -42,6 +42,24 @@ enum PreviewData {
         MailFinding(resource: mail("Saturday?", from: "Sam <sam@example.com>"), kind: .followUp, title: "Answer about Saturday", date: nil, hasTime: false, isOnCalendar: false),
     ]
 
+    static let answer: ChatMessage = {
+        var message = ChatMessage(
+            role: .assistant, text: "You fly on **Friday, January 8 at 9:40 PM** from Boston [1]. Your hotel is booked until January 14 [2].\n\nI couldn’t find travel insurance in your files or mail.",
+            evidence: [photos[0], events[0].reference], model: "Qwen3.5 2B", environment: .onDevice)
+        message.searched = [.photos, .files, .nativeCalendar, .gmail]
+        message.changes = [.init(
+            title: "Add “Check-in opens”", detail: "Thursday, January 7 at 9:40 PM",
+            draft: .createEvent(title: "Check-in opens", start: .now, end: .now + 3_600, allDay: false))]
+        return message
+    }()
+
+    static let disclosure = DisclosureRequest(
+        question: "When is my flight to Lisbon, and what do I still need?",
+        items: [
+            ContextItem(content: .attachment, derivedFrom: [], text: "Boarding pass\nBOS to LIS, Jan 8, 9:40 PM"),
+            ContextItem(content: .attachment, derivedFrom: [], text: "Lisbon notes\nAdapter, sunscreen, train"),
+        ], provider: Provider(id: ChatGPT.providerID, kind: .chatGPT, name: "ChatGPT", baseURL: URL(string: "https://example.com")!, environment: .cloud), model: "ChatGPT")
+
     static let offers = [
         Offer(id: "1", thing: .photos, feature: .similarPhotos, title: "9 recent photos look alike", detail: "Photos, taken within minutes of each other",
               reason: "Taken within minutes of each other on Sunday.", items: photos),

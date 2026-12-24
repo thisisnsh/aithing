@@ -46,11 +46,14 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
     public struct Change: Identifiable, Hashable, Codable, Sendable {
         public let id: UUID
         public let title: String
+        /// A line below the title, such as when an event is.
+        public let detail: String?
         public let draft: ActionDraft
 
-        public init(id: UUID = UUID(), title: String, draft: ActionDraft) {
+        public init(id: UUID = UUID(), title: String, detail: String? = nil, draft: ActionDraft) {
             self.id = id
             self.title = title
+            self.detail = detail
             self.draft = draft
         }
     }

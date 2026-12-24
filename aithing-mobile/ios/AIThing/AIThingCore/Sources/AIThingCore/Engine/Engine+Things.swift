@@ -32,7 +32,7 @@ extension Engine {
                 history: [], hits: hits, didSearch: true, memories: [], now: now)
             for try await part in model.stream(prompt, options: GenerationOptions(maxTokens: 500)) { text += part }
             // The answer counts, even if no change comes out of it.
-            changes = (try? await self.changes(for: thing, answer: nil, hits: hits, albums: albums, model: model, now: now)) ?? []
+            changes = (try? await self.changes(thing.proposals, asking: thing.instructions, answer: nil, hits: hits, albums: albums, model: model, now: now)) ?? []
             try Task.checkCancellation()
         }
         try await record(thing, model: model?.descriptor.name, now: now)
@@ -100,7 +100,7 @@ extension Engine {
         var changes: [CustomThing.Change] = []
         if let localModel, localModel.descriptor.environment == .onDevice {
             // The answer has arrived and counts, even if no change comes out of it.
-            changes = (try? await self.changes(for: thing, answer: text, hits: hits, albums: albums, model: localModel, now: now)) ?? []
+            changes = (try? await self.changes(thing.proposals, asking: thing.instructions, answer: text, hits: hits, albums: albums, model: localModel, now: now)) ?? []
         }
         try await record(thing, model: model.descriptor.name, now: now)
         return CustomThing.Run(date: now, text: text, evidence: hits.map(\.id), changes: changes.isEmpty ? nil : changes)
@@ -123,18 +123,18 @@ extension Engine {
     /// were really found. Anything that doesn't hold up is left out. It is asked about one
     /// kind at a time, because small models forget the others.
     func changes(
-        for thing: CustomThing, answer: String?, hits: [SearchHit], albums: [PhotoAlbum], model: any LanguageModel, now: Date
+        _ kinds: Set<CustomThing.Proposal>, asking instructions: String, answer: String?, hits: [SearchHit], albums: [PhotoAlbum], model: any LanguageModel, now: Date
     ) async throws -> [CustomThing.Change] {
         let material = ThingChange.Material(
-            hits: hits, albums: albums, days: Self.days(in: hits, thing.instructions, answer), now: now)
+            hits: hits, albums: albums, days: Self.days(in: hits, instructions, answer), now: now)
         var prompt = "<results>\n\(hits.isEmpty ? "None." : Self.describe(hits, now: now))\n</results>"
         if let answer { prompt += "\n\n<answer>\n\(answer.prefix(6_000).replacingOccurrences(of: "<", with: "‹"))\n</answer>" }
-        prompt += "\n\nThe user's request: \(thing.instructions)"
+        prompt += "\n\nThe user's request: \(instructions)"
         var found: [CustomThing.Change] = []
-        for offer in things.changes where thing.proposals.contains(offer.id) {
+        for offer in things.changes where kinds.contains(offer.id) {
             try Task.checkCancellation()
             guard let rule = offer.rule(material) else { continue }
-            let instructions = """
+            let rules = """
                 You suggest changes for the user to approve. Reply with JSON.
                 \(rule)
                 Use only names, numbers and dates from the results. If there is nothing to change, reply {"changes":[]}. \
@@ -142,7 +142,7 @@ extension Engine {
                 """
             // One kind that fails doesn't take the others with it.
             guard let data = try? await model.json(
-                [PromptMessage(.system, instructions), PromptMessage(.user, prompt)], schema: Self.changeSchema(offer.id), maxTokens: 400),
+                [PromptMessage(.system, rules), PromptMessage(.user, prompt)], schema: Self.changeSchema(offer.id), maxTokens: 400),
                 let ideas = try? JSONDecoder().decode(Ideas.self, from: data) else { continue }
             for var idea in ideas.changes.prefix(4) where idea.kind == offer.id.rawValue {
                 idea.name = String(Screening.forModel(idea.name.trimmingCharacters(in: .whitespacesAndNewlines)).prefix(80))

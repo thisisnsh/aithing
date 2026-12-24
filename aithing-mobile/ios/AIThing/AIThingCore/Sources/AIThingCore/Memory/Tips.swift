@@ -49,7 +49,7 @@ public enum TipPage: String, CaseIterable, Sendable {
             Tip(.askField, "Use your own words", "Try “What did I pay for the hotel?” Answers list the items they came from."),
             Tip(.askAttach, "Add something", "Attach a photo or a document to ask about it. It stays with the conversation until you remove it."),
             Tip(.askModel, "Choose who answers", "Models on this iPhone can search your items. A server sees only what you type and what you approve."),
-            Tip(.askHistory, "Earlier conversations", "They’re kept on this iPhone, and you can delete them here."),
+            Tip(.askHistory, "Past chats", "They’re kept on this iPhone. You can search them and delete them there."),
         ]
         case .intelligence: [
             Tip(.intelligenceNewThing, "Make your own Thing", "Save a set of searches and instructions, and run them whenever you like."),

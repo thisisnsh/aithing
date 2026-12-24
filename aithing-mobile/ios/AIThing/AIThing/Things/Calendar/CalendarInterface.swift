@@ -146,9 +146,22 @@ final class CalendarInterface: ThingInterface {
         preparations = []
     }
 
+    let examples = ["What do I need for Monday?", "What’s on this week?", "What’s on tomorrow?"]
+
+    /// Events on this iPhone that may be changed. Google Calendar can't be.
+    func actions(for items: [Resource], _ data: ThingData) -> [ItemAction] {
+        guard items.count == 1, let event = items.first, let draft = data.moveDraft(event.reference) else { return [] }
+        return [ItemAction(label: "Move", symbol: "calendar.badge.clock", request: ReviewRequest(title: "Move \(event.title)", detail: event.when, draft: draft))]
+    }
+
     func element(_ context: ElementContext) -> AnyView? {
         switch context.place {
         case .home where !today.isEmpty: TodaySection(events: today).erased
+        case .source: context.resources.first.map { item in
+            SmallCard(
+                title: item.created?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) ?? item.title,
+                lines: [item.kind == .event ? item.hours : nil, item.details["location"]].compactMap(\.self).filter { !$0.isEmpty }).erased
+        }
         case .page: AgendaSection(calendar: self, data: context.data).erased
         case .review: context.draft.flatMap { $0.wrappedValue.call.tool == .updateEvent ? MoveReview(calendar: self, context: context, draft: $0).erased : nil }
         case .detail: context.offer.flatMap(preparation).map { PreparationPage(preparation: $0, data: context.data).erased }

@@ -225,7 +225,7 @@ struct RuntimeTests {
                 case .searching(let value): sources = value
                 case .evidence(let value): hits = value
                 case .text(let value): answer += value
-                case .unavailable, .photo: break
+                case .unavailable, .photo, .changes: break
                 }
             }
             let speed = await runtime.lastStatistics

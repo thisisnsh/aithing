@@ -64,6 +64,22 @@ public struct CalendarThing: ThingModule {
         return found + (try await urgentSuggestions(from: context))
     }
 
+    /// A date in something the answer cites, if it is ahead and not on the calendar yet.
+    public func followUps(to cited: [SearchHit], in context: SuggestionContext) async throws -> [CustomThing.Change] {
+        guard await context.canRead(.nativeCalendar) else { return [] }
+        let events = try await context.resources(.nativeCalendar)
+        for hit in cited where [.document, .screenshot, .message].contains(hit.resource.kind) {
+            let stored = try await context.text(of: hit.resource, limit: 8_000)
+            let found = Organizer.events(in: hit.resource, text: stored.isEmpty ? hit.excerpt : stored, existing: events, now: context.now)
+            if let draft = found.first?.action, let start = draft.date("start") {
+                let isAllDay = draft.call.arguments["allDay"] == .boolean(true)
+                let day = start.formatted(.dateTime.weekday(.wide).month(.wide).day()) + (isAllDay ? "" : " at \(start.formatted(date: .omitted, time: .shortened))")
+                return [.init(title: "Add “\(draft.text("title"))”", detail: day, draft: draft)]
+            }
+        }
+        return []
+    }
+
     public let urgentKinds: Set<SuggestionKind> = [.conflict]
 
     public func urgentSuggestions(from context: SuggestionContext) async throws -> [Suggestion] {

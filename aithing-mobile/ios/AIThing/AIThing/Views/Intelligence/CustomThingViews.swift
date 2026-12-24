@@ -108,7 +108,7 @@ struct CustomThingView: View {
             .toolbar { Button("Edit") { isEditing = true } }
             .sheet(isPresented: $isEditing) { CustomThingEditor(thing: thing) }
             .sheet(item: $review) { run in
-                DisclosureReview(request: run.request) { items in Task { await services.run(run, sending: items) } }
+                SendReview(request: run.request) { items in Task { await services.run(run, sending: items) } }
             }
             .confirmationDialog("Delete “\(thing.name)”?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {

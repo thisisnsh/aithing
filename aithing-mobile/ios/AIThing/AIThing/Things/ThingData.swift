@@ -41,6 +41,8 @@ struct ThingData {
 
     /// Where an item could be moved to.
     func places(for item: ResourceReference) async -> [String] { await services.app.connector(item.source)?.places(for: item) ?? [] }
+    /// A start for moving an event. Nil if it can't be moved.
+    func moveDraft(_ event: ResourceReference) -> ActionDraft? { services.moveDraft(for: event) }
     var folderCount: Int { services.app.folders.count }
 
     func text(of item: ResourceReference, limit: Int) async -> String {

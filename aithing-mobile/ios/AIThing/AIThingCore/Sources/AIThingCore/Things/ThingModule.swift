@@ -14,6 +14,9 @@ public protocol ThingModule: Sendable {
     /// What an approved change decides about the suggestions behind an offer. Those left out
     /// stay open.
     func settled(_ offer: Offer, by draft: ActionDraft) -> [Suggestion.ID: Suggestion.Status]
+    /// Something to do that follows from an answer in Ask, from the items it cites. What a
+    /// question asks for outright goes through `changes` instead.
+    func followUps(to cited: [SearchHit], in context: SuggestionContext) async throws -> [CustomThing.Change]
     /// The kinds worth working out even when iOS gives only seconds, such as two events at once.
     var urgentKinds: Set<SuggestionKind> { get }
     func urgentSuggestions(from context: SuggestionContext) async throws -> [Suggestion]
@@ -24,6 +27,7 @@ extension ThingModule {
     public var tools: [ToolDefinition] { [] }
     public var changes: [ThingChange] { [] }
     public func suggestions(from context: SuggestionContext) async throws -> [Suggestion] { [] }
+    public func followUps(to cited: [SearchHit], in context: SuggestionContext) async throws -> [CustomThing.Change] { [] }
     public var urgentKinds: Set<SuggestionKind> { [] }
     public func urgentSuggestions(from context: SuggestionContext) async throws -> [Suggestion] { [] }
 

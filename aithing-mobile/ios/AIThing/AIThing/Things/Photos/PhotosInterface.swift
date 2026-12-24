@@ -37,6 +37,21 @@ final class PhotosInterface: ThingInterface {
         sorted = nil
     }
 
+    let examples = ["Find my latest screenshots", "Show me photos of the sea", "Find photos of food"]
+
+    func actions(for items: [Resource], _ data: ThingData) -> [ItemAction] {
+        let photos = items.map(\.reference)
+        guard photos.count > 1 else { return [] }
+        let detail = "\(photos.count) photos from this answer"
+        return [ItemAction(label: "Make an album", symbol: "rectangle.stack.badge.plus", request: ReviewRequest(
+            title: "New album", detail: detail, draft: .createAlbum(named: "", photos: photos)))]
+            + PhotoSource.albums().map { album in
+                let name = album.localizedTitle ?? "Album"
+                return ItemAction(label: "Add to \(name)", symbol: "rectangle.stack", request: ReviewRequest(
+                    title: "Add to \(name)", detail: detail, draft: .addToAlbum(album.localIdentifier, photos: photos)))
+            }
+    }
+
     func element(_ context: ElementContext) -> AnyView? {
         switch context.place {
         case .lead:
@@ -45,6 +60,7 @@ final class PhotosInterface: ThingInterface {
         case .row:
             guard let offer = context.offer, offer.feature == .albums, let first = offer.items.first else { return nil }
             return PhotoThumbnail(identifier: first.identifier, side: 42).erased
+        case .source: return context.resources.first.map { PhotoThumbnail(identifier: $0.reference.identifier, side: 148, fills: true).erased }
         case .page: return ScreenshotTypes(photos: self, data: context.data).erased
         case .review:
             guard let draft = context.draft else { return nil }

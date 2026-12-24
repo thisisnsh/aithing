@@ -8,6 +8,8 @@ public enum EngineEvent: Sendable {
     /// An account couldn't be searched, and why. The others still count.
     case unavailable(LiveFailure)
     case text(String)
+    /// Something to do that follows from the answer, for the user to review.
+    case changes([CustomThing.Change])
 }
 
 public enum EngineError: Error, Equatable, LocalizedError {
@@ -63,7 +65,8 @@ public struct Engine: Sendable {
     /// and never become part of a search.
     public func ask(
         _ question: String, attachments: String = "", photos: [AttachedPhoto] = [], history: [ChatMessage] = [], scope: AccessScope,
-        model: (any LanguageModel)?, embedder: (any Embedder)?, usesMemory: Bool, now: Date = .now
+        model: (any LanguageModel)?, embedder: (any Embedder)?, usesMemory: Bool,
+        albums: @escaping @Sendable () async -> [PhotoAlbum] = { [] }, now: Date = .now
     ) -> AsyncThrowingStream<EngineEvent, any Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
@@ -104,14 +107,24 @@ public struct Engine: Sendable {
                     // the search agrees by finding nothing.
                     let didSearch = !plan.calls.isEmpty && (plan.isPersonal || !hits.isEmpty)
                     if let model {
+                        var answer = ""
                         let memories = usesMemory ? try await library.memories().filter { $0.isRelevant(to: question) } : []
-                        let full = attachments.isEmpty ? question : "\(question)\n\nAttached by the user:\n\(attachments)"
+                        let wanted = hits.isEmpty ? [] : askedChanges(question, scope: scope)
+                        var full = attachments.isEmpty ? question : "\(question)\n\nAttached by the user:\n\(attachments)"
+                        // Asked to add or rename something, small models claim that they did.
+                        if !wanted.isEmpty { full += "\n\nOnly write about the results. You can’t change or add anything yourself. The app offers the change below your answer." }
                         let prompt = Self.answerPrompt(
                             full, history: history, hits: hits, didSearch: didSearch,
                             memories: memories, photos: photos, basis: basis, now: now)
                         for try await part in model.stream(prompt, options: GenerationOptions()) {
+                            answer += part
                             continuation.yield(.text(part))
                         }
+                        // The answer counts, even if nothing follows from it.
+                        let changes = (try? await followUps(
+                            to: answer, question, wanted: wanted, hits: hits, scope: scope, albums: albums, model: model, now: now)) ?? []
+                        try Task.checkCancellation()
+                        if !changes.isEmpty { continuation.yield(.changes(changes)) }
                     }
                     continuation.finish()
                 } catch {
@@ -120,6 +133,32 @@ public struct Engine: Sendable {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    /// Changes that the question asks for in plain words, of Things that are on.
+    func askedChanges(_ question: String, scope: AccessScope) -> Set<CustomThing.Proposal> {
+        Set(things.changes.filter { change in
+            guard let tool = registry.definition(change.tool), (try? scope.check(tool)) != nil else { return false }
+            return change.isAskedFor(question)
+        }.map(\.id))
+    }
+
+    /// What was asked for, or else what a Thing makes of the items that the answer cites.
+    private func followUps(
+        to answer: String, _ question: String, wanted: Set<CustomThing.Proposal>, hits: [SearchHit], scope: AccessScope,
+        albums: @Sendable () async -> [PhotoAlbum], model: any LanguageModel, now: Date
+    ) async throws -> [CustomThing.Change] {
+        if !wanted.isEmpty {
+            return try await changes(wanted, asking: question, answer: answer, hits: hits, albums: await albums(), model: model, now: now)
+        }
+        let cited = Citation.numbers(in: answer).filter { $0 <= min(hits.count, 10) }.map { hits[$0 - 1] }
+        guard !cited.isEmpty else { return [] }
+        let context = SuggestionContext(library: library, scope: scope, now: now)
+        for module in things.modules where scope.enabledThings.contains(module.id) {
+            let found = try await module.followUps(to: cited, in: context)
+            if !found.isEmpty { return Array(found.prefix(1)) }
+        }
+        return []
     }
 
     /// What the model is asked for. It isn't asked which source to use: small models

@@ -77,6 +77,8 @@ final class MailInterface: ThingInterface {
         return Array(found.sorted { ($0.created ?? .distantPast) > ($1.created ?? .distantPast) }.prefix(request.limit))
     }
 
+    let examples = ["Did I get a booking confirmation?", "What do I need to answer?"]
+
     func leftForeground() { stop() }
 
     func accessEnded(_ sources: Set<SourceKind>, account: String) {
@@ -96,6 +98,12 @@ final class MailInterface: ThingInterface {
 
     func element(_ context: ElementContext) -> AnyView? {
         switch context.place {
+        case .source: context.resources.first.map { mail in
+            // "Name (address)", of which the name is enough here.
+            SmallCard(
+                title: mail.details["from"]?.components(separatedBy: " (").first ?? mail.title,
+                lines: [mail.created?.formatted(date: .abbreviated, time: .omitted), mail.details["attachments"]].compactMap(\.self)).erased
+        }
         case .page where context.data.canRead(.gmail): MailPage(mail: self, data: context.data).erased
         case .action where context.data.canRead(.gmail):
             Button(findings == nil ? "Check Mail" : "Check Again") { Task { await self.check(context.data) } }

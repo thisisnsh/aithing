@@ -21,6 +21,10 @@ public struct ChatMessage: Identifiable, Hashable, Codable, Sendable {
     public var photos: Int?
     /// What an answer about a photo rests on.
     public var basis: PhotoBasis?
+    /// Where the answer was looked for. Nil if nothing was searched, or if it wasn't kept yet.
+    public var searched: [SourceKind]?
+    /// Changes that follow from the answer. Approving them is up to the user.
+    public var changes: [CustomThing.Change]?
     public let created: Date
 
     public init(
@@ -120,6 +124,15 @@ extension Library {
             "SELECT body FROM messages WHERE conversation = ? ORDER BY created",
             [.text(conversation.uuidString)]) { try? JSONDecoder().decode(ChatMessage.self, from: $0.data(0)) }
             .compactMap(\.self)
+    }
+
+    /// Chats with all of these words in the title or in one message.
+    public func conversations(matching text: String) throws -> [Conversation] {
+        let words = text.split(whereSeparator: \.isWhitespace)
+        let all = try conversations()
+        guard !words.isEmpty else { return all }
+        func matches(_ text: String) -> Bool { words.allSatisfy { text.localizedStandardContains($0) } }
+        return try all.filter { try matches($0.title) || messages(in: $0.id).contains { matches($0.text) } }
     }
 
     public func deleteConversation(_ id: Conversation.ID) throws {

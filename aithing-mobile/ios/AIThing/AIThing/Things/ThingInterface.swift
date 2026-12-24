@@ -53,8 +53,20 @@ protocol ThingInterface {
     func element(_ context: ElementContext) -> AnyView?
     /// Another page of this Thing, opened with `Route.part`.
     func part(_ name: String, _ data: ThingData) -> AnyView?
+    /// Questions to start a chat with, best first.
+    var examples: [String] { get }
+    /// What can be done with items that came up somewhere, each of which opens a review.
+    func actions(for items: [Resource], _ data: ThingData) -> [ItemAction]
     /// Looks something up for another Thing.
     func find(_ feature: FeatureID, _ request: FeatureRequest, _ data: ThingData) async throws -> [Resource]
+}
+
+/// A change that starts from an item, such as renaming a file below an answer.
+struct ItemAction: Identifiable {
+    let label: String
+    let symbol: String
+    let request: ReviewRequest
+    var id: String { label }
 }
 
 /// What one Thing can ask another for.
@@ -76,6 +88,8 @@ extension ThingInterface {
     func element(_ context: ElementContext) -> AnyView? { nil }
     func part(_ name: String, _ data: ThingData) -> AnyView? { nil }
     func find(_ feature: FeatureID, _ request: FeatureRequest, _ data: ThingData) async throws -> [Resource] { [] }
+    var examples: [String] { [] }
+    func actions(for items: [Resource], _ data: ThingData) -> [ItemAction] { [] }
 }
 
 /// What an element is about.

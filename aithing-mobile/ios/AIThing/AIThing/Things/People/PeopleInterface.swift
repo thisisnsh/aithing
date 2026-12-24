@@ -19,6 +19,7 @@ final class PeopleInterface: ThingInterface {
         switch context.place {
         case .lead: context.offer?.items.first.map { ContactPicture(identifier: $0.identifier, side: 112).erased }
         case .row: context.offer?.items.first.map { ContactPicture(identifier: $0.identifier).erased }
+        case .source: context.resources.first?.person.map { Face(person: $0, side: 60).frame(maxWidth: .infinity, maxHeight: .infinity).erased }
         case .page: PeopleSection(data: context.data).erased
         case .detail: context.offer?.items.first.map { ContactOffer(contact: $0, data: context.data).erased }
         case .borrowed where context.feature?.id == .whosComing: context.resources.first.map { FacesRow(event: $0, data: context.data).erased }

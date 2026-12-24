@@ -442,7 +442,13 @@ final class Services {
 
     private func albums(for thing: CustomThing) async -> [PhotoAlbum] {
         guard thing.proposals.contains(.addToAlbum), app.scope.readableSources.contains(.photos) else { return [] }
-        return await Task.detached { PhotoSource.contentsOfAlbums() }.value
+        return await albumContents()()
+    }
+
+    /// Every album with what is in it, read when it's asked for.
+    func albumContents() -> @Sendable () async -> [PhotoAlbum] {
+        guard app.scope.readableSources.contains(.photos) else { return { [] } }
+        return { await Task.detached { PhotoSource.contentsOfAlbums() }.value }
     }
 
     /// A run that waits for the user to look at what it sends.
@@ -459,7 +465,7 @@ final class Services {
         let prepared = try await engine.prepareRemote(thing, scope: app.scope, embedder: models.embedder())
         return RemoteRun(thing: thing, prepared: prepared, request: DisclosureRequest(
             question: prepared.question, items: prepared.context, provider: choice.provider, model: choice.model.name,
-            usesWebSearch: thing.usesWebSearch && choice.model.capabilities.contains(.webSearch)))
+            usesWebSearch: thing.usesWebSearch && choice.model.capabilities.contains(.webSearch), isFound: true))
     }
 
     /// Call only after the user pressed Send on the review of this run.

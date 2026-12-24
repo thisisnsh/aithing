@@ -39,6 +39,24 @@ extension Resource {
     }
 }
 
+extension ExecutionEnvironment {
+    var label: String {
+        switch self {
+        case .onDevice: "On this iPhone"
+        case .selfHosted: "Your server"
+        case .cloud: "Cloud"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .onDevice: "iphone"
+        case .selfHosted: "server.rack"
+        case .cloud: "cloud"
+        }
+    }
+}
+
 // The presentation of sources, used wherever one is named.
 extension SourceKind {
     var name: String {

@@ -45,6 +45,12 @@ final class Router {
 
     func push(_ route: Route) { path.append(route) }
 
+    /// The menu is behind Home, so it goes there first.
+    func openMenu() {
+        path = []
+        isMenuOpen = true
+    }
+
     /// From the menu, which leaves nothing behind but Home.
     func show(_ route: Route) {
         path = [route]
