@@ -16,16 +16,16 @@ struct ThingDetailView: View {
             }
 
             if model.isEnabled(thing) {
-                ForEach(thing.sources, id: \.self) { source in
-                    if source.isLive {
-                        GoogleSection(source: source)
-                    } else if source == .files {
+                let live = thing.sources.filter(\.isLive)
+                ForEach(thing.sources.filter { !$0.isLive }, id: \.self) { source in
+                    if source == .files {
                         FoldersSection()
                     } else {
                         SourceSection(source: source)
                         if source == .nativeCalendar, model.scope.readableSources.contains(source) { CalendarsSection() }
                     }
                 }
+                if !live.isEmpty { GoogleSection(sources: live) }
             }
         }
         .navigationTitle(thing.name)

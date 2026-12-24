@@ -60,12 +60,13 @@ How things were checked:
 | MA-05 | Partial | Words and dates, as Gmail matches them. Not by meaning |
 | MA-06 | Built | Tests. Reads the best three conversations in full |
 | MA-07 | Partial | When asked. Nothing is looked for without a question |
-| MA-08 | Not built | Attachments aren't read |
+| MA-08 | Partial | Tests. Attachment names are shown. Google's Gmail server has no tool to read them. Files saved to Drive can be read |
 | MA-09, MA-10 | Partial | Mail appears next to files, photos and events in answers, and opens in Gmail. No suggestions from mail |
 | MA-11 | Built | The app has no permission or tool to change mail |
+| Drive, Tasks, Contacts | Built | Not in the specification. Tests. Read only, in the Google Thing and in custom Things. **No real account has signed in** |
 | MA-12 | Built | Tests. No index. Answers go after 30 days and on disconnecting |
 | CA-01, CA-04 | Built | Simulator. A year back and ahead |
-| CA-02, CA-13 | Built | Tests. Separate from Mail, read only. **No real account has signed in**. Google calendars already on the iPhone also appear through EventKit |
+| CA-02, CA-13 | Built | Tests. Allowed separately from Mail, read only. **No real account has signed in**. Google calendars already on the iPhone also appear through EventKit |
 | CA-03 | Built | By hand |
 | CA-05, CA-06, CA-11 | Built | Tests |
 | CA-07, CA-08 | Built | Tests. Email isn't part of the briefing |

@@ -8,6 +8,7 @@ extension ThingContract {
         case .files: "folder"
         case .calendar: "calendar"
         case .mail: "envelope"
+        case .google: "person.crop.circle.badge.checkmark"
         default: "square.dashed"
         }
     }
@@ -42,6 +43,23 @@ extension SourceKind {
         case .nativeCalendar: "iPhone Calendars"
         case .gmail: "Gmail"
         case .googleCalendar: "Google Calendar"
+        case .googleDrive: "Google Drive"
+        case .googleTasks: "Google Tasks"
+        case .googleContacts: "Google Contacts"
+        }
+    }
+}
+
+extension SourceKind {
+    var symbol: String {
+        switch self {
+        case .photos: "photo.on.rectangle"
+        case .files: "folder"
+        case .nativeCalendar, .googleCalendar: "calendar"
+        case .gmail: "envelope"
+        case .googleDrive: "externaldrive"
+        case .googleTasks: "checklist"
+        case .googleContacts: "person.crop.circle"
         }
     }
 }

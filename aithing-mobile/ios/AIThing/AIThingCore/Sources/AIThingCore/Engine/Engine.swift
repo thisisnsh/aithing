@@ -123,6 +123,8 @@ public struct Engine: Sendable {
         // Sources on the iPhone come first, so they win over a copy from elsewhere.
         let sources = scope.readableSources.sorted { ($0.isLive ? 1 : 0, $0.rawValue) < ($1.isLive ? 1 : 0, $1.rawValue) }
             .filter { source in
+                // A contact is a name and an address, so it's looked up only when asked for.
+                if source == .googleContacts { return named.contains(source) }
                 if named.isEmpty || named.contains(source) { return true }
                 // Asking for email means email. Otherwise everything on the iPhone counts,
                 // and an account is searched only if nothing else was named.
@@ -139,12 +141,12 @@ public struct Engine: Sendable {
             return sources.filter { !($0.isLive && isChat) }.map { source in
                 // Small models drop names from the search, so mail gets the question itself.
                 // A follow-up like "what did they say?" only makes sense reworded.
-                let isReworded = source == .photos || source == .googleCalendar || (source == .gmail && !history.isEmpty)
+                let isReworded = source == .photos || source == .googleCalendar || (source.isLive && !history.isEmpty)
                 let reworded = lookup.map(\.query).flatMap { $0.isEmpty ? nil : String($0.prefix(200)) }
                 var arguments: [String: ArgumentValue] = [
                     "query": .string(isReworded ? reworded ?? question : question)]
                 // A document's date is when it was saved, which is rarely what was meant.
-                if source != .files {
+                if source != .files && source != .googleDrive {
                     arguments["after"] = after.map(ArgumentValue.date)
                     arguments["before"] = before.map(ArgumentValue.date)
                 }
@@ -158,7 +160,7 @@ public struct Engine: Sendable {
         let format = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
         func day(_ offset: Double) -> String { now.addingTimeInterval(offset * 86_400).formatted(format) }
         let instructions = """
-            Turn the user's message into a search of their own photos, files, calendar and email. Reply with JSON.
+            Turn the user's message into a search of their own photos, files, calendar, tasks and email. Reply with JSON.
             Today is \(now.formatted(.dateTime.weekday(.wide))), \(day(0)).
             "personal": false only for greetings, general knowledge and writing help. true for anything about \
             the user, their things, plans, messages, documents or pictures, and whenever you are unsure.
@@ -197,9 +199,18 @@ public struct Engine: Sendable {
             (["calendar", "calendars", "meeting", "meetings", "event", "events", "appointment", "appointments", "schedule"],
              [.nativeCalendar, .googleCalendar]),
             (["photo", "photos", "picture", "pictures", "screenshot", "screenshots", "video", "videos"], [.photos]),
-            (["file", "files", "pdf", "folder", "folders"], [.files]),
+            (["file", "files", "pdf", "folder", "folders"], [.files, .googleDrive]),
+            (["drive", "gdrive", "spreadsheet", "spreadsheets"], [.googleDrive]),
+            (["task", "tasks", "todo", "todos"], [.googleTasks]),
+            (["contact", "contacts"], [.googleContacts]),
         ]
-        return names.reduce(into: []) { if !words.isDisjoint(with: $1.0) { $0.formUnion($1.1) } }
+        var found: Set<SourceKind> = names.reduce(into: []) { if !words.isDisjoint(with: $1.0) { $0.formUnion($1.1) } }
+        if ["email address", "e-mail address", "'s email", "’s email"].contains(where: text.lowercased().contains) {
+            found.insert(.googleContacts)
+        }
+        // "My Google files" means the ones in Drive.
+        if words.contains("google"), found.contains(where: \.isLive) { found = found.filter(\.isLive) }
+        return found
     }
 
     static func isGreeting(_ text: String) -> Bool {
@@ -355,10 +366,15 @@ public struct Engine: Sendable {
                 case .document: "file saved: "
                 case .message: "received: "
                 case .photo, .screenshot, .video: "taken: "
+                case .task: "due: "
+                case .contact: "added: "
                 }
                 parts.append(label + text)
             }
             if let sender = resource.details["from"], !sender.isEmpty { parts.append("from: \(quoted(sender))") }
+            if let email = resource.details["email"] { parts.append("email address: \(quoted(email))") }
+            if let names = resource.details["attachments"] { parts.append("attached files, not read: \(quoted(names))") }
+            if resource.details["completed"] == "true" { parts.append("status: done") }
             if let place = resource.details["location"], !place.isEmpty { parts.append("where: \(quoted(place))") }
             let excerpt = quoted(hit.excerpt).prefix(700)
             if !excerpt.isEmpty { parts.append("text: \(excerpt)") }

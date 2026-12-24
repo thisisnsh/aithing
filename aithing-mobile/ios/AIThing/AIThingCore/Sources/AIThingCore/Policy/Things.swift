@@ -9,6 +9,7 @@ public struct ThingID: RawRepresentable, Hashable, Codable, Sendable {
     public static let files = ThingID(rawValue: "builtin.files")
     public static let mail = ThingID(rawValue: "builtin.mail")
     public static let calendar = ThingID(rawValue: "builtin.calendar")
+    public static let google = ThingID(rawValue: "builtin.google")
 }
 
 public enum ThingTrigger: String, Codable, Sendable {
@@ -75,6 +76,10 @@ public struct ThingContract: Identifiable, Equatable, Sendable {
             id: .mail, name: "Mail",
             purpose: "Find reservations, deadlines and follow-ups in Gmail.",
             sources: [.gmail]),
+        ThingContract(
+            id: .google, name: "Google",
+            purpose: "Search Gmail, Google Calendar, Drive, Tasks and Contacts together. It can only read.",
+            sources: SourceKind.google),
     ]
 }
 

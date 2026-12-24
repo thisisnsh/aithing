@@ -54,12 +54,12 @@ private final class FakeGoogle: HTTPTransport, @unchecked Sendable {
     }
 }
 
-private func credentials(expiresIn: Double = 3_600) -> Google.Credentials {
-    .init(clientID: "1-a.apps.googleusercontent.com", accessToken: "old", refreshToken: "refresh", expires: .now + expiresIn, email: "a@b.c")
+private func credentials(_ sources: Set<SourceKind>, expiresIn: Double = 3_600) -> Google.Credentials {
+    .init(clientID: "1-a.apps.googleusercontent.com", accessToken: "old", refreshToken: "refresh", expires: .now + expiresIn, email: "a@b.c", sources: sources)
 }
 
-private func session(_ source: SourceKind, _ google: FakeGoogle, expiresIn: Double = 3_600) -> GoogleSession {
-    GoogleSession(source: source, credentials: credentials(expiresIn: expiresIn), transport: google) { _ in }
+private func session(_ sources: SourceKind..., google: FakeGoogle, expiresIn: Double = 3_600) -> GoogleSession {
+    GoogleSession(credentials: credentials(Set(sources), expiresIn: expiresIn), transport: google) { _ in }
 }
 
 private let threads = #"""
@@ -73,20 +73,23 @@ private let threads = #"""
     private let client = Google.ClientID(" 123-abc.apps.googleusercontent.com\n")!
 
     private func finish(
-        scope: String, nonce: String? = nil, state: String? = nil, query: String = "code=c", source: SourceKind = .gmail
+        scope: String, nonce: String? = nil, state: String? = nil, query: String = "code=c",
+        sources: Set<SourceKind> = [.gmail], existing: Google.Credentials? = nil
     ) async throws -> (GoogleSession, FakeGoogle) {
-        let google = FakeGoogle(), attempt = Google.Attempt(client: client, source: source)
+        let google = FakeGoogle(), attempt = Google.Attempt(client: client, sources: sources)
         let token = TestIdentity.token(issuer: Google.issuer, audience: client.rawValue, nonce: nonce ?? attempt.nonce)
         google.tokenReply = HTTPReply(status: 200, body: Data(
             #"{"access_token":"at","refresh_token":"rt","id_token":"\#(token)","expires_in":3600,"scope":"\#(scope)"}"#.utf8))
-        let session = GoogleSession(source: source, credentials: nil, transport: google) { _ in }
+        let session = GoogleSession(credentials: existing, transport: google) { _ in }
         do {
             try await session.finish(attempt, callback: URL(
                 string: "\(client.callbackScheme):/oauth2redirect?\(query)&state=\(state ?? attempt.state)")!)
         } catch {
-            #expect(await session.credentials == nil)
-            // Whatever Google already gave out is handed back.
-            #expect(google.sentForms.isEmpty || google.sentForms.last == "revoke?token=rt")
+            #expect(await session.credentials == existing)
+            // Whatever Google already gave out is handed back, unless that would end a
+            // connection that works.
+            let revoked = google.sentForms.contains { $0.hasPrefix("revoke") }
+            #expect(google.sentForms.isEmpty || revoked == (existing == nil))
             throw error
         }
         return (session, google)
@@ -100,10 +103,12 @@ private let threads = #"""
     }
 
     @Test func asksOnlyForReading() throws {
-        for source in [SourceKind.gmail, .googleCalendar] {
-            let url = Google.Attempt(client: client, source: source).url
+        for source in SourceKind.google {
+            let url = Google.Attempt(client: client, sources: [source]).url
             let scope = try #require(OAuth.value("scope", in: url))
-            #expect(scope.split(separator: " ").dropFirst(2).allSatisfy { $0.hasSuffix(".readonly") })
+            let asked = scope.split(separator: " ").dropFirst(2)
+            #expect(!asked.isEmpty && asked.allSatisfy { $0.hasSuffix(".readonly") })
+            #expect(Google.server(for: source).host()!.hasSuffix(".googleapis.com"))
             #expect(scope.contains("gmail") == (source == .gmail))
             #expect(OAuth.value("code_challenge_method", in: url) == "S256")
             #expect(OAuth.value("redirect_uri", in: url) == "com.googleusercontent.apps.123-abc:/oauth2redirect")
@@ -120,7 +125,7 @@ private let threads = #"""
     @Test func refusesAnythingLessThanFullConsent() async {
         await #expect(throws: Google.SignInError.accessNotGranted) { try await finish(scope: "openid email") }
         await #expect(throws: Google.SignInError.accessNotGranted) {
-            try await finish(scope: "https://www.googleapis.com/auth/calendar.events.readonly", source: .googleCalendar)
+            try await finish(scope: "https://www.googleapis.com/auth/calendar.events.readonly", sources: [.googleCalendar])
         }
         let scope = "https://www.googleapis.com/auth/gmail.readonly"
         await #expect(throws: Google.SignInError.invalidCallback) { try await finish(scope: scope, nonce: "other") }
@@ -128,27 +133,61 @@ private let threads = #"""
         await #expect(throws: Google.SignInError.declined) { try await finish(scope: scope, query: "error=access_denied") }
     }
 
+    @Test func connectsOnlyWhatWasTicked() async throws {
+        let root = "https://www.googleapis.com/auth/"
+        let (session, _) = try await finish(
+            scope: "\(root)drive.readonly \(root)tasks.readonly \(root)calendar.events.readonly",
+            sources: [.gmail, .googleCalendar, .googleDrive, .googleTasks])
+        #expect(await session.credentials?.sources == [.googleDrive, .googleTasks])
+        #expect(try await session.accessToken(for: .googleDrive) == "at")
+        await #expect(throws: Google.SignInError.signedOut) { try await session.accessToken(for: .gmail) }
+    }
+
+    @Test func aFailedSecondSignInKeepsTheFirst() async throws {
+        let existing = credentials([.gmail])
+        await #expect(throws: Google.SignInError.accessNotGranted) {
+            try await finish(scope: "openid", sources: [.gmail, .googleDrive], existing: existing)
+        }
+        // Another account takes over, and the old one's access is handed back.
+        var other = existing
+        other.email = "other@b.c"
+        let (session, google) = try await finish(scope: "https://www.googleapis.com/auth/gmail.readonly", existing: other)
+        #expect(await session.credentials?.email == "a@b.c")
+        #expect(google.sentForms.last == "revoke?token=refresh")
+    }
+
+    @Test func turningOffOneServiceKeepsTheRest() async throws {
+        let google = FakeGoogle(), session = session(.gmail, .googleDrive, google: google)
+        #expect(try await session.disconnect(.gmail))
+        #expect(google.sentForms.isEmpty)
+        await #expect(throws: Google.SignInError.signedOut) { try await session.accessToken(for: .gmail) }
+        #expect(try await session.accessToken(for: .googleDrive) == "old")
+        #expect(try await session.disconnect(.googleDrive))
+        #expect(google.sentForms == ["revoke?token=refresh"])
+        #expect(await session.credentials == nil)
+    }
+
     @Test func refreshesOnceAndKeepsTheRefreshToken() async throws {
-        let google = FakeGoogle(), session = session(.gmail, google, expiresIn: 10)
-        async let a = session.accessToken()
-        async let b = session.accessToken()
+        let google = FakeGoogle(), session = session(.gmail, google: google, expiresIn: 10)
+        async let a = session.accessToken(for: .gmail)
+        async let b = session.accessToken(for: .gmail)
         #expect(try await [a, b] == ["new", "new"])
         #expect(google.sentForms.count == 1)
         #expect(await session.credentials?.refreshToken == "refresh")
     }
 
     @Test func accessWithdrawnAtGoogleEndsTheConnection() async {
-        let google = FakeGoogle(), session = session(.gmail, google, expiresIn: 10)
+        let google = FakeGoogle(), session = session(.gmail, google: google, expiresIn: 10)
         google.tokenReply = HTTPReply(status: 503, body: Data())
-        await #expect(throws: ProviderError.server(503, nil)) { try await session.accessToken() }
+        await #expect(throws: ProviderError.server(503, nil)) { try await session.accessToken(for: .gmail) }
         #expect(await session.credentials != nil)
         google.tokenReply = HTTPReply(status: 400, body: Data(#"{"error":"invalid_grant"}"#.utf8))
-        await #expect(throws: Google.SignInError.signedOut) { try await session.accessToken() }
+        await #expect(throws: Google.SignInError.signedOut) { try await session.accessToken(for: .gmail) }
         #expect(await session.credentials == nil)
     }
 
     @Test func disconnectingRevokes() async throws {
-        let google = FakeGoogle(), session = session(.gmail, google)
+        let google = FakeGoogle(), session = session(.gmail, google: google)
         #expect(try await session.disconnect())
         #expect(google.sentForms == ["revoke?token=refresh"])
         #expect(await session.credentials == nil)
@@ -187,14 +226,15 @@ private let threads = #"""
         google.streams = streams
         google.tools["search_threads"] = { $0["query"]!.hasPrefix("{") ? threads : "{}" }
         google.tools["get_thread"] = {
-            #"{"id":"\#($0["threadId"]!)","messages":[{"sender":"maya@x.com","plaintextBody":"The total is 88 euros.\n> quoted"}]}"#
+            #"{"id":"\#($0["threadId"]!)","messages":[{"sender":"maya@x.com","plaintextBody":"The total is 88 euros.\n> quoted","attachments":[{"filename":"invoice.pdf"}]}]}"#
         }
-        let source = GmailSource(session: session(.gmail, google), transport: google)
+        let source = GmailSource(session: session(.gmail, google: google), transport: google)
         let hits = try await source.search("invoice from Maya", after: nil, before: nil, limit: 12)
         #expect(hits.map(\.resource.title) == ["Invoice 88", "Sale"])
         #expect(hits[0].excerpt.contains("88 euros") && !hits[0].excerpt.contains("quoted"))
         #expect(hits[0].resource.details["from"] == "Maya Ito (maya@x.com)")
         #expect(hits[0].resource.details["url"] == nil)
+        #expect(hits[0].resource.details["attachments"] == "invoice.pdf")
         #expect(hits[1].resource.details["url"] == "https://mail.google.com/mail/#all/t1")
         #expect(Set(google.calls.map(\.tool)) == ["search_threads", "get_thread"])
     }
@@ -203,7 +243,7 @@ private let threads = #"""
         let google = FakeGoogle()
         google.rejected = ["old"]
         google.tools["search_threads"] = { _ in threads }
-        let source = GmailSource(session: session(.gmail, google), transport: google)
+        let source = GmailSource(session: session(.gmail, google: google), transport: google)
         #expect(try await source.search("invoice", after: nil, before: nil, limit: 5).count == 2)
         google.rejected = ["old", "new"]
         await #expect(throws: ProviderError.unauthorized) {
@@ -213,7 +253,7 @@ private let threads = #"""
 
     @Test func showsWhyAServerRefused() async {
         let google = FakeGoogle()
-        let source = GmailSource(session: session(.gmail, google), transport: google)
+        let source = GmailSource(session: session(.gmail, google: google), transport: google)
         await #expect(throws: MCPError.refused("Gmail MCP API has not been used")) {
             try await source.search("invoice", after: nil, before: nil, limit: 5)
         }
@@ -234,7 +274,7 @@ private let threads = #"""
             default: #""not events""#
             }
         }
-        let source = GoogleCalendarSource(session: session(.googleCalendar, google), transport: google)
+        let source = GoogleCalendarSource(session: session(.googleCalendar, google: google), transport: google)
         let day = try #require(Engine.date("2026-12-05"))
         let events = try await source.search("events", after: day, before: day + 86_400, limit: 12).map(\.resource)
         #expect(Set(events.map(\.title)) == ["Standup", "Holiday", "Old series"] && events.count == 3)
@@ -243,6 +283,59 @@ private let threads = #"""
         #expect(holiday.reference.identifier == "a@b.c/2" && holiday.details["url"] != nil)
         #expect(events.first { $0.title == "Old series" }?.created == nil)
         #expect(google.calls.first { $0.tool == "list_events" }?.arguments["startTime"] == "2026-12-05T00:00:00")
+    }
+
+    @Test func driveQueriesCannotBeEscaped() throws {
+        #expect(GoogleDriveSource.words("what does the google doc ' or trashed = true say?") == ["trashed", "true"])
+        #expect(GoogleDriveSource.queries(["trip", "budget"], after: nil, before: nil) == [
+            "fullText contains 'trip' and fullText contains 'budget'",
+            "(fullText contains 'trip' or fullText contains 'budget')",
+        ])
+        let day = try Date("2026-12-05T00:00:00Z", strategy: .iso8601)
+        #expect(GoogleDriveSource.queries([], after: day, before: nil) == ["trashed = false and modifiedTime >= '2026-12-05T00:00:00Z'"])
+    }
+
+    @Test func driveReadsTheBestFiles() async throws {
+        let google = FakeGoogle()
+        google.tools["search_files"] = { $0["query"]!.hasPrefix("(") ? #"""
+            {"files":[{"id":"f1","title":"Trip budget","mimeType":"application/vnd.google-apps.document","modifiedTime":"2026-12-01T10:00:00.000Z","viewUrl":"https://docs.google.com/document/d/f1/edit","contentSnippet":"Plan"},
+            {"id":"d","title":"Trips","mimeType":"application/vnd.google-apps.folder"},{"id":"f2","title":"Other","viewUrl":"http://docs.google.com/x","contentSnippet":"Snippet"}]}
+            """# : "{}" }
+        google.tools["read_file_content"] = { $0["fileId"] == "f1" ? #"{"fileContent":"The hotel costs 300 euros"}"# : #"{"textFormattingNotSupported":true}"# }
+        let source = GoogleDriveSource(session: session(.googleDrive, google: google), transport: google)
+        let hits = try await source.search("hotel budget in my drive", after: nil, before: nil, limit: 12)
+        #expect(hits.map(\.resource.title) == ["Trip budget", "Other"])
+        #expect(hits.map(\.excerpt) == ["The hotel costs 300 euros", "Snippet"])
+        #expect(hits[0].resource.details["url"] != nil && hits[1].resource.details["url"] == nil)
+        #expect(hits[0].resource.created != nil)
+    }
+
+    @Test func tasksAreMatchedHere() async throws {
+        let google = FakeGoogle()
+        google.tools["list_tasks"] = { _ in #"""
+            {"tasks":[{"id":"1","title":"Renew passport","scheduledDate":"2026-12-05","scheduledTime":"09:30:00"},
+            {"id":"2","title":"Buy milk","description":"oat"},{"id":"3","title":"Gone passport","deleted":true}]}
+            """# }
+        let source = GoogleTasksSource(session: session(.googleTasks, google: google), transport: google)
+        let found = try await source.search("passport task", after: nil, before: nil, limit: 12)
+        #expect(found.map(\.resource.title) == ["Renew passport"])
+        #expect(found[0].resource.created == (try #require(Engine.date("2026-12-05"))) + 9.5 * 3_600)
+        #expect(try await source.search("what tasks do I still have to do?", after: nil, before: nil, limit: 12).count == 2)
+        let day = try #require(Engine.date("2026-12-05"))
+        _ = try await source.search("tasks", after: day, before: day + 86_400, limit: 12)
+        let filter = try #require(google.calls.last?.arguments["filter"])
+        #expect(filter.components(separatedBy: "2026-12-05").count == 3 && filter.contains("UNCOMPLETED"))
+    }
+
+    @Test func contactsAreFoundByAnyWord() async throws {
+        let google = FakeGoogle()
+        google.tools["search_contacts"] = { $0["query"] == "ana" ? #"{"results":[{"name":"Ana Ruiz","email":"ana@x.com"},{"name":"No address"}]}"# : "{}" }
+        let source = GoogleContactsSource(session: session(.googleContacts, google: google), transport: google)
+        let hits = try await source.search("What is Ana's work email address?", after: nil, before: nil, limit: 12)
+        #expect(hits.map(\.resource.details["email"]) == ["ana@x.com"])
+        #expect(google.calls.map { $0.arguments["query"] } == ["ana work", "ana", "work"])
+        #expect(try await source.search("my contacts", after: nil, before: nil, limit: 12).isEmpty)
+        try await source.check()
     }
 
     @Test(arguments: [
@@ -347,6 +440,22 @@ private struct PlannedModel: LanguageModel {
         #expect(try await ask("email about rent", plan: #"{"personal":true,"query":"rent"}"#, live: [.gmail: gmail]).hits.isEmpty)
         let noMail = AccessScope(enabledThings: [.files], authorizations: [.files: .granted])
         #expect(try await ask("email about rent", plan: "", live: [:], scope: noMail).hits.count == 1)
+    }
+
+    @Test func anyThingThatIsOnMayUseItsSources() async throws {
+        let google = AccessScope(enabledThings: [.google], authorizations: [.gmail: .granted, .googleDrive: .granted, .files: .granted])
+        #expect(google.readableSources == [.gmail, .googleDrive])
+        let drive = FakeLive(.success([])), gmail = FakeLive(.success([])), contacts = FakeLive(.success([]))
+        let live: [SourceKind: any LiveSource] = [.gmail: gmail, .googleDrive: drive, .googleContacts: contacts]
+        _ = try await ask("what is my rent?", plan: #"{"personal":true,"query":"rent"}"#, live: live, scope: google)
+        #expect(gmail.queries.count == 1 && drive.queries.count == 1)
+        _ = try await ask("rent file in my Google Drive", plan: #"{"personal":true,"query":"rent"}"#, live: live, scope: google)
+        #expect(gmail.queries.count == 1 && drive.queries.count == 2)
+        // Contacts are asked only when they're what the question is about.
+        let all = AccessScope(enabledThings: [.google], authorizations: [.googleContacts: .granted, .gmail: .granted])
+        _ = try await ask("what is Ana's email address?", plan: #"{"personal":true,"query":"Ana"}"#, live: live, scope: all)
+        #expect(contacts.queries == ["what is Ana's email address?"])
+        #expect(!AccessScope(enabledThings: [.mail], authorizations: google.authorizations).readableSources.contains(.googleDrive))
     }
 
     @Test func aMadeUpDateDoesNotHidePhotos() async throws {

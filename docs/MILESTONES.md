@@ -20,11 +20,11 @@ The order follows section 15 of the [specification](SPECIFICATION.md). Status by
 
 Checked on December 23, 2026 against the linked pages. Recheck before building on them.
 
-### Google: Gmail and Google Calendar — open for testing, closed for release
+### Google — open for testing, closed for release
 
 Sources: [MCP servers](https://developers.google.com/workspace/guides/configure-mcp-servers), [MCP security](https://developers.google.com/workspace/guides/configure-mcp-security), [AI Tools Addendum](https://workspace.google.com/terms/ai-tools/), [user data policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy), [exemptions](https://support.google.com/cloud/answer/13464323)
 
-- The Addendum says AI tools **must use a Google MCP**. Gmail and Calendar have official MCP servers, and the app uses only those.
+- The Addendum says AI tools **must use a Google MCP**. Gmail, Calendar, Drive, Tasks and Contacts have official MCP servers, and the app uses only those. They need the same OAuth client and permissions as the REST APIs, so switching to REST would gain nothing.
 - Data may be processed only for active tasks the user authorized. Embeddings and memory indexes are named among the things that can't be kept for more than 30 days, and nothing may be kept after disconnecting. So the app searches live and keeps no index. This replaces the local mail index that MA-04 and MA-05 describe.
 - Google data can't be used for training, fine-tuning or evaluation sets.
 - The pages don't say whether answers kept in conversations on the device are allowed. The app deletes them after 30 days and on disconnecting.
@@ -33,7 +33,9 @@ Sources: [MCP servers](https://developers.google.com/workspace/guides/configure-
 
 **To use it now:** make a client for your own account, as described in [ARCHITECTURE.md](ARCHITECTURE.md#setting-up-a-google-client). Google allows this without verification.
 
-**To release it:** make a client for the public, publish a privacy policy that covers this app, and pass Google's verification. Reading Gmail is a restricted permission, and Google's page asks for a yearly security assessment with no exception for apps that keep data on the device. Until then, at most 100 people can use an unverified client.
+**To release it:** make a client for the public, publish a privacy policy that covers this app, and pass Google's verification. Until then, at most 100 people can use an unverified client.
+
+**The security assessment** depends on the permission, not on MCP. Reading Gmail and Drive are restricted permissions. The [Gmail](https://developers.google.com/workspace/gmail/api/auth/scopes) and [Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) pages ask for an assessment "if you store restricted scope data on servers (or transmit)". AI Thing has no server, and results go straight from Google to the iPhone. But Google's [help page](https://support.google.com/cloud/answer/13465431) asks for it every year without that condition, and no page says that apps without a server are exempt. Ask Google during verification. Drive also allows restricted permissions only for certain types of app, such as productivity tools.
 
 ### ChatGPT plan usage — built, unconfirmed on iOS
 

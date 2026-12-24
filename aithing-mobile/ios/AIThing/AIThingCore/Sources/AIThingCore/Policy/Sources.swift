@@ -6,14 +6,23 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
     case nativeCalendar
     case gmail
     case googleCalendar
+    case googleDrive
+    case googleTasks
+    case googleContacts
 
     /// Google-derived content carries its own transport, retention, training and
     /// sharing rules (MA-12, CA-13).
     public var isGoogleDerived: Bool {
-        self == .gmail || self == .googleCalendar
+        switch self {
+        case .gmail, .googleCalendar, .googleDrive, .googleTasks, .googleContacts: true
+        case .photos, .files, .nativeCalendar: false
+        }
     }
 
     public var isCalendar: Bool { self == .nativeCalendar || self == .googleCalendar }
+
+    /// Every service of a Google account that the app can read.
+    public static let google = allCases.filter(\.isGoogleDerived)
 
     /// Searched where it lives when the user asks. Nothing from it is indexed.
     public var isLive: Bool { isGoogleDerived }

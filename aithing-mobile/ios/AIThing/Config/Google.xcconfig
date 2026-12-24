@@ -1,0 +1,14 @@
+// The Google OAuth client this build signs in with. Empty means the app asks for one.
+//
+// To add AI Thing's own client, create one of the type "iOS" in the Google Cloud console
+// for the bundle ID com.thisisnsh.aithing.ios, with "Use this client for an AI-powered
+// agent" turned on. Then paste its ID here:
+//
+//     GOOGLE_CLIENT_ID = 1234567890-abc123.apps.googleusercontent.com
+//
+// An iOS client has no secret, so its ID can be public. docs/ARCHITECTURE.md has the
+// steps, and docs/MILESTONES.md what Google asks for before a release.
+GOOGLE_CLIENT_ID =
+
+// Keeps a client of your own out of the repository. The file is ignored by git.
+#include? "Google.local.xcconfig"

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Read-only access to Gmail and Google Calendar through Google's own MCP servers,
+/// Read-only access to a Google account through Google's own MCP servers,
 /// which its terms require for AI tools. Checked on December 23, 2026 against
 /// developers.google.com/workspace/guides/configure-mcp-servers.
 public enum Google {
@@ -9,9 +9,6 @@ public enum Google {
     static let tokenURL = URL(string: "https://oauth2.googleapis.com/token")!
     static let revokeURL = URL(string: "https://oauth2.googleapis.com/revoke")!
     static let keysURL = URL(string: "https://www.googleapis.com/oauth2/v3/certs")!
-    // The variants without tools that send or delete.
-    static let gmailServer = URL(string: "https://gmailmcp.googleapis.com/mcp/v1self")!
-    static let calendarServer = URL(string: "https://calendarmcp.googleapis.com/mcp/v1self")!
 
     /// Google's page for making a client that works only for one's own account.
     public static let personalSetup = URL(
@@ -21,12 +18,29 @@ public enum Google {
     /// setting says.
     public static let longestRetention: TimeInterval = 30 * 86_400
 
-    /// The narrowest permissions that allow searching. Each source asks for its own.
+    /// Where a source is searched. "v1self" is the variant with fewer tools, where Google
+    /// has one. Nothing but the read tools is ever called.
+    static func server(for source: SourceKind) -> URL {
+        let address: String = switch source {
+        case .gmail: "https://gmailmcp.googleapis.com/mcp/v1self"
+        case .googleCalendar: "https://calendarmcp.googleapis.com/mcp/v1self"
+        case .googleDrive: "https://drivemcp.googleapis.com/mcp/v1self"
+        case .googleTasks: "https://tasksmcp.googleapis.com/mcp/v1"
+        case .googleContacts: "https://people.googleapis.com/mcp/v1"
+        case .photos, .files, .nativeCalendar: preconditionFailure("Not a Google source")
+        }
+        return URL(string: address)!
+    }
+
+    /// The narrowest permissions that allow searching. Each source needs its own.
     static func scopes(for source: SourceKind) -> [String] {
         let root = "https://www.googleapis.com/auth/"
         return switch source {
         case .gmail: [root + "gmail.readonly"]
         case .googleCalendar: [root + "calendar.events.readonly", root + "calendar.calendarlist.readonly"]
+        case .googleDrive: [root + "drive.readonly"]
+        case .googleTasks: [root + "tasks.readonly"]
+        case .googleContacts: [root + "contacts.readonly"]
         case .photos, .files, .nativeCalendar: []
         }
     }
@@ -55,6 +69,8 @@ public enum Google {
         var refreshToken: String
         var expires: Date
         public var email: String
+        /// What the user allowed and hasn't turned off here.
+        public internal(set) var sources: Set<SourceKind>
     }
 
     public enum SignInError: Error, Equatable, LocalizedError {
@@ -76,19 +92,23 @@ public enum Google {
     public struct Attempt: Sendable {
         public let url: URL
         public let client: ClientID
-        let source: SourceKind
+        let sources: Set<SourceKind>
         let state = OAuth.random()
         let nonce = OAuth.random()
         let verifier = OAuth.random()
 
-        public init(client: ClientID, source: SourceKind) {
+        /// `sources` is everything that should be connected afterward. Google can't add to
+        /// an earlier permission in an iPhone app, so those already connected are asked
+        /// for again.
+        public init(client: ClientID, sources: Set<SourceKind>) {
             self.client = client
-            self.source = source
+            self.sources = sources
+            let scopes = SourceKind.allCases.filter(sources.contains).flatMap(scopes(for:))
             url = OAuth.url(authorizeURL, [
                 URLQueryItem(name: "client_id", value: client.rawValue),
                 URLQueryItem(name: "response_type", value: "code"),
                 URLQueryItem(name: "redirect_uri", value: client.redirectURI),
-                URLQueryItem(name: "scope", value: (["openid", "email"] + scopes(for: source)).joined(separator: " ")),
+                URLQueryItem(name: "scope", value: (["openid", "email"] + scopes).joined(separator: " ")),
                 URLQueryItem(name: "state", value: state),
                 URLQueryItem(name: "nonce", value: nonce),
                 URLQueryItem(name: "code_challenge_method", value: "S256"),
@@ -109,23 +129,27 @@ public enum Google {
     }
 }
 
-/// Keeps the connection for one source. Mail and calendar have their own, so allowing
-/// one says nothing about the other.
+/// Keeps the connection to one Google account. Each service is allowed on its own, and
+/// one that isn't on the list gets no token, whatever Google would accept.
 public actor GoogleSession {
-    public nonisolated let source: SourceKind
     public private(set) var credentials: Google.Credentials?
     private let transport: any HTTPTransport
     private let save: @Sendable (Google.Credentials?) throws -> Void
     private var refreshing: Task<String, any Error>?
 
     public init(
-        source: SourceKind, credentials: Google.Credentials?, transport: any HTTPTransport = SecureTransport(),
+        credentials: Google.Credentials?, transport: any HTTPTransport = SecureTransport(),
         save: @escaping @Sendable (Google.Credentials?) throws -> Void
     ) {
-        self.source = source
         self.credentials = credentials
         self.transport = transport
         self.save = save
+    }
+
+    nonisolated func client(for source: SourceKind, transport: any HTTPTransport) -> MCPClient {
+        MCPClient(endpoint: Google.server(for: source), transport: transport) {
+            try await self.accessToken(for: source, isRejected: $0)
+        }
     }
 
     private struct TokenReply: Decodable {
@@ -136,32 +160,42 @@ public actor GoogleSession {
         let scope: String?
     }
 
+    /// Google lets people untick single permissions, so only the services that were
+    /// allowed get connected. Throws if there are none.
     public func finish(_ attempt: Google.Attempt, callback: URL, now: Date = .now) async throws {
         let code = try attempt.code(from: callback)
         let reply = try await token([
             "grant_type": "authorization_code", "client_id": attempt.client.rawValue, "code": code,
             "code_verifier": attempt.verifier, "redirect_uri": attempt.client.redirectURI,
         ])
-        // Google lets people untick single permissions, so being signed in isn't enough.
         let granted = Set((reply.scope ?? "").split(separator: " ").map(String.init))
-        guard attempt.source == source, granted.isSuperset(of: Google.scopes(for: source)), let refresh = reply.refresh_token else {
-            _ = await revoke(reply.refresh_token ?? reply.access_token)
+        let sources = attempt.sources.filter { granted.isSuperset(of: Google.scopes(for: $0)) }
+        guard !sources.isEmpty, let refresh = reply.refresh_token else {
+            await discard(reply.refresh_token ?? reply.access_token)
             throw Google.SignInError.accessNotGranted
         }
         let keys = try await transport.data(for: URLRequest(url: Google.keysURL)).body
         guard let idToken = reply.id_token, let claims = try? IdentityToken.verify(
             idToken, keys: keys, issuer: Google.issuer, audience: attempt.client.rawValue, nonce: attempt.nonce, now: now)
         else {
-            _ = await revoke(refresh)
+            await discard(refresh)
             throw Google.SignInError.invalidCallback
         }
+        let previous = credentials
         try store(Google.Credentials(
             clientID: attempt.client.rawValue, accessToken: reply.access_token, refreshToken: refresh,
-            expires: now.addingTimeInterval(reply.expires_in), email: claims.email ?? claims.sub))
+            expires: now.addingTimeInterval(reply.expires_in), email: claims.email ?? claims.sub, sources: sources))
+        if let previous, previous.email != credentials?.email { _ = await revoke(previous.refreshToken) }
     }
 
-    func accessToken(isRejected: Bool = false, now: Date = .now) async throws -> String {
-        guard let current = credentials else { throw Google.SignInError.signedOut }
+    /// Hands back what a failed sign-in gave out. Not while another connection exists,
+    /// because Google may end all of an account's access at once.
+    private func discard(_ token: String) async {
+        if credentials == nil { _ = await revoke(token) }
+    }
+
+    func accessToken(for source: SourceKind, isRejected: Bool = false, now: Date = .now) async throws -> String {
+        guard let current = credentials, current.sources.contains(source) else { throw Google.SignInError.signedOut }
         if !isRejected, current.expires > now.addingTimeInterval(120) { return current.accessToken }
         if let refreshing { return try await refreshing.value }
         let task = Task { try await refresh(current, now: now) }
@@ -177,7 +211,7 @@ public actor GoogleSession {
             ])
             // The user may have disconnected while this was on its way.
             guard credentials?.refreshToken == current.refreshToken else { throw Google.SignInError.signedOut }
-            var updated = current
+            var updated = credentials ?? current
             updated.accessToken = reply.access_token
             updated.refreshToken = reply.refresh_token ?? current.refreshToken
             updated.expires = now.addingTimeInterval(reply.expires_in)
@@ -188,6 +222,15 @@ public actor GoogleSession {
             if credentials?.refreshToken == current.refreshToken { try store(nil) }
             throw Google.SignInError.signedOut
         }
+    }
+
+    /// Stops using one service. Google has no way to withdraw a single permission, so
+    /// it's withdrawn there with the last one. Returns false if Google couldn't be reached.
+    public func disconnect(_ source: SourceKind) async throws -> Bool {
+        guard var current = credentials, current.sources.remove(source) != nil else { return true }
+        if current.sources.isEmpty { return try await disconnect() }
+        try store(current)
+        return true
     }
 
     /// Withdraws access at Google, then removes it here. Returns false if Google

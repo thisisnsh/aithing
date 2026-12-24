@@ -15,6 +15,7 @@
 		4740C376D6E327B01EA56314 /* AIThing.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = AIThing.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		83CCFD7613A78AE6E85B9BEE /* AIThingCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = AIThingCore; path = AIThingCore; sourceTree = SOURCE_ROOT; };
 		A1A1A1A1A1A1A1A1A1A1A103 /* AIThingRuntime */ = {isa = PBXFileReference; lastKnownFileType = folder; name = AIThingRuntime; path = AIThingRuntime; sourceTree = SOURCE_ROOT; };
+		A1A1A1A1A1A1A1A1A1A1A10A /* Google.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Google.xcconfig; path = Config/Google.xcconfig; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -54,6 +55,7 @@
 			isa = PBXGroup;
 			children = (
 				0F9D717013FB4D5448E4EEC9 /* AIThing */,
+				A1A1A1A1A1A1A1A1A1A1A10A /* Google.xcconfig */,
 				FA926D466821E3FB3C5398F4 /* Packages */,
 				3DEB2C538B81FF1A0917019B /* Products */,
 			);
@@ -216,6 +218,7 @@
 		};
 		8921FD93F49DF7E7401F7DAD /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1A1A1A1A1A1A1A1A1A1A10A /* Google.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -308,6 +311,7 @@
 		};
 		DEEC5DF10E07007C22CB9A5F /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1A1A1A1A1A1A1A1A1A1A10A /* Google.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;

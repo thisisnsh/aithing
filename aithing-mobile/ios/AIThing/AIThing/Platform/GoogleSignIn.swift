@@ -8,8 +8,8 @@ import UIKit
 final class GoogleSignIn: NSObject, ASWebAuthenticationPresentationContextProviding {
     private var browser: ASWebAuthenticationSession?
 
-    func run(session: GoogleSession, client: Google.ClientID) async throws {
-        let attempt = Google.Attempt(client: client, source: session.source)
+    func run(session: GoogleSession, client: Google.ClientID, sources: Set<SourceKind>) async throws {
+        let attempt = Google.Attempt(client: client, sources: sources)
         defer { browser = nil }
         let callback: URL = try await withCheckedThrowingContinuation { continuation in
             // The system hands this scheme only to this sheet, so it needs no registration.
@@ -31,7 +31,7 @@ final class GoogleSignIn: NSObject, ASWebAuthenticationPresentationContextProvid
 }
 
 extension Google {
-    /// The client this build came with. Empty in builds from source, where people use
-    /// their own.
+    /// The client this build came with, from Config/Google.xcconfig. Without one, people
+    /// enter their own.
     static let builtInClient = (Bundle.main.infoDictionary?["GoogleClientID"] as? String).flatMap(ClientID.init)
 }

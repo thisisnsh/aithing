@@ -14,6 +14,8 @@ extension ResourceKind {
         case .document: "doc.text"
         case .event: "calendar"
         case .message: "envelope"
+        case .task: "checklist"
+        case .contact: "person.crop.circle"
         }
     }
 
@@ -25,6 +27,8 @@ extension ResourceKind {
         case .document: "Document"
         case .event: "Event"
         case .message: "Message"
+        case .task: "Task"
+        case .contact: "Contact"
         }
     }
 }
@@ -71,7 +75,7 @@ struct ResourceRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(resource.title)
                     .lineLimit(2)
-                Text([resource.when, resource.details["location"] ?? resource.details["folder"] ?? resource.details["from"]]
+                Text([resource.when, resource.details["location"] ?? resource.details["folder"] ?? resource.details["from"] ?? resource.details["email"]]
                     .compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -125,7 +129,7 @@ struct OriginalView: View {
             } else {
                 framed { missing("This event has changed or been deleted.") }
             }
-        case .gmail, .googleCalendar: framed { GoogleOriginal(resource: resource) }
+        case .gmail, .googleCalendar, .googleDrive, .googleTasks, .googleContacts: framed { GoogleOriginal(resource: resource) }
         }
     }
 
@@ -149,12 +153,24 @@ struct OriginalView: View {
 private struct GoogleOriginal: View {
     let resource: Resource
 
+    private var dateLabel: String {
+        switch resource.kind {
+        case .event: "When"
+        case .message: "Received"
+        case .task: "Due"
+        default: "Changed"
+        }
+    }
+
     var body: some View {
         List {
             Section {
                 Text(resource.title)
                 if let sender = resource.details["from"] { LabeledContent("From", value: sender) }
-                LabeledContent(resource.kind == .event ? "When" : "Received", value: resource.when)
+                if let email = resource.details["email"] { LabeledContent("Email") { Text(email).textSelection(.enabled) } }
+                if resource.created != nil { LabeledContent(dateLabel, value: resource.when) }
+                if let owner = resource.details["owner"] { LabeledContent("Owner", value: owner) }
+                if let files = resource.details["attachments"] { LabeledContent("Attached", value: files) }
                 if let place = resource.details["location"], !place.isEmpty { LabeledContent("Where", value: place) }
                 LabeledContent("Account", value: resource.reference.account)
             }

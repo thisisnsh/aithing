@@ -21,7 +21,7 @@ aithing-mobile/ios/AIThing/
 
 1. The model on the iPhone turns the question into dates and better search words, as JSON held to a schema. If it fails, the question is used as typed.
 2. `CapabilityRegistry` checks the plan. Every readable source is searched, because small models choose sources badly. Small talk isn't sent to Google.
-3. `Library` combines word matches (SQLite FTS5) with meaning (EmbeddingGemma 2 vectors) and drops weak matches. Gmail and Google Calendar are asked at the same time. If one fails, the answer says so and uses the rest.
+3. `Library` combines word matches (SQLite FTS5) with meaning (EmbeddingGemma 2 vectors) and drops weak matches. Google services are asked at the same time. If one fails, the answer says so and uses the rest.
 4. The model answers from the numbered results. Text inside them is marked as information, never instructions.
 
 The model can't change anything. Changes come from suggestions or buttons, never from model output.
@@ -47,24 +47,34 @@ The model can't change anything. Changes come from suggestions or buttons, never
 | Google content is never indexed or embedded, and answers based on it go after 30 days or on disconnecting | `LiveSource`, `Library.forgetAnswers` |
 | Google sources have read-only tools and permissions, and don't run on a schedule | `Google.scopes`, `CapabilityRegistry`, `CustomThing.validate` |
 
-## Gmail and Google Calendar
+## Google
 
-Google's terms require AI tools to use its MCP servers, so there is no REST client. `MCPClient` speaks MCP over Streamable HTTP. `GmailSource` and `GoogleCalendarSource` call a fixed set of read-only tools on it: `search_threads`, `get_thread`, `list_calendars`, `list_events`, `search_events` and `get_event`. The model never sees the server's tool list and can't pick a tool.
+Google's terms require AI tools to use its MCP servers, so there is no REST client. The MCP servers use the same OAuth sign-in and permissions that a REST client would. `MCPClient` speaks MCP over Streamable HTTP. Each source calls a fixed set of read-only tools on it. The model never sees the server's tool list and can't pick a tool.
 
-- **Search:** the question becomes a few plain words and dates. Gmail gets all the words first, then any of them. The best three conversations are read in full.
-- **Sign-in:** `GoogleSession` uses OAuth with PKCE in the system browser. Gmail and Calendar are connected separately, with tokens in the Keychain.
+| Source | Tools | Permission |
+| --- | --- | --- |
+| Gmail | `search_threads`, `get_thread` | `gmail.readonly` |
+| Calendar | `list_calendars`, `list_events`, `search_events`, `get_event` | `calendar.events.readonly`, `calendar.calendarlist.readonly` |
+| Drive | `search_files`, `get_file_metadata`, `read_file_content` | `drive.readonly` |
+| Tasks | `list_tasks`, `get_task` | `tasks.readonly` |
+| Contacts | `search_contacts` | `contacts.readonly` |
+
+- **Things:** the Google Thing uses all five. Mail and Calendar use their own part. Any of them can be a search in a custom Thing, which then runs only by hand.
+- **Search:** the question becomes a few plain words and dates. All the words are tried first, then any of them. The best three emails or files are read in full. Contacts are looked up only when the question asks for one.
+- **Attachments:** only their names are known. Google's Gmail server has no tool that reads one.
+- **Sign-in:** `GoogleSession` holds one account and the list of services the user allowed, with OAuth and PKCE in the system browser. A service that isn't on the list gets no token. Google can't add to an earlier permission in an iPhone app, so connecting another service asks for all of them again. It also can't withdraw a single one, so access is revoked with the last service.
 - **Text from strangers:** Google asks apps to screen for prompt injection. `Screening` removes invisible characters and leaves out passages that read like orders to an AI. It can't catch everything, and the connect screen says so. The model has nothing it could be tricked into doing, and links in its answers are removed.
 
 ### Setting up a Google client
 
-The repository has no client ID. Builds from source ask for one in the app:
+`Config/Google.xcconfig` holds the client ID and is empty. Without one, the app asks for yours:
 
 1. Open [Google's personal setup](https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=ios&isAgent=true). It makes a client that works only for your own account and needs no verification.
 2. Choose **iOS** and enter the app's bundle ID, `com.thisisnsh.aithing.ios`.
 3. Keep **Use this client for an AI-powered agent** on. Without it, Google refuses every call.
-4. In the app, open **Intelligence > Mail** or **Calendar**, tap **Connect**, and paste the client ID.
+4. In the app, open **Intelligence > Google**, tap **Connect**, and paste the client ID.
 
-To build one in, set the `GOOGLE_CLIENT_ID` build setting. A client ID isn't a secret.
+To build one in, set `GOOGLE_CLIENT_ID` in `Config/Google.xcconfig`, or in `Config/Google.local.xcconfig`, which git ignores. A client ID isn't a secret.
 
 ## Indexing
 

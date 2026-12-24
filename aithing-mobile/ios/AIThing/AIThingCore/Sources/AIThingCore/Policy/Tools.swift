@@ -98,8 +98,10 @@ public struct AccessScope: Sendable {
 
     /// Sources that are on but can't be read, so answers can say what they missed.
     public var unreadableSources: [SourceKind] {
-        ThingContract.builtIn.filter { enabledThings.contains($0.id) }
-            .flatMap { $0.expectedSources(authorizations) }.filter { authorizations[$0]?.canRead != true }
+        // Two Things can use the same source, such as Mail and Google.
+        let expected = Set(ThingContract.builtIn.filter { enabledThings.contains($0.id) }
+            .flatMap { $0.expectedSources(authorizations) })
+        return SourceKind.allCases.filter { expected.contains($0) && authorizations[$0]?.canRead != true }
     }
 
     /// A narrower scope, for a custom Thing or a single question. It can't add access.
@@ -110,7 +112,8 @@ public struct AccessScope: Sendable {
     }
 
     func check(_ tool: ToolDefinition) throws(PlanViolation) {
-        guard enabledThings.contains(tool.thing) else {
+        // Any Thing that is on may use its sources, whichever one a tool is listed under.
+        guard ThingContract.builtIn.contains(where: { enabledThings.contains($0.id) && $0.sources.contains(tool.source) }) else {
             throw .thingDisabled(tool.thing)
         }
         guard authorizations[tool.source]?.canRead == true else {

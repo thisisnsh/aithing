@@ -1,90 +1,143 @@
 import AIThingCore
 import SwiftUI
 
-/// One Google source: who it's connected to, what went wrong, and how to end it.
+/// The services of a Google account that a Thing uses: which are connected, what went
+/// wrong, and how to end it.
 struct GoogleSection: View {
     @Environment(AppModel.self) private var model
     @Environment(Services.self) private var services
-    let source: SourceKind
+    let sources: [SourceKind]
     @State private var isConnecting = false
-    @State private var isConfirming = false
+    @State private var ending: Ending?
     @State private var isWorking = false
+
+    private enum Ending: Hashable {
+        case source(SourceKind), everything
+
+        var name: String {
+            switch self {
+            case .source(let source): source.name
+            case .everything: "Google"
+            }
+        }
+    }
+
+    private var connected: [SourceKind] { sources.filter { services.googleAccounts[$0] != nil } }
 
     var body: some View {
         Section {
-            if let account = services.googleAccounts[source] {
+            if let account = services.googleAccounts.values.first {
                 LabeledContent("Account", value: account)
                 LabeledContent("Access", value: "Read only")
-                if let problem = services.googleProblems[source] {
-                    Label(problem, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(.orange)
-                }
-                Button("Disconnect", role: .destructive) { isConfirming = true }
-                    .disabled(isWorking)
-                    .confirmationDialog("Disconnect \(source.name)?", isPresented: $isConfirming, titleVisibility: .visible) {
-                        Button("Disconnect", role: .destructive, action: disconnect)
-                    } message: {
-                        Text("Conversations and results that used \(source.name) are deleted. If your other Google connection uses the same account, you may need to connect it again.")
+            }
+            ForEach(connected, id: \.self) { source in
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(source.name)
+                        if let problem = services.googleProblems[source] {
+                            Text(problem).font(.subheadline).foregroundStyle(.orange)
+                        }
                     }
-            } else {
-                Button("Connect \(source.name)") { isConnecting = true }
+                } icon: { Image(systemName: source.symbol) }
+                    .swipeActions { Button("Disconnect", role: .destructive) { ending = .source(source) } }
+            }
+            if connected.count < sources.count {
+                Button(connected.isEmpty ? "Connect \(sources.count == 1 ? sources[0].name : "Google")" : "Connect More") { isConnecting = true }
+            }
+            if let only = connected.first, sources.count == 1 {
+                Button("Disconnect", role: .destructive) { ending = .source(only) }.disabled(isWorking)
+            } else if !connected.isEmpty {
+                Button("Disconnect Google", role: .destructive) { ending = .everything }.disabled(isWorking)
             }
         } header: {
-            Text(source.name)
+            Text(sources.count == 1 ? sources[0].name : "Google Account")
         } footer: {
-            Text(services.googleAccounts[source] == nil
+            Text(connected.isEmpty
                 ? "Optional. You’ll see what is read before you sign in."
                 : "Searched when you ask. Nothing is copied to the index.")
         }
-        .sheet(isPresented: $isConnecting) { GoogleConnectView(source: source) }
+        .confirmationDialog(
+            "Disconnect \(ending?.name ?? "")?", isPresented: Binding(get: { ending != nil }, set: { if !$0 { ending = nil } }),
+            titleVisibility: .visible, presenting: ending
+        ) { ending in
+            Button("Disconnect", role: .destructive) { disconnect(ending) }
+        } message: { ending in
+            Text("Conversations and results that used \(ending == .everything ? "Google" : ending.name) are deleted.\(ending == .everything ? "" : " Google keeps listing this permission until you disconnect your other Google services too.")")
+        }
+        .sheet(isPresented: $isConnecting) { GoogleConnectView(offered: sources.filter { services.googleAccounts[$0] == nil }) }
     }
 
-    private func disconnect() {
+    private func disconnect(_ ending: Ending) {
         isWorking = true
         Task {
             defer { isWorking = false }
             do {
-                if try await !services.disconnectGoogle(source) {
+                let isConfirmed = switch ending {
+                case .source(let source): try await services.disconnectGoogle(source)
+                case .everything: try await services.disconnectGoogle()
+                }
+                if !isConfirmed {
                     model.alert = "Disconnected here, but Google didn’t confirm it. You can also remove AI Thing at myaccount.google.com/connections."
                 }
-            } catch { model.alert = "\(source.name) couldn’t be disconnected. \(error.localizedDescription)" }
+            } catch { model.alert = "\(ending.name) couldn’t be disconnected. \(error.localizedDescription)" }
+        }
+    }
+}
+
+private extension SourceKind {
+    /// What a Google service lets the app read.
+    var reads: String {
+        switch self {
+        case .gmail: "Subjects, senders, dates, text and attachment names of messages that match."
+        case .googleCalendar: "Titles, times, places, notes and guests’ replies, from the calendars in your list. Home shows today’s events."
+        case .googleDrive: "Names, dates, owners and text of files that match."
+        case .googleTasks: "Titles, notes and dates of your tasks."
+        case .googleContacts: "Names and email addresses that match, when you ask for one."
+        case .photos, .files, .nativeCalendar: ""
         }
     }
 }
 
 /// Says what is read, when and where it goes, right before Google's own consent page.
-private struct GoogleConnectView: View {
+struct GoogleConnectView: View {
     @Environment(AppModel.self) private var model
     @Environment(Services.self) private var services
     @Environment(\.dismiss) private var dismiss
-    let source: SourceKind
+    let offered: [SourceKind]
+    @State private var chosen: Set<SourceKind> = []
     @State private var clientID = ""
     @State private var isWorking = false
     @State private var problem: String?
 
     private var client: Google.ClientID? { Google.builtInClient ?? Google.ClientID(clientID) }
 
-    private var reads: String {
-        source == .gmail
-            ? "Subjects, senders, dates and text of messages that match what you ask. It can’t send, change or delete mail."
-            : "Titles, times, places, notes and guests’ replies for events, from the calendars in your list. It can’t change them."
-    }
-
-    private var moment: String {
-        source == .gmail
-            ? "When you ask a question in Ask, run a Thing that searches Gmail, or look at an item from it."
-            : "When you ask a question in Ask, run a Thing that searches Google Calendar, or look at an item from it. Home also shows today’s events."
-    }
-
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    point("What is read", reads, "eye")
-                    point("When", moment, "clock")
+                    ForEach(offered, id: \.self) { source in
+                        Toggle(isOn: Binding(
+                            get: { chosen.contains(source) },
+                            set: { if $0 { chosen.insert(source) } else { chosen.remove(source) } })
+                        ) {
+                            Label {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(source.name)
+                                    Text(source.reads).font(.subheadline).foregroundStyle(.secondary)
+                                }
+                            } icon: { Image(systemName: source.symbol) }
+                        }
+                    }
+                } header: { Text("What Is Read") } footer: {
+                    Text("AI Thing can’t send, change or delete anything in your Google account."
+                        + (services.googleAccounts.isEmpty ? "" : " Google will also ask again for what you’ve already connected."))
+                }
+                Section {
+                    point("When", "When you ask a question, run a Thing that searches Google, check your mail, or look at an item from it.", "clock")
                     point("What Google receives", "The search, which can include words from your conversation. AI Thing’s developer receives nothing.", "arrow.up.right")
                     point("Who reads the results", "Only the model on this iPhone. They’re never sent to ChatGPT or a server you added, and never used to train a model.", "iphone")
                     point("What is kept", "No copy or index. Answers stay in your conversations for up to 30 days, and are deleted when you disconnect.", "tray")
-                    point("Be careful", "A message or invitation can contain text meant to mislead an AI. AI Thing leaves out what it recognizes, but can’t catch everything. Check important answers.", "exclamationmark.shield")
+                    point("Be careful", "A message, file or invitation can contain text meant to mislead an AI. AI Thing leaves out what it recognizes, but can’t catch everything. Check important answers.", "exclamationmark.shield")
                 }
                 if Google.builtInClient == nil { setup }
                 if let problem {
@@ -92,15 +145,18 @@ private struct GoogleConnectView: View {
                 }
                 Section {
                     Button(isWorking ? "Connecting" : "Agree and Continue with Google", action: connect)
-                        .disabled(isWorking || client == nil)
+                        .disabled(isWorking || client == nil || chosen.isEmpty)
                 } footer: {
                     Text("AI Thing’s use of information received from Google APIs follows the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. AI Thing isn’t affiliated with Google.")
                 }
             }
-            .navigationTitle("Connect \(source.name)")
+            .navigationTitle(offered.count == 1 ? "Connect \(offered[0].name)" : "Connect Google")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(isWorking) } }
-            .onAppear { clientID = model.settings.googleClientID }
+            .onAppear {
+                clientID = model.settings.googleClientID
+                chosen = Set(offered)
+            }
             .interactiveDismissDisabled(isWorking)
         }
     }
@@ -141,8 +197,12 @@ private struct GoogleConnectView: View {
         Task {
             defer { isWorking = false }
             do {
-                try await services.connectGoogle(source, client: client)
+                let problems = try await services.connectGoogle(chosen, client: client)
                 dismiss()
+                if !problems.isEmpty {
+                    model.alert = problems.sorted { $0.key.name < $1.key.name }
+                        .map { "\($0.key.name) wasn’t connected. \($0.value)" }.joined(separator: "\n")
+                }
             } catch { problem = error.localizedDescription }
         }
     }

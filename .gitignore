@@ -182,3 +182,6 @@ yarn.lock
 *.safetensors
 *.gguf
 *.litertlm
+
+# A Google client of one's own
+Google.local.xcconfig

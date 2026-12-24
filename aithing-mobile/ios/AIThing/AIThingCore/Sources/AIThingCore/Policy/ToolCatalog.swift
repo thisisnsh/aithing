@@ -6,6 +6,9 @@ extension ToolID {
     public static let searchEvents = ToolID(rawValue: "calendar.search")
     public static let searchMail = ToolID(rawValue: "mail.search")
     public static let searchGoogleEvents = ToolID(rawValue: "googleCalendar.search")
+    public static let searchDrive = ToolID(rawValue: "googleDrive.search")
+    public static let searchTasks = ToolID(rawValue: "googleTasks.search")
+    public static let searchContacts = ToolID(rawValue: "googleContacts.search")
 
     public static let createAlbum = ToolID(rawValue: "photos.createAlbum")
     public static let addToAlbum = ToolID(rawValue: "photos.addToAlbum")
@@ -36,6 +39,12 @@ extension CapabilityRegistry {
                        parameters: searchParameters),
         ToolDefinition(id: .searchGoogleEvents, thing: .calendar, source: .googleCalendar, effect: .read,
                        parameters: searchParameters),
+        ToolDefinition(id: .searchDrive, thing: .google, source: .googleDrive, effect: .read,
+                       parameters: searchParameters),
+        ToolDefinition(id: .searchTasks, thing: .google, source: .googleTasks, effect: .read,
+                       parameters: searchParameters),
+        ToolDefinition(id: .searchContacts, thing: .google, source: .googleContacts, effect: .read,
+                       parameters: searchParameters),
         ToolDefinition(id: .createAlbum, thing: .photos, source: .photos, effect: .modify,
                        parameters: ["name": .init(.string), "photos": .init(.strings)]),
         ToolDefinition(id: .addToAlbum, thing: .photos, source: .photos, effect: .modify,
@@ -60,6 +69,9 @@ extension CapabilityRegistry {
         case .nativeCalendar: .searchEvents
         case .gmail: .searchMail
         case .googleCalendar: .searchGoogleEvents
+        case .googleDrive: .searchDrive
+        case .googleTasks: .searchTasks
+        case .googleContacts: .searchContacts
         }
     }
 }

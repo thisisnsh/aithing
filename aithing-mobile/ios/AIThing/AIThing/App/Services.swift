@@ -16,10 +16,10 @@ final class Services {
     let chatGPT: ChatGPTSession
     private let signIn = ChatGPTSignIn()
     private(set) var chatGPTAccount: ChatGPT.Credentials?
-    private let google: [SourceKind: GoogleSession]
+    private let google: GoogleSession
     private let live: [SourceKind: any LiveSource]
     private let googleSignIn = GoogleSignIn()
-    /// The address of the account each Google source is connected to.
+    /// The account behind each connected Google source.
     private(set) var googleAccounts: [SourceKind: String] = [:]
     /// Why a Google source last failed. Cleared when it works again.
     private(set) var googleProblems: [SourceKind: String] = [:]
@@ -49,30 +49,26 @@ final class Services {
         chatGPT = ChatGPTSession(credentials: saved) {
             try Keychain.write(try $0.map { try JSONEncoder().encode($0) }, ChatGPT.providerID)
         }
-        let ended = GoogleEnding()
-        var google: [SourceKind: GoogleSession] = [:], accounts: [SourceKind: String] = [:]
-        for source in SourceKind.allCases where source.isGoogleDerived {
-            let key = "google.\(source.rawValue)"
-            let saved = Keychain.read(key).flatMap { try? JSONDecoder().decode(Google.Credentials.self, from: $0) }
-            accounts[source] = saved?.email
-            google[source] = GoogleSession(source: source, credentials: saved) { credentials in
-                try Keychain.write(try credentials.map { try JSONEncoder().encode($0) }, key)
-                if credentials == nil { Task { @MainActor in await ended.action?(source) } }
-            }
+        let changed = GoogleChange()
+        let account = Keychain.read("google").flatMap { try? JSONDecoder().decode(Google.Credentials.self, from: $0) }
+        google = GoogleSession(credentials: account) { credentials in
+            try Keychain.write(try credentials.map { try JSONEncoder().encode($0) }, "google")
+            Task { @MainActor in await changed.action?() }
         }
-        self.google = google
         live = [
-            .gmail: GmailSource(session: google[.gmail]!), .googleCalendar: GoogleCalendarSource(session: google[.googleCalendar]!),
+            .gmail: GmailSource(session: google), .googleCalendar: GoogleCalendarSource(session: google),
+            .googleDrive: GoogleDriveSource(session: google), .googleTasks: GoogleTasksSource(session: google),
+            .googleContacts: GoogleContactsSource(session: google),
         ]
         engine = Engine(library: library, live: live)
-        googleAccounts = accounts
-        ended.action = { [weak self] in await self?.googleEnded($0) }
+        googleAccounts = Self.accounts(account)
+        changed.action = { [weak self] in await self?.googleSessionChanged() }
         indexer.onFinished = { [weak self] didChange in await self?.finishedAnalysis(didChange) }
         models.onInstalled = { [weak self] in self?.analyze(.automatic) }
         Task {
             try? await library.pruneHistory(olderThan: app.settings.historyDays)
             try? await library.forgetAnswers(
-                from: Set(google.keys), before: .now.addingTimeInterval(-Google.longestRetention))
+                from: Set(SourceKind.google), before: .now.addingTimeInterval(-Google.longestRetention))
             customThings = (try? await library.customThings()) ?? []
             await refreshHome()
         }
@@ -231,37 +227,61 @@ final class Services {
 
     // MARK: Google
 
-    func connectGoogle(_ source: SourceKind, client: Google.ClientID) async throws {
-        guard let session = google[source], let live = live[source] else { return }
-        try await googleSignIn.run(session: session, client: client)
-        do {
-            // Finds out now, not at the first question, if Google won't allow this client.
-            _ = try await live.search("", after: .now, before: .now.addingTimeInterval(86_400), limit: 1)
-        } catch {
-            _ = try? await session.disconnect()
-            throw error as? ProviderError == .unauthorized ? Google.SignInError.clientNotAccepted : error
+    /// Connects these services, next to the ones that already are. Returns those that
+    /// Google didn't allow or that didn't answer, and why.
+    func connectGoogle(_ sources: Set<SourceKind>, client: Google.ClientID) async throws -> [SourceKind: String] {
+        let wanted = sources.union(googleAccounts.keys)
+        try await googleSignIn.run(session: google, client: client, sources: wanted)
+        let allowed = await google.credentials?.sources ?? []
+        var problems: [SourceKind: String] = [:]
+        for source in wanted.subtracting(allowed) { problems[source] = "It wasn’t allowed on Google’s page." }
+        // Finds out now, not at the first question, if Google won't accept this client.
+        let checks = allowed.map { source in
+            let live = live[source]
+            return (source, Task { try await live?.check() })
         }
-        googleAccounts[source] = await session.credentials?.email
-        googleProblems[source] = nil
-        app.googleChanged()
+        var failures: [(SourceKind, any Error)] = []
+        for (source, check) in checks {
+            do { try await check.value } catch { failures.append((source, error)) }
+        }
+        for (source, error) in failures {
+            _ = try? await google.disconnect(source)
+            problems[source] = error.localizedDescription
+        }
+        await googleSessionChanged()
+        if googleAccounts.isEmpty {
+            throw failures.contains { $0.1 as? ProviderError == .unauthorized }
+                ? Google.SignInError.clientNotAccepted : failures.first?.1 ?? Google.SignInError.accessNotGranted
+        }
+        for source in googleAccounts.keys { googleProblems[source] = nil }
+        return problems
     }
 
     /// Returns false if Google couldn't confirm that access ended.
-    func disconnectGoogle(_ source: SourceKind) async throws -> Bool {
-        guard let session = google[source] else { return true }
-        return try await session.disconnect()
+    func disconnectGoogle(_ source: SourceKind) async throws -> Bool { try await google.disconnect(source) }
+
+    func disconnectGoogle() async throws -> Bool { try await google.disconnect() }
+
+    private static func accounts(_ credentials: Google.Credentials?) -> [SourceKind: String] {
+        guard let credentials else { return [:] }
+        return Dictionary(uniqueKeysWithValues: credentials.sources.map { ($0, credentials.email) })
     }
 
     /// Google's terms allow nothing to be kept once access ends, whoever ended it.
-    private func googleEnded(_ source: SourceKind) async {
-        guard googleAccounts.removeValue(forKey: source) != nil else { return }
-        liveItems = liveItems.filter { $0.key.source != source }
-        if source == .googleCalendar { liveToday = nil }
-        googleProblems[source] = nil
-        do { try await library.forgetAnswers(from: [source]) } catch {
-            app.alert = "Some answers based on \(source.name) couldn’t be deleted. \(error.localizedDescription)"
+    private func googleSessionChanged() async {
+        let accounts = Self.accounts(await google.credentials)
+        guard accounts != googleAccounts else { return }
+        let ended = Set(googleAccounts.filter { accounts[$0.key] != $0.value }.keys)
+        googleAccounts = accounts
+        if !ended.isEmpty {
+            liveItems = liveItems.filter { !ended.contains($0.key.source) }
+            if ended.contains(.googleCalendar) { liveToday = nil }
+            for source in ended { googleProblems[source] = nil }
+            do { try await library.forgetAnswers(from: ended) } catch {
+                app.alert = "Some answers based on Google couldn’t be deleted. \(error.localizedDescription)"
+            }
+            customThings = (try? await library.customThings()) ?? customThings
         }
-        customThings = (try? await library.customThings()) ?? customThings
         app.googleChanged()
     }
 
@@ -389,7 +409,7 @@ final class Services {
         googleProblems = [:]
         liveItems = [:]
         liveToday = nil
-        for session in google.values { _ = try? await session.disconnect() }
+        _ = try? await google.disconnect()
         Keychain.eraseAll()
         chatGPTAccount = nil
         customThings = []
@@ -399,8 +419,8 @@ final class Services {
     }
 }
 
-/// Lets a session report that it ended before `Services` exists to hear it.
+/// Lets the session report a change before `Services` exists to hear it.
 @MainActor
-private final class GoogleEnding {
-    var action: ((SourceKind) async -> Void)?
+private final class GoogleChange {
+    var action: (() async -> Void)?
 }

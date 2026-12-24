@@ -6,6 +6,14 @@ public protocol LiveSource: Sendable {
     func search(_ query: String, after: Date?, before: Date?, limit: Int) async throws -> [SearchHit]
     /// Details of an item an earlier answer cited. Nil if it's gone.
     func resource(_ reference: ResourceReference) async throws -> Resource?
+    /// Finds out right after connecting whether the service answers at all.
+    func check() async throws
+}
+
+extension LiveSource {
+    public func check() async throws {
+        _ = try await search("", after: .now, before: .now.addingTimeInterval(86_400), limit: 1)
+    }
 }
 
 /// Text that strangers wrote can try to give a model orders. The model has no way to
@@ -44,15 +52,15 @@ public struct GmailSource: LiveSource {
 
     public init(session: GoogleSession, transport: any HTTPTransport = SecureTransport()) {
         self.session = session
-        client = MCPClient(endpoint: Google.gmailServer, transport: transport) {
-            try await session.accessToken(isRejected: $0)
-        }
+        client = session.client(for: .gmail, transport: transport)
     }
 
     struct Message: Decodable, Sendable {
         struct Name: Decodable, Sendable { let displayName, emailAddress: String? }
+        struct Attachment: Decodable, Sendable { let filename: String? }
         let subject, snippet, sender, date, plaintextBody, viewUrl: String?
         let addressDisplayNames: [Name]?
+        let attachments: [Attachment]?
 
         var from: String {
             let name = addressDisplayNames?.first { $0.emailAddress == sender }?.displayName ?? ""
@@ -88,28 +96,31 @@ public struct GmailSource: LiveSource {
         }.enumerated().sorted { ($1.element.matches, $0.offset) < ($0.element.matches, $1.offset) }.map(\.element)
 
         // Results hold only a line or two, so the best ones are read in full.
-        let bodies = await withTaskGroup(of: (String, String).self) { group in
+        let read = await withTaskGroup(of: (String, Thread?).self) { group in
             for item in ranked.prefix(3) {
                 let id = item.resource.reference.identifier
                 group.addTask {
                     let thread: Thread? = try? await client.call("get_thread", Get(threadId: id, messageFormat: "PLAIN_TEXT"))
-                    return (id, thread.map(Self.text) ?? "")
+                    return (id, thread)
                 }
             }
             return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
         }
         try Task.checkCancellation()
         return ranked.enumerated().map { rank, item in
-            let body = bodies[item.resource.reference.identifier] ?? ""
+            let thread = read[item.resource.reference.identifier] ?? nil
+            let body = thread.map(Self.text) ?? ""
+            var resource = item.resource
+            resource.details["attachments"] = thread.flatMap(Self.attachments)
             return SearchHit(
-                resource: item.resource,
+                resource: resource,
                 excerpt: body.isEmpty ? Self.snippets(item.thread) : Self.passage(in: body, about: words),
                 score: 1 / Double(60 + rank), similarity: nil, matchedKeywords: item.matches > 0)
         }
     }
 
     public func resource(_ reference: ResourceReference) async throws -> Resource? {
-        let thread: Thread = try await client.call("get_thread", Get(threadId: reference.identifier, messageFormat: "MINIMAL"))
+        let thread: Thread = try await client.call("get_thread", Get(threadId: reference.identifier, messageFormat: "PLAIN_TEXT"))
         return Self.resource(thread, account: reference.account)
     }
 
@@ -163,9 +174,16 @@ public struct GmailSource: LiveSource {
         let subject = messages.lazy.compactMap(\.subject).first { !$0.isEmpty }
         var details = ["from": latest.from]
         details["url"] = (thread.viewUrl ?? latest.viewUrl).flatMap { LiveLink.checked($0, hosts: ["mail.google.com"]) }
+        details["attachments"] = attachments(thread)
         return Resource(
             reference: ResourceReference(source: .gmail, account: account, identifier: id), revision: "",
             kind: .message, title: subject ?? "(No subject)", created: latest.sent, details: details)
+    }
+
+    /// Names only. Google's server has no tool that reads an attachment.
+    static func attachments(_ thread: Thread) -> String? {
+        let names = (thread.messages ?? []).flatMap { $0.attachments ?? [] }.compactMap(\.filename).filter { !$0.isEmpty }
+        return names.isEmpty ? nil : names.prefix(10).map { String($0.prefix(80)) }.joined(separator: ", ")
     }
 
     private static func snippets(_ thread: Thread) -> String {
@@ -203,9 +221,7 @@ public struct GoogleCalendarSource: LiveSource {
 
     public init(session: GoogleSession, transport: any HTTPTransport = SecureTransport()) {
         self.session = session
-        client = MCPClient(endpoint: Google.calendarServer, transport: transport) {
-            try await session.accessToken(isRejected: $0)
-        }
+        client = session.client(for: .googleCalendar, transport: transport)
     }
 
     struct Event: Decodable, Sendable {
@@ -317,6 +333,11 @@ public struct GoogleCalendarSource: LiveSource {
 enum LiveDate {
     static func instant(_ text: String) -> Date? {
         (try? Date(text, strategy: .iso8601)) ?? (try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
+    }
+
+    /// A time without an offset, as "2026-12-24T09:30:00".
+    static func instant(_ text: String, in zone: TimeZone) -> Date? {
+        try? Date(text, strategy: Date.ISO8601FormatStyle(timeZone: zone).year().month().day().time(includingFractionalSeconds: false))
     }
 
     /// Midnight where the user is.

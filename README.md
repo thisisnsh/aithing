@@ -29,7 +29,7 @@ Search, ask about and organize your photos, files, calendar and mail, with model
 - **It stays on your iPhone by default.** There's no AI Thing account, server or analytics.
 - **Nothing changes without you.** You see the exact change first, approve it, and it's checked again before it happens.
 - **Other models are optional.** You can connect Ollama, a server that follows the OpenAI format, or your ChatGPT plan (beta). They get what you type, plus attachments you've reviewed. They can't see your library.
-- **Google is optional too.** Gmail and Google Calendar are read-only and searched when you ask, through Google's own servers. The results are read by the model on your iPhone and never indexed.
+- **Google is optional too.** Gmail, Calendar, Drive, Tasks and Contacts are read-only and searched when you ask, through Google's own servers. The results are read by the model on your iPhone and never indexed.
 
 Models make mistakes. Answers list their sources so you can check them.
 
@@ -47,7 +47,7 @@ open aithing/aithing-mobile/ios/AIThing/AIThing.xcodeproj
 2. Run it on your iPhone. The first build takes several minutes.
 3. In the app, open **Intelligence > On This iPhone** and get **EmbeddingGemma 2** and **Qwen3.5 2B**.
 
-To connect Gmail or Google Calendar, you need [your own Google client ID](docs/ARCHITECTURE.md#setting-up-a-google-client).
+To connect a Google account, you need [your own Google client ID](docs/ARCHITECTURE.md#setting-up-a-google-client).
 
 The simulator works too, but models don't run there, so search matches words only.
 
