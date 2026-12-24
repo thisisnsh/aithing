@@ -26,6 +26,8 @@ struct PhotosConnector: Connector {
 
     // MARK: Reading
 
+    func observe(_ changed: @escaping @Sendable () -> Void) -> AnyObject? { PhotoChanges(changed) }
+
     func read(_ pass: ReadingPass) async throws -> Bool {
         let current = await Task.detached { PhotoSource.allRevisions() }.value
         var assets: [String: PHAsset] = [:]
@@ -159,4 +161,19 @@ struct PhotosConnector: Connector {
             message: "\(verb) “\(album.localizedTitle ?? "")” with \(count) of \(assets.count) photos.",
             outcome: count == assets.count ? .succeeded : count > 0 ? .partial : .failed, undo: undo)
     }
+}
+
+/// Hears about new, edited and deleted photos.
+private final class PhotoChanges: NSObject, PHPhotoLibraryChangeObserver {
+    private let changed: @Sendable () -> Void
+
+    init(_ changed: @escaping @Sendable () -> Void) {
+        self.changed = changed
+        super.init()
+        PHPhotoLibrary.shared().register(self)
+    }
+
+    deinit { PHPhotoLibrary.shared().unregisterChangeObserver(self) }
+
+    func photoLibraryDidChange(_ change: PHChange) { changed() }
 }

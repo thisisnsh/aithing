@@ -26,6 +26,10 @@ struct ContactsConnector: Connector {
         return authorization()
     }
 
+    func observe(_ changed: @escaping @Sendable () -> Void) -> AnyObject? {
+        NotificationCenter.default.addObserver(forName: .CNContactStoreDidChange, object: nil, queue: nil) { _ in changed() }
+    }
+
     func read(_ pass: ReadingPass) async throws -> Bool {
         let contacts = try await Task.detached { try Self.contacts() }.value
         return try await IndexPass.run(

@@ -21,6 +21,10 @@ final class AppModel {
     /// Where a notification leads. Cleared once it's open.
     var destination: Notice.Target?
 
+    @ObservationIgnored private var refreshing: Task<Void, Never>?
+    @ObservationIgnored private var waiting: Task<Void, Never>?
+    /// Tells when a source on this iPhone changes.
+    @ObservationIgnored private var observers: [SourceKind: AnyObject] = [:]
     private let directory: URL
     private let settingsStore: ProtectedStore<AppSettings>
     private let folderStore: ProtectedStore<[AuthorizedFolder]>
@@ -71,18 +75,46 @@ final class AppModel {
             refreshAuthorizations()
         }
         services?.indexer.isEmbeddingPaused = false
+        keepRefreshing()
         Task {
             await Notifications.removePlanned()
             await services?.models.runtime.resume()
             await services?.refreshChatGPTAccount()
             services?.analyze(.automatic)
+            services?.lookFurther()
             await services?.refreshHome()
+        }
+    }
+
+    /// Between two looks for something new while the app is open.
+    private static let pause = Duration.seconds(45)
+
+    private func keepRefreshing() {
+        refreshing?.cancel()
+        refreshing = Task {
+            while true {
+                do { try await Task.sleep(for: Self.pause) } catch { return }
+                // Saving power is worth more than being a minute ahead.
+                if settings.hasCompletedOnboarding, !ProcessInfo.processInfo.isLowPowerModeEnabled { services?.refresh() }
+            }
+        }
+    }
+
+    /// Several changes in a row, such as a burst of photos, are one look.
+    private func sourceChanged() {
+        guard isActive, settings.hasCompletedOnboarding else { return }
+        waiting?.cancel()
+        waiting = Task {
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            services?.refresh()
         }
     }
 
     /// Before the app reaches the background, so that no GPU work is left there. iOS ends
     /// apps that use the GPU in the background, unless it agreed to that.
     func becameInactive() {
+        refreshing?.cancel()
+        services?.stopLookingFurther()
         guard let indexer = services?.indexer else { return }
         if !indexer.continued.isGoingOn {
             indexer.stop()
@@ -121,6 +153,9 @@ final class AppModel {
             }
         }
         authorizations = states
+        for connector in connectors where connector.authorization().canRead && observers[connector.source] == nil {
+            observers[connector.source] = connector.observe { [weak self] in Task { @MainActor in self?.sourceChanged() } }
+        }
         // What was learned from a source goes when its permission does (PI-10).
         for (source, state) in states where state == .denied || state == .restricted || state == .insufficient {
             Task { try? await services?.library.remove(source: source) }

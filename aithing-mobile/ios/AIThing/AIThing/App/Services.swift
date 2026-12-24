@@ -11,6 +11,7 @@ final class Services {
     let models: ModelStore
     let indexer: Indexer
     let actions: ActionRunner
+    let links: Links
     let chatGPT: ChatGPTSession
     private let signIn = ChatGPTSignIn()
     private(set) var chatGPTAccount: ChatGPT.Credentials?
@@ -34,6 +35,7 @@ final class Services {
     @ObservationIgnored private var liveItems: [ResourceReference: Resource] = [:]
     /// Suggestions are looked for once per launch and after something changed.
     @ObservationIgnored private var needsInsights = true
+    @ObservationIgnored private var further: Task<Void, Never>?
     /// Some depend on the day, such as birthdays.
     @ObservationIgnored private var insightsDay: Date?
     @ObservationIgnored private var phraseVectors: (space: EmbeddingSpace, phrases: [String: String], vectors: [String: [Float]])?
@@ -56,6 +58,7 @@ final class Services {
             Task { @MainActor in await changed.action?() }
         }
         engine = Engine(library: library, things: Things.registry, live: google)
+        links = Links(library: library, engine: engine) { [unowned app] in app.scope }
         googleAccounts = google.accounts
         changed.action = { [weak self] in await self?.googleChanged() }
         indexer.onFinished = { [weak self] didChange, reason in await self?.finishedAnalysis(didChange, reason) }
@@ -65,6 +68,9 @@ final class Services {
             try? await library.forgetAnswers(
                 from: Set(SourceKind.google), before: .now.addingTimeInterval(-Google.longestRetention))
             customThings = (try? await library.customThings()) ?? []
+            // Access can end while the app isn't running, or while something is being noted.
+            try? await library.keepClues(only: googleAccounts.flatMap { account in account.sources.map { (source: $0, account: account.email) } })
+            await links.update()
             await refreshHome()
         }
     }
@@ -77,6 +83,52 @@ final class Services {
         indexer.start(reason, startedByUser: startedByUser || reason == .requested) { [unowned app] in app.scope.readableSources }
     }
 
+    /// While the app is open: a quiet look at everything, every so often and when a source
+    /// says that something changed.
+    func refresh() {
+        analyze(.refresh)
+        lookFurther()
+    }
+
+    /// The user pulled down.
+    func refreshNow() {
+        analyze(.requested)
+        lookFurther()
+    }
+
+    /// Reads accounts that the user lets it watch, and lets the model think about links. Both
+    /// can take a while, so nothing waits for them. The model does what the user asks first.
+    func lookFurther() {
+        guard further == nil, app.isActive, app.settings.hasCompletedOnboarding else { return }
+        further = Task {
+            defer { further = nil }
+            var didChange = await watchAccounts()
+            if didChange { await links.update() }
+            if !Task.isCancelled, let model = localModel(.workflow, .background) { didChange = await links.think(model) || didChange }
+            if didChange, !Task.isCancelled { await refreshHome() }
+        }
+    }
+
+    func stopLookingFurther() { further?.cancel() }
+
+    private func watchAccounts() async -> Bool {
+        guard !app.settings.watchedSources.isEmpty else { return false }
+        var didChange = false
+        for (interface, data) in activeInterfaces where !Task.isCancelled { didChange = await interface.watch(data) || didChange }
+        return didChange
+    }
+
+    /// Turns reading an account on its own on or off. Off deletes what it had noted.
+    func setWatched(_ source: SourceKind, _ isOn: Bool) async {
+        app.update { if isOn { $0.watchedSources.insert(source) } else { $0.watchedSources.remove(source) } }
+        if isOn { return lookFurther() }
+        stopLookingFurther()
+        await further?.value
+        do { try await library.forgetClues(from: source) } catch { app.alert = "Some notes from \(source.name) couldn’t be deleted. \(error.localizedDescription)" }
+        await links.update()
+        await refreshHome()
+    }
+
     /// What may be read or suggested has changed.
     func scopeChanged() { needsInsights = true }
 
@@ -86,25 +138,27 @@ final class Services {
         if reason == .brief, !Task.isCancelled {
             // Working out everything takes longer than iOS gives here, so the rest waits.
             if didChange { await refreshSuggestions(isBrief: true) }
+            // By rules only, because no model may run here.
+            if await watchAccounts() { await links.update() }
             return await refreshHome()
         }
         // A stopped pass is picked up again later, and suggestions wait until then.
         guard !Task.isCancelled else { return await refreshHome() }
+        let isNews = needsInsights
         if needsInsights {
             needsInsights = false
             insightsDay = today
             await refreshSuggestions()
         }
+        if reason == .background, await watchAccounts() { await links.update() }
         await runDueThings(didChange: didChange)
-        await refreshHome()
+        // Most quiet looks find nothing, and then only times move on.
+        if reason == .refresh, !isNews { await refreshOffers() } else { await refreshHome() }
     }
 
     /// Asks every Thing that is on. One that fails doesn't take the others with it.
     private func refreshSuggestions(isBrief: Bool = false) async {
-        let context = SuggestionContext(
-            library: library, scope: app.scope, space: models.embedder()?.space,
-            albums: { await Task.detached { PhotoSource.contentsOfAlbums() }.value },
-            embed: { [weak self] in await self?.vectors(for: $0) ?? [:] })
+        let context = suggestionContext()
         for thing in app.scope.activeThings {
             guard let module = Things.registry.module(thing.id) else { continue }
             do {
@@ -118,9 +172,19 @@ final class Services {
                 app.alert = "Suggestions for \(thing.name) couldn’t be updated. \(error.localizedDescription)"
             }
         }
-        guard !isBrief, app.settings.usesPersonalization else { return }
+        guard !isBrief else { return }
+        await links.read(context)
+        await links.update()
+        guard app.settings.usesPersonalization else { return }
         try? await library.inferPreferences(things: Things.registry)
         try? await library.inferPeople(scope: app.scope)
+    }
+
+    func suggestionContext() -> SuggestionContext {
+        SuggestionContext(
+            library: library, scope: app.scope, space: models.embedder()?.space,
+            albums: { await Task.detached { PhotoSource.contentsOfAlbums() }.value },
+            embed: { [weak self] in await self?.vectors(for: $0) ?? [:] })
     }
 
     /// Made once per launch, and only while the app is open, because it needs the GPU.
@@ -156,8 +220,11 @@ final class Services {
         app.scope.activeThings.compactMap { thing in Things.interface(thing.id).map { ($0, ThingData(self, thing: thing.id)) } }
     }
 
+    /// For Home. What belongs to a linked group is one line there, and the rest is on its page.
+    var offers: [Offer] { allOffers.withoutJoined(links.groups, in: Things.registry) }
+
     /// Everything worth a look, best first, across all Things that are on.
-    var offers: [Offer] {
+    var allOffers: [Offer] {
         let others = activeInterfaces.flatMap { $0.offers($1) }
         return ThingRegistry.rank(saved, with: others).filter { !hiddenOffers.contains($0.id) }
     }
@@ -220,7 +287,7 @@ final class Services {
     // MARK: Models
 
     /// The model for work with personal data. Always on this iPhone.
-    func localModel(_ role: ModelRole) -> LocalLanguageModel? {
+    func localModel(_ role: ModelRole, _ priority: ModelRuntime.Priority = .interactive) -> LocalLanguageModel? {
         let descriptors = models.languages.map(\.descriptor)
         let assigned = app.settings.assignments[role].flatMap { id in descriptors.contains { $0.id == id } ? id : nil }
         let policy = RoutingPolicy(assignments: assigned.map { [role: $0] } ?? [:])
@@ -228,7 +295,7 @@ final class Services {
         let router = ModelRouter(models: models.languages.sorted { $0.size > $1.size }.map(\.descriptor))
         guard ModelRuntime.isSupported, let route = try? router.route(
             ModelRequest(role: role, capabilities: role == .vision ? [.textGeneration, .vision] : [.textGeneration], usesPersonalData: true), policy: policy) else { return nil }
-        return models.language(route.model.id)
+        return models.language(route.model.id, priority)
     }
 
     struct RemoteChoice {
@@ -332,14 +399,21 @@ final class Services {
         for account in before {
             let ended = account.sources.subtracting(now.first { $0.email == account.email }?.sources ?? [])
             guard !ended.isEmpty else { continue }
+            // What is being read from it right now must not be noted afterward.
+            if !hasEnded {
+                stopLookingFurther()
+                await further?.value
+            }
             hasEnded = true
             liveItems = liveItems.filter { $0.key.account != account.email || !ended.contains($0.key.source) }
             for interface in Things.interfaces { interface.accessEnded(ended, account: account.email) }
             for source in ended { googleProblems[.init(source, account.email)] = nil }
-            do { try await library.forgetAnswers(from: ended, account: account.email) } catch {
-                app.alert = "Some answers based on Google couldn’t be deleted. \(error.localizedDescription)"
-            }
+            do {
+                try await library.forgetAnswers(from: ended, account: account.email)
+                try await library.forgetClues(from: ended, account: account.email)
+            } catch { app.alert = "Some answers based on Google couldn’t be deleted. \(error.localizedDescription)" }
         }
+        if hasEnded { await links.update() }
         if hasEnded { customThings = (try? await library.customThings()) ?? customThings }
         app.googleChanged()
     }
@@ -551,7 +625,10 @@ final class Services {
 
     func eraseAll() async throws {
         indexer.stop()
+        stopLookingFurther()
+        await further?.value
         for interface in Things.interfaces { interface.forget() }
+        links.forget()
         await indexer.waitUntilStopped()
         actions.revokeAll()
         try await library.eraseAll()

@@ -45,6 +45,8 @@ private struct RouteView: View {
     var body: some View {
         switch route {
         case .suggestions: AllOffersPage()
+        case .links: AllLinksPage()
+        case .link(let id): LinkPage(id: id)
         case .offer(let offer): OfferPage(offer: offer)
         case .dismissed: DismissedPage()
         case .thing(let id): if let thing = Things.registry.contract(id) { ThingPage(thing: thing) }

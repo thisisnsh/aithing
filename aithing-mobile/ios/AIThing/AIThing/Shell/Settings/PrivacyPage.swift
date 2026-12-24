@@ -32,6 +32,7 @@ struct PrivacyPage: View {
                     get: { model.settings.notifies }, set: { value in Task { await model.setNotifications(value) } }))
             }
             .padding(.top, 20)
+            Note("Leave AI Thing in the app switcher. If you swipe it away, iOS stops the checks until you open it again.")
             ReadingGroup(indexer: services.indexer, check: { services.analyze(.requested) })
             stored
         }

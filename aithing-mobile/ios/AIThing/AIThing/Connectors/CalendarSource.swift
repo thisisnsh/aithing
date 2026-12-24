@@ -14,6 +14,11 @@ final class CalendarSource: @unchecked Sendable {
         let isWritable: Bool
     }
 
+    /// Something changed in any calendar, here or in another app.
+    func observe(_ changed: @escaping @Sendable () -> Void) -> AnyObject {
+        NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: nil) { _ in changed() }
+    }
+
     /// Shows the system prompt if it hasn't been answered yet.
     func requestAccess() async { _ = try? await store.requestFullAccessToEvents() }
 
@@ -38,6 +43,8 @@ final class CalendarSource: @unchecked Sendable {
         details["location"] = event.location
         details["externalID"] = event.calendarItemExternalIdentifier
         if event.calendar?.allowsContentModifications == false { details["fixed"] = "true" }
+        if event.calendar?.type == .birthday { details["birthday"] = "true" }
+        if event.calendar?.isSubscribed == true { details["subscribed"] = "true" }
         if event.isAllDay { details["allDay"] = "true" }
         if event.availability == .free { details["free"] = "true" }
         if event.status == .canceled { details["canceled"] = "true" }
@@ -65,8 +72,9 @@ final class CalendarSource: @unchecked Sendable {
                     source: .nativeCalendar, account: event.calendar?.calendarIdentifier ?? "",
                     identifier: "\(id)|\(Int(start.timeIntervalSince1970))"),
                 // The number changes when more is read from an event, so that all are read again.
-                revision: "4-\(modified)-\(Int(end.timeIntervalSince1970))-\(details["declined"] ?? "")\(details["canceled"] ?? "")",
+                revision: "5-\(modified)-\(Int(end.timeIntervalSince1970))-\(details["declined"] ?? "")\(details["canceled"] ?? "")",
                 kind: .event, title: event.title ?? "Event", created: start, modified: event.lastModifiedDate, ends: end,
+                latitude: event.structuredLocation?.geoLocation?.coordinate.latitude, longitude: event.structuredLocation?.geoLocation?.coordinate.longitude,
                 details: details),
             [IndexedChunk(text: String(text.prefix(4_000)))])
     }
@@ -96,9 +104,11 @@ final class CalendarSource: @unchecked Sendable {
     func create(title: String, start: Date, end: Date, isAllDay: Bool, notes: String?) throws -> String {
         let event = EKEvent(eventStore: store)
         event.title = title
+        // First, because it decides how the dates are read. The other way around, an event
+        // that goes on for days loses the last one.
+        event.isAllDay = isAllDay
         event.startDate = start
         event.endDate = end
-        event.isAllDay = isAllDay
         event.notes = notes
         event.calendar = store.defaultCalendarForNewEvents
         try store.save(event, span: .thisEvent, commit: true)

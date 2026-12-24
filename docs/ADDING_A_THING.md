@@ -162,6 +162,29 @@ A Thing never changes anything itself. It fills in an `ActionDraft`, and the app
 
 A review element may edit the draft it's given. The button isn't part of it.
 
+## Linking with other Things
+
+A Thing takes part in links by leaving clues. It needs to know nothing about the others:
+
+```swift
+public func clues(from context: SuggestionContext) async throws -> [Clue]? {
+    var clues: [Clue] = []
+    for file in try await context.resources(.files) where file.title.contains("warranty") {
+        var clue = Clue(
+            id: "warranty|\(file.reference.identifier)", thing: id, kind: ClueKind(rawValue: "warranty"), title: file.title, items: [file.reference])
+        clue.add(try await context.details(of: file)) // Dates, numbers and names in its text
+        clues.append(clue)
+    }
+    return clues
+}
+```
+
+- **Every field is optional.** Fill in what the item really says, and leave the rest. `more` holds what no field fits.
+- **The kind is your own.** Nothing in shared code depends on it.
+- **Return `nil`** to keep the clues from before, and an empty list if there are none now.
+- **`additions(to:in:)`** offers a change for a group, such as a folder for its files.
+- **`joinsLinks`** on a feature moves its suggestions from Home to the page of the group.
+
 ## Using another Thing
 
 Ask for a feature by its ID, never for the Thing: `data.find(.findMail, request)` or `data.element(.whosComing, for: items)`. If that Thing is off, you get nothing, and your page has to work without it.

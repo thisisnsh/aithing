@@ -27,18 +27,20 @@ struct MailPage: View {
                     ForEach(findings) { finding in
                         MailFindingRow(finding: finding, account: data.accountName(of: finding.id), canAdd: data.canRead(.nativeCalendar)) {
                             router.item = finding.resource
-                        } add: { add(finding) }
+                        } add: { add(finding) } putAway: { Task { await mail.putAway(finding, data) } }
                     }
                 }
-                Note("Add puts it in your calendar after you review it. Gmail is read only, and only the model on this iPhone reads your mail.")
+                Note("Add puts it in your calendar after you review it. Gmail is read only, and only the model on this iPhone reads your mail. Touch and hold something to put it away.")
             }
         } else if mail.progress == nil {
             EmptyNote(
                 symbol: "envelope", title: "Not checked yet",
-                detail: data.model(.chat) == nil
+                detail: data.isWatched(.gmail) ? "It looks for new mail soon. You can also check now."
+                    : data.model(.chat) == nil
                     ? "It looks through the last 30 days. Without a model on this iPhone, it only finds dates next to words like “flight” or “due”."
                     : "It looks through the last 30 days. Only the model on this iPhone reads the messages, and nothing is kept after you close the app.")
         }
+        MailSwitch(isOn: Binding(get: { data.isWatched(.gmail) }, set: { value in Task { await mail.setWatched(value, data) } }))
     }
 
     private func add(_ finding: MailFinding) {
@@ -49,12 +51,28 @@ struct MailPage: View {
     }
 }
 
+/// Whether mail is checked without being asked, and what that means.
+struct MailSwitch: View {
+    @Binding var isOn: Bool
+
+    var body: some View {
+        CardGroup {
+            SwitchRow(title: "Check on its own", detail: "Often while the app is open, a few times a day when it’s closed", isOn: $isOn)
+        }
+        .padding(.top, 24)
+        Note(isOn
+            ? "Small facts from an email are kept on this iPhone, such as a date, a place or a booking number, with a link to it. They go after 30 days, and at once when you turn this off or disconnect."
+            : "Turn this on to link bookings and bills with your calendar, files and photos. It keeps small facts from emails on this iPhone for up to 30 days, never the emails.")
+    }
+}
+
 struct MailFindingRow: View {
     let finding: MailFinding
     var account: String?
     let canAdd: Bool
     let open: () -> Void
     let add: () -> Void
+    let putAway: () -> Void
 
     var body: some View {
         ItemRow(title: finding.title, detail: MailText.detail(finding, account: account)) {
@@ -68,7 +86,11 @@ struct MailFindingRow: View {
         .contentShape(.rect)
         .onTapGesture(perform: open)
         .accessibilityAction(named: "Open the message", open)
-        .contextMenu { Button("Open Message", systemImage: "envelope", action: open) }
+        .accessibilityAction(named: "Put away", putAway)
+        .contextMenu {
+            Button("Open Message", systemImage: "envelope", action: open)
+            Button("Put Away", systemImage: "archivebox", action: putAway)
+        }
     }
 }
 
@@ -94,11 +116,13 @@ enum MailText {
 #Preview("Findings, dark") { MailPagePreview().preferredColorScheme(.dark) }
 
 private struct MailPagePreview: View {
+    @State private var isWatched = true
     var body: some View {
         Page(title: "Mail", detail: "3 things from the last 30 days in Gmail") {
             CardGroup {
-                ForEach(PreviewData.findings) { MailFindingRow(finding: $0, canAdd: true, open: {}, add: {}) }
+                ForEach(PreviewData.findings) { MailFindingRow(finding: $0, canAdd: true, open: {}, add: {}, putAway: {}) }
             }
+            MailSwitch(isOn: $isWatched)
         } bottom: { Button("Check Again") {}.buttonStyle(.main) }
     }
 }

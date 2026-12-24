@@ -225,12 +225,17 @@ struct EventTimes: View {
     @Binding var draft: ActionDraft
 
     private var isAllDay: Bool { draft.call.arguments["allDay"] == .boolean(true) }
+    @State private var lasts = false
 
     var body: some View {
         CardGroup {
             DatePicker("Starts", selection: date("start"), displayedComponents: isAllDay ? .date : [.date, .hourAndMinute]).frame(minHeight: 54)
-            if !isAllDay { DatePicker("Ends", selection: date("end"), in: date("start").wrappedValue...).frame(minHeight: 54) }
+            // Most things that go on all day are over the same day, and need no second line.
+            if !isAllDay || lasts {
+                DatePicker("Ends", selection: date("end"), in: date("start").wrappedValue..., displayedComponents: isAllDay ? .date : [.date, .hourAndMinute]).frame(minHeight: 54)
+            }
         }
+        .onAppear { lasts = (draft.date("end") ?? .now).timeIntervalSince(draft.date("start") ?? .now) >= 86_400 }
     }
 
     private func date(_ key: String) -> Binding<Date> {

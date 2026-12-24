@@ -189,9 +189,9 @@ final class ModelStore {
 
     // MARK: Using
 
-    func language(_ id: ModelID) -> LocalLanguageModel? {
+    func language(_ id: ModelID, _ priority: ModelRuntime.Priority = .interactive) -> LocalLanguageModel? {
         languages.first { $0.id == id }.map {
-            LocalLanguageModel(descriptor: $0.descriptor, directory: directory(id), runtime: runtime)
+            LocalLanguageModel(descriptor: $0.descriptor, directory: directory(id), runtime: runtime, priority: priority)
         }
     }
 

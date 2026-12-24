@@ -44,7 +44,7 @@ struct OfferList: View {
 
 extension Offer {
     @MainActor var symbol: String {
-        feature.flatMap { Things.registry.feature($0)?.feature.symbol } ?? thing.flatMap { Things.registry.contract($0)?.symbol } ?? "sparkles"
+        suggestions.first?.kind == .linked ? "link" : feature.flatMap { Things.registry.feature($0)?.feature.symbol } ?? thing.flatMap { Things.registry.contract($0)?.symbol } ?? "sparkles"
     }
 }
 

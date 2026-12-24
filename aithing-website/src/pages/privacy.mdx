@@ -29,7 +29,7 @@ If you attach a photo or file in Ask, or take a photo there, the app reads that 
 
 ## What is kept on your iPhone
 
-- **An index** for search: names, dates, places, text found in your photos and files, email addresses, phone numbers and birthdays from your contacts, and numbers that describe what an item is about. It holds no copies of your photos or files, and no photos of your contacts.
+- **An index** for search: names, dates, places, text found in your photos and files, email addresses, phone numbers and birthdays from your contacts, and numbers that describe what an item is about. It holds no copies of your photos or files, and no photos of your contacts. It also notes what seems to belong together, such as a ticket and an event.
 - **What you make in the app:** conversations, facts you add, Things, settings, and a list of changes and of messages you sent to other models. That list holds the size of a message, not its text.
 - **Models** you download.
 - **Sign-ins and API keys**, in the iPhone's Keychain.
@@ -38,7 +38,7 @@ From your choices and your iPhone calendar, the app also guesses what you like a
 
 These are protected by iOS and left out of backups. You can set how long conversations are kept, delete them, or export your data. **Settings > Privacy and data > Erase All App Data** removes everything the app has stored. Deleting the app removes it too, but iOS can keep Keychain entries, so erase first if you connected an account.
 
-Work in the background looks for changes and finishes an analysis you started. It happens on the iPhone and sends nothing. Notifications never show names or content.
+Work in the background looks for changes and finishes an analysis you started. It happens on the iPhone and sends nothing, except that it asks Gmail for new mail if you turned that on. Notifications never show names or content.
 
 ## Changes to your items
 
@@ -55,10 +55,11 @@ Models come from [Hugging Face](https://huggingface.co/privacy). It sees your IP
 Connecting Google is optional. You can connect several accounts, and for each one you choose which services to allow: Gmail, Calendar, Drive, Tasks and Contacts. Access is read-only, and each account is separate from the others.
 
 - **What is read:** subjects, senders, dates, text and attachment names of matching mail. Titles, times, places, notes, guests and replies of events. Names, dates, owners and text of matching files. Titles, notes and dates of tasks. Names and email addresses of matching contacts.
-- **When:** only when you ask a question, run a Thing that searches Google, check your mail, search or open someone in People, or open an item from Google. Home also shows today's events from Google Calendar, and the Calendar page the next two weeks.
+- **Checking mail on its own:** off until you turn it on in Mail. AI Thing then looks for new mail about every minute while it's open, and a few times a day when it's closed.
+- **When:** otherwise only when you ask a question, run a Thing that searches Google, check your mail, search or open someone in People, or open an item from Google. Home also shows today's events from Google Calendar, and the Calendar page the next two weeks.
 - **What Google receives:** the search, which can include words from your question and conversation. When you type in the search field of People, Google Contacts receives what you type. When you open someone there, Gmail receives their email address, to find your latest emails with them. Every account you connected is searched. It goes from your iPhone directly to Google.
 - **Who reads the results:** only the model on your iPhone. Google content is never sent to ChatGPT or any other server, even if you ask for it.
-- **What is kept:** no copy and no index. Answers based on Google content stay in your conversations for up to 30 days. They are left out of exports.
+- **What is kept:** no copy and no index. If you let it check mail on its own, it keeps small facts from an email, such as a date, a place, a sender, a booking number or an amount, with a link to the email. They stay on your iPhone for up to 30 days, and are deleted when you turn the switch off or disconnect. Answers based on Google content stay in your conversations for up to 30 days. They are left out of exports.
 - **Ending it:** disconnect a service or an account in the app, and the app deletes answers based on it. When you disconnect the last service of an account, the app also asks Google to end its access to that account. Your other accounts stay connected. You can also remove AI Thing in your [Google Account](https://myaccount.google.com/connections).
 
 Google content is used only to show you what you asked for. It is never used for advertising, never sold, never used to train a model, and never read by a person.

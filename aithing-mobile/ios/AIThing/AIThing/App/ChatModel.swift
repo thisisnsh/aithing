@@ -62,7 +62,7 @@ final class ChatModel {
     }
 
     var local: LocalLanguageModel? {
-        conversation.model.flatMap(services.models.language) ?? (remote == nil ? services.localModel(.chat) : nil)
+        conversation.model.flatMap { services.models.language($0) } ?? (remote == nil ? services.localModel(.chat) : nil)
     }
 
     var environment: ExecutionEnvironment { remote?.provider.environment ?? .onDevice }
@@ -196,7 +196,7 @@ final class ChatModel {
             task = Task {
                 if thing.environment == .onDevice {
                     let run = await services.run(thing)
-                    finish(thing, run, question, model: thing.model.flatMap(services.models.language)?.descriptor.name ?? services.localModel(.workflow)?.descriptor.name)
+                    finish(thing, run, question, model: thing.model.flatMap { services.models.language($0) }?.descriptor.name ?? services.localModel(.workflow)?.descriptor.name)
                 } else {
                     do { thingRun = try await services.prepare(thing) } catch is CancellationError {
                     } catch { reply(to: question, ChatMessage(role: .assistant, text: "", failure: error.localizedDescription)) }

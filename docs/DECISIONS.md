@@ -48,6 +48,8 @@ Use these names the same way in code, docs and the app.
 | Feature | One thing a Thing can do, such as finding identical copies |
 | Custom Thing | One the user makes from features. "Your own Things" in the app |
 | Shell | Everything else: Home, menu, Ask, reviews, Settings |
+| Clue | What a Thing noticed about an item, in a form that every Thing shares: when, where, who, a number, an amount |
+| Link, group | Clues that belong together, such as a flight in an email and an event |
 | Suggestion, offer | What a Thing found, and the line on Home that shows one or several |
 | Draft, proposal | A change someone may want, and that change described from the source as it is now |
 
@@ -88,9 +90,10 @@ Use these names the same way in code, docs and the app.
 | Read-only, everywhere | It's all the app needs, and it limits the damage of a mistake | Owner |
 | No index, no embeddings. Answers go after 30 days or on disconnecting | Google's terms limit what may be kept | Outside |
 | Google content never goes to another model, even if the user agrees | Google's terms | Outside |
-| Mail may be checked automatically if the user turns that on. Not built yet | Google's terms allow "active, user-authorized tasks". That a switch counts as one is our reading, so ask Google before a release | Owner |
+| Mail is checked automatically if the user turns that on | Google's terms allow "active, user-authorized tasks". That a switch counts as one is our reading, so ask Google before a release | Owner |
 | From those checks, only small facts are kept, such as a place and dates, with a link to the email | They stay on the iPhone, go after 30 days unless refreshed, and are deleted on disconnecting | Owner |
-| Everything else from Google runs only by hand | Only Mail was decided | Builder |
+| Turning it off deletes at once what it noted | A switch should undo what it did | Builder |
+| Everything else from Google runs only by hand, so Google Calendar leaves no clues | Only Mail was decided | Builder |
 | No separate Google Thing | There was one. Its services moved to the Things they belong to | Owner |
 | Several accounts, all searched at once | Many people have two. One that fails is named, and the rest still count | Owner |
 | The repository has no client ID | A public one needs Google's verification first | Outside |
@@ -109,6 +112,24 @@ Use these names the same way in code, docs and the app.
 | At most six features each | A small model can't use more, and the result stays readable | Owner |
 | People are matched by email address, never by name | Two people can have the same name | Owner |
 | Say only what the app knows | "Last email in March" is fine. "You haven't talked since March" isn't, because it can't see calls | Owner |
+
+## Linking
+
+What belongs together is found by itself. Nobody writes a list of plans such as "trip" or "bill" first.
+
+| Decision | Why | Who |
+| --- | --- | --- |
+| Every Thing leaves clues, and the shell links them | A new Thing links with all others by leaving clues. Things stay separate, and one that is off leaves none | Owner |
+| No fixed kinds of plan | Three kinds felt wrong, and every new kind would have needed code | Owner |
+| A clue has one structure. Every field is optional, and its kind is an open value | Things differ in what they know. A new field or kind must not break old ones | Owner |
+| Home shows only strong links. **All Links** shows the rest too | A wrong link on Home costs trust, but the user may still want to look | Owner |
+| A booking number is enough alone, and the same day never is. What comes up every week counts less | The office and a colleague say nothing about what belongs together | Owner |
+| The model on the iPhone decides only about unclear pairs, and finds names | Code does the rest, also in the background | Owner |
+| The user has the last word: **Not Related** and **Add** | The app will be wrong sometimes | Owner |
+| Once something is linked, every Thing says what it can add. Each change is approved | An album, a folder, an event | Owner |
+| Suggestions about a linked group move from Home to its page | One trip is one line, not five | Builder |
+| All-day events without a place leave no clues if they come from a calendar the user only subscribes to | Holidays aren't plans. A trip from a travel app has a place | Builder |
+| Clues reach back 90 days | Old ones are rarely still useful, and there would be too many | Builder |
 
 ## Models and search
 
@@ -130,10 +151,11 @@ The cutoffs for similarity, blur and albums were set with a few pictures and nev
 
 | Decision | Why | Who |
 | --- | --- | --- |
-| While the app is open, it refreshes every 30 to 60 seconds, and at once when the user asks. Not built yet | What is on Home should be current | Owner |
+| While the app is open, it refreshes every 30 to 60 seconds, and at once when the user pulls down | What is on Home should be current | Owner |
+| It is every 45 seconds, and not in Low Power Mode. New photos, events and contacts show up within seconds, because iOS says when they change | Short enough to feel current, without costing much battery | Builder |
 | Embeddings need the app open, or an analysis the user started that iOS continues | They need the GPU, and iOS allows that in the background only on some iPhones | Outside |
-| Users aren't asked to keep the app running | Items without an embedding are still found by their words. It only helps during the first analysis | Builder |
-| No widget | It can't run models or keep the app alive | Outside |
+| Users are asked not to swipe the app away | iOS stops background work then, until the app is opened again | Owner |
+| No widget for now | It can't run models or keep the app alive | Owner |
 | Usually one notification a day, none from 9 PM to 8 AM | Deadlines may come sooner | Builder |
 | The app never promises exact times | iOS decides when background work runs | Outside |
 
@@ -167,12 +189,16 @@ aithing.dev has the app's feel without copying its screens. These rules are for 
 
 | Decision | Why | Who |
 | --- | --- | --- |
-| Private superintelligence comes first, and features after it | It's what AI Thing is, and the reason to care | Owner |
+| Private super intelligence comes first, and features after it | It's what AI Thing is, and the reason to care | Owner |
+| “Super intelligence” is two words, in text and addresses. One word only when quoting others, such as Meta | How the owner writes it | Owner |
 | Pixel art in one accent color, no photos | A look of its own | Owner |
 | The home page opens with title, subheading, then a pixel picture that reacts to the cursor | The best part of the page used to be at the end | Owner |
 | Lots of blur and space. Glass may hold content here, unlike in the app | The first versions felt congested | Owner |
 | No underline on hover. Pixels fill a link in a text, and other links change color or move | Underlines look dated | Owner |
-| Example questions stand in double quotes and get typed into a bar | They read as something a person types | Owner |
+| Example questions stand in double quotes. Resting the mouse on one is enough to see the answer | Nobody should have to click, and a bar that looks like a form was in the way | Owner |
+| Large text arrives as loose pixels that settle while the words float up | The pictures already do it | Owner |
+| No color picker in the footer. The site has one accent | It distracted | Owner |
+| Four voices: heavy upright headings, the stressed phrase light, italic and in color, italics for what a person types, small quiet labels | Everything used to be bold, so nothing led | Builder |
 | The picture turns from a mind into a heart and a phone | It shows whose intelligence it is, and where it lives | Builder |
 
 ## How to work here

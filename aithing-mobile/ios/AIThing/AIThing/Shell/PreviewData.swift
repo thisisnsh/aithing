@@ -42,6 +42,24 @@ enum PreviewData {
         MailFinding(resource: mail("Saturday?", from: "Sam <sam@example.com>"), kind: .followUp, title: "Answer about Saturday", date: nil, hasTime: false, isOnCalendar: false),
     ]
 
+    /// A trip that four Things know something about, and two notes that may have to do with each other.
+    static let links: [LinkedGroup] = {
+        func clue(_ id: String, _ thing: ThingID, _ kind: ClueKind, _ title: String, _ item: ResourceReference, _ change: (inout Clue) -> Void) -> Clue {
+            var clue = Clue(id: id, thing: thing, kind: kind, title: title, items: [item])
+            change(&clue)
+            return clue
+        }
+        let start = day.addingTimeInterval(9 * 86_400), end = start.addingTimeInterval(5 * 86_400)
+        return Linker([
+            clue("1", .calendar, .event, "Lisbon", events[0].reference) { $0.period = .init(start, end, isAllDay: true); $0.confidence = .certain },
+            clue("2", .mail, .reservation, "Flight to Lisbon", findings[0].id) { $0.period = .init(start, end); $0.codes = ["K7QX2M"]; $0.isAway = true; $0.words = ["Lisbon"] },
+            clue("3", .files, .document, "Boarding pass", .init(source: .files, identifier: "pass.pdf")) { $0.codes = ["K7QX2M"] },
+            clue("4", .files, .document, "Lisbon notes", .init(source: .files, identifier: "notes.txt")) { $0.words = ["Lisbon", "Alfama"]; $0.made = .now; $0.period = .init(end.addingTimeInterval(3_600)) },
+            clue("5", .calendar, .event, "Garden show", events[1].reference) { $0.period = .init(day.addingTimeInterval(40 * 86_400)) },
+            clue("6", .files, .document, "Garden plan", .init(source: .files, identifier: "plan.pdf")) { $0.period = .init(day.addingTimeInterval(41 * 86_400)) },
+        ]).groups()
+    }()
+
     static let answer: ChatMessage = {
         var message = ChatMessage(
             role: .assistant, text: "You fly on **Friday, January 8 at 9:40 PM** from Boston [1]. Your hotel is booked until January 14 [2].\n\nI couldn’t find travel insurance in your files or mail.",

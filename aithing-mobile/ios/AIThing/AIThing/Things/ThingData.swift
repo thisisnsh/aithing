@@ -19,7 +19,18 @@ struct ThingData {
     func canRead(_ source: SourceKind) -> Bool { scope.readableSources.contains(source) }
 
     /// What this Thing suggests right now, best first.
-    var offers: [Offer] { services.offers.filter { $0.thing == thing } }
+    var offers: [Offer] { services.allOffers.filter { $0.thing == thing } }
+
+    // MARK: Clues
+
+    /// What this Thing has noted, from sources that may be read.
+    func clues() async -> [Clue] { ((try? await services.library.clues(scope: scope)) ?? []).filter { $0.thing == thing } }
+    /// What the user is done with.
+    func putAwayClues() async -> Set<Clue.ID> { (try? await services.library.putAwayClues()) ?? [] }
+    func putAway(_ clue: Clue.ID) async { try? await services.library.putAway(clue) }
+    /// Whether the user lets the app read this account on its own.
+    func isWatched(_ source: SourceKind) -> Bool { services.app.settings.watchedSources.contains(source) && canRead(source) }
+    func setWatched(_ source: SourceKind, _ isOn: Bool) async { await services.setWatched(source, isOn) }
 
     /// Items by reference, in the same order. Ones that are gone or out of reach are left out.
     func resources(_ references: [ResourceReference]) async -> [Resource] { await services.resources(references) }
@@ -88,5 +99,7 @@ struct ThingData {
     var engine: Engine { services.engine }
     /// Always on this iPhone.
     func model(_ role: ModelRole) -> LocalLanguageModel? { services.localModel(role) }
+    /// For work that nobody waits for. Nil while the app isn't open, because a model needs the GPU.
+    func backgroundModel(_ role: ModelRole) -> LocalLanguageModel? { isActive ? services.localModel(role, .background) : nil }
     var embedder: LocalEmbedder? { services.models.embedder() }
 }

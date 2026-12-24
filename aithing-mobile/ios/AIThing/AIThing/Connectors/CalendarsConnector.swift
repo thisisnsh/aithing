@@ -27,6 +27,8 @@ struct CalendarsConnector: Connector {
         return authorization()
     }
 
+    func observe(_ changed: @escaping @Sendable () -> Void) -> AnyObject? { calendar.observe(changed) }
+
     func read(_ pass: ReadingPass) async throws -> Bool {
         let calendar = calendar, hidden = hidden()
         let events = await Task.detached { calendar.events(hiding: hidden) }.value
@@ -44,10 +46,11 @@ struct CalendarsConnector: Connector {
         let effect: String, revision: String
         switch draft.call.tool {
         case .createEvent:
-            let start = try arguments.date("start")
+            let start = try arguments.date("start"), end = try arguments.date("end")
             guard !calendar.exists(title: arguments.string("title"), start: start) else { throw ActionRunner.Problem.eventExists }
             let when = arguments["allDay"] == .boolean(true)
-                ? start.formatted(date: .complete, time: .omitted) + ", all day"
+                ? start.formatted(date: .complete, time: .omitted)
+                    + (Calendar.current.isDate(start, inSameDayAs: end) ? "" : " to " + end.formatted(date: .complete, time: .omitted)) + ", all day"
                 : start.formatted(date: .complete, time: .shortened)
             effect = "Add “\(arguments.string("title"))” on \(when) to the calendar “\(calendar.defaultCalendarName ?? "Default")”."
             revision = calendar.defaultCalendarName ?? ""

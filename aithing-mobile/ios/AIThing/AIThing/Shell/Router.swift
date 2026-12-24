@@ -4,6 +4,9 @@ import SwiftUI
 /// Every page that can be pushed. Reviews are sheets.
 enum Route: Hashable {
     case suggestions
+    /// Everything that is linked, and one of them.
+    case links
+    case link(LinkedGroup.ID)
     case thing(ThingID)
     /// Another page of a Thing, by a name only that Thing knows.
     case part(ThingID, String)
@@ -64,7 +67,7 @@ final class Router {
     func open(_ offer: Offer) {
         switch offer.opens {
         case .review: review = ReviewRequest(offer)
-        case .page: push(.offer(offer))
+        case .page: push(services.links.group(for: offer).map { .link($0.id) } ?? .offer(offer))
         case .thing: if let thing = offer.thing { push(.thing(thing)) }
         }
     }
@@ -85,7 +88,7 @@ final class Router {
         case .thing(let id): path = [.ownThing(id)]
         case .suggestion(let id):
             path = []
-            func offer() -> Offer? { services.offers.first { $0.suggestions.contains { $0.id == id } } }
+            func offer() -> Offer? { services.allOffers.first { $0.suggestions.contains { $0.id == id } } }
             if offer() == nil { await services.refreshHome() }
             if let offer = offer() { open(offer) }
         }

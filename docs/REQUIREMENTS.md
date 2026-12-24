@@ -51,6 +51,15 @@ How things were checked:
 | FI-15 | Built | By hand |
 | FI-16 | Built | There is no way to delete files |
 
+## Links
+
+| What | Status | Notes |
+| --- | --- | --- |
+| Clues from every Thing, and links between them | Built | Tests, and in the simulator with made-up events and files. The cutoffs aren't calibrated on real data |
+| A group's page, **All Links**, Not Related and Add | Built | Simulator. Deciding by hand |
+| The model decides about unclear pairs and finds names | Built | Tests with a pretend model. The real one by hand |
+| Refreshing while the app is open | Built | Simulator: a new event joined its group about 3 seconds later. Photos and contacts by hand |
+
 ## Mail and Calendar
 
 | ID | Status | Notes |
@@ -59,7 +68,7 @@ How things were checked:
 | MA-04 | Partial | Live search through Google's MCP server. Google's terms rule out a local copy |
 | MA-05 | Partial | Words and dates, as Gmail matches them. Not by meaning |
 | MA-06 | Built | Tests. Reads the best three conversations in full |
-| MA-07 | Built | Tests. Check Mail finds reservations, deadlines and messages to answer in the last 30 days, only when tapped |
+| MA-07 | Built | Tests. Check Mail finds reservations, deadlines and messages to answer in the last 30 days, when tapped, or on its own if the user turns that on. **Not tried on a real mailbox** |
 | MA-08 | Partial | Tests. Attachment names are shown. Google's Gmail server has no tool to read them. Files saved to Drive can be read |
 | MA-09, MA-10 | Built | Mail appears next to files, photos and events in answers, and opens in Gmail. Check Mail can propose an event, only for a date the message contains: tests |
 | MA-11 | Built | The app has no permission or tool to change mail |

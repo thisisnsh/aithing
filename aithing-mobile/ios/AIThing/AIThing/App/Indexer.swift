@@ -11,6 +11,8 @@ final class Indexer {
         /// The user pressed Check Now, which overrides Low Power Mode.
         case requested
         case automatic
+        /// While the app is open. Shows nothing unless there is something to read.
+        case refresh
         /// In the background, where iOS doesn't allow GPU work.
         case background
         /// In the background with only seconds to spend.
@@ -52,6 +54,8 @@ final class Indexer {
     private let models: ModelStore
     private let connectors: [any Connector]
     private var task: Task<Void, Never>?
+    /// What is being read, even if nobody has to know.
+    @ObservationIgnored private var looking: SourceKind?
     /// Asked for while a pass was running or stopping.
     private var next: (reason: Reason, startedByUser: Bool, sources: @MainActor () -> Set<SourceKind>)?
 
@@ -69,6 +73,8 @@ final class Indexer {
     /// `startedByUser` lets it go on after the user leaves the app.
     func start(_ reason: Reason, startedByUser: Bool, sources: @escaping @MainActor () -> Set<SourceKind>) {
         guard task == nil else {
+            // A quiet look never takes the place of one that does more.
+            if reason == .refresh, next != nil { return }
             next = (reason, startedByUser || next?.startedByUser == true, sources)
             return
         }
@@ -103,11 +109,12 @@ final class Indexer {
         do {
             let used = connectors.filter { sources.contains($0.source) }
             for connector in used {
-                progress = Progress(source: connector.source)
+                looking = connector.source
+                if reason != .refresh { progress = Progress(source: connector.source) }
                 didChange = try await connector.read(pass(reason, connector.source)) || didChange
             }
-            if reason == .requested || reason == .automatic { didChange = try await embed(reason, used) || didChange }
-            if reason != .brief {
+            if reason != .background, reason != .brief { didChange = try await embed(reason, used) || didChange }
+            if reason != .brief, reason != .refresh || didChange {
                 for connector in used { try await connector.finish(pass(reason, connector.source), space: models.embedder()?.space) }
             }
             lastFinished = .now
@@ -148,6 +155,7 @@ final class Indexer {
     }
 
     private func show(_ done: Int, _ total: Int) async {
+        if progress == nil, total > 0, let looking { progress = Progress(source: looking) }
         progress?.done = done
         progress?.total = total
         if done > 0, done.isMultiple(of: 50) { await refreshCounts() }
@@ -160,9 +168,9 @@ final class Indexer {
         var didChange = false
         for connector in connectors where connector.isEmbedded {
             let source = connector.source
-            progress = Progress(
-                source: source, isEmbedding: true,
-                total: try await library.pendingEmbeddingCount(source: source, space: embedder.space))
+            let total = try await library.pendingEmbeddingCount(source: source, space: embedder.space)
+            guard total > 0 else { continue }
+            progress = Progress(source: source, isEmbedding: true, total: total)
             while true {
                 let batch = try await library.pendingEmbedding(source: source, space: embedder.space, limit: connector.batch)
                 if batch.isEmpty { break }

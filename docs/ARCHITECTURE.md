@@ -65,9 +65,20 @@ A Thing draws what is above the approval button, and can edit the draft. `Review
 | Albums | Trips by distance from home, events by time, themes by clusters of vectors, and new photos that fit an album by time and place or by look |
 | Screenshots | `ScreenshotCategory` counts words that receipts, tickets, codes and conversations contain |
 | Folders | Files next to each other that share a word in their names, or whose vectors are close. `FileMoves` lists every move and records each failure |
-| Check Mail | Runs only from its button. The model on the iPhone sorts up to 24 conversations. A date counts only if the message contains it. Results stay in memory |
+| Check Mail | Runs from its button, or on its own if the user turned that on. The model on the iPhone sorts up to 24 conversations. A date counts only if the message contains it. From the button, results stay in memory |
 
 `WrittenDate` finds dates in text. The system's detector takes "due March 1" for a span that starts today, so it hides such words from it.
+
+## Linking
+
+`Clues/` in the core finds what belongs together, without knowing what any Thing means by it.
+
+1. **Clues.** After reading, each Thing turns its items into `Clue`s: when, where, who, a number, an amount, a page, a few rare words. `ClueDetails` reads them from text by rules. Clues go into `library.sqlite`, and a Thing replaces only its own.
+2. **Links.** `Linker` compares clues in ordinary code. A match counts less the more weeks it comes up in. A pair is strong from 0.6, with two kinds of reason or the same booking number, and possible from 0.4. Different numbers from the same sender count against a link.
+3. **Unclear pairs.** While the app is open, the model on the iPhone decides about a few of them (`Engine.settleLinks`). Its answer counts only where two reasons agree already. It also names groups, and only with words that are in them.
+4. **Showing.** A group from at least two Things that is recent or ahead is one line on Home. Its page shows why each item is there, what may belong, and what Things can add (`ThingModule.additions`). A feature with `joinsLinks` has its suggestions shown there instead of on Home. **All Links** also lists what isn't certain.
+
+What the user decides is kept in `clue_choices` and always wins. Clues go when their item, their Thing's access or their account goes.
 
 ## Custom Things
 
@@ -97,7 +108,7 @@ A `CustomThing` is saved data: up to six features of other Things, instructions,
 | Credentials, embeddings, full memory, full libraries and Google content never go off the device | `DisclosurePolicy` |
 | A Thing with a model elsewhere needs a review for every run | `CustomThing.validate`, `Engine.runRemote` |
 | Unencrypted connections are for local addresses only | `EndpointPolicy` |
-| Google content is never indexed or embedded, and answers based on it go after 30 days or on disconnecting | `LiveSource`, `Library.forgetAnswers` |
+| Google content is never indexed or embedded, and answers and clues based on it go after 30 days or on disconnecting | `LiveSource`, `Library.forgetAnswers`, `Library.forgetClues` |
 | Google sources have read-only tools and permissions, and don't run on a schedule | `Google.scopes`, `CapabilityRegistry`, `CustomThing.validate` |
 
 ## Google
@@ -114,6 +125,7 @@ Google's terms require AI tools to use its MCP servers, so there is no REST clie
 
 - **Things:** Mail uses Gmail, Calendar uses Calendar and Tasks, Files uses Drive, and People uses Contacts. A custom Thing that uses one of them runs only by hand.
 - **Search:** the question becomes a few plain words and dates. All the words are tried first, then any of them. The best three emails or files are read in full. Contacts are looked up only when the question asks for one.
+- **Checking mail on its own:** off until the user turns it on in Mail. `Engine.watchMail` reads new conversations, eight at a time, and notes one clue for each that says something. The text isn't kept. Rules read first, and a model looks once more when the app is open. Notes go after 30 days, on turning it off and on disconnecting.
 - **Attachments:** only their names are known. Google's Gmail server has no tool that reads one.
 - **Accounts:** `GoogleAccounts` holds any number of them, and a search asks each. An item carries the account it came from. If one account fails, the answer says which and uses the others.
 - **Sign-in:** `GoogleSession` holds one account and the list of services the user allowed in it, with OAuth and PKCE in the system browser. A service that isn't on the list gets no token. Google can't add to an earlier permission in an iPhone app, so connecting another service asks for all of them again. It also can't withdraw a single one, so access is revoked with the last service of an account.
@@ -144,9 +156,9 @@ There is no server, and iOS doesn't let an app keep running. This is when work h
 
 | When | What |
 | --- | --- |
-| The app is open | Everything. After the user starts it, the screen stays on until it's done |
+| The app is open | Everything. After the user starts it, the screen stays on until it's done. Later, a quiet look every 45 seconds, and 2 seconds after iOS says that photos, events or contacts changed. Not in Low Power Mode. Pulling down looks at once |
 | The user leaves during an analysis they started | It goes on as a [continued processing task](https://developer.apple.com/documentation/backgroundtasks/bgcontinuedprocessingtask) with progress shown by iOS. Embeddings are included on iPhones that let apps use the GPU in the background, and otherwise wait |
-| A few times a day, for seconds | A short check: the calendar first, then as many new photos and files as fit. Finds overlapping events |
+| A few times a day, for seconds | A short check: the calendar first, then as many new photos and files as fit, then new mail if the user turned that on. Finds overlapping events |
 | Charging and not in use, for minutes | Text, metadata, hashes, suggestions and custom Things, without a model |
 
 Embeddings need the GPU. On the processor alone, one photo took 50 seconds and a page of text 31 seconds on a Mac, compared with under a second. Until an item has its embedding, search finds it by its words.
@@ -173,7 +185,7 @@ Everything is in Application Support and left out of backups.
 
 | What | Where |
 | --- | --- |
-| Index, history, memories, suggestions, activity, custom Things | `library.sqlite` |
+| Index, history, memories, clues, suggestions, activity, custom Things | `library.sqlite` |
 | Settings and folder bookmarks | JSON files |
 | Models | `Models/`, each checked against the SHA-256 in the catalog |
 | API keys, ChatGPT sign-in and Google sign-in | Keychain, this device only |

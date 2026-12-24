@@ -217,9 +217,9 @@ public actor ModelRuntime {
 
     /// Masks out every token that would break the schema, so the result always parses.
     func generateJSON(
-        _ id: ModelID, _ directory: URL, _ messages: [PromptMessage], schema: String, maxTokens: Int
+        _ id: ModelID, _ directory: URL, _ messages: [PromptMessage], schema: String, maxTokens: Int, priority: Priority = .interactive
     ) async throws -> Data {
-        try await begin(.interactive)
+        try await begin(priority)
         defer { end() }
         let container = try await languageContainer(id, directory, for: messages)
         let grammar: GrammarTokenizer
@@ -301,8 +301,11 @@ public struct LocalLanguageModel: AIThingCore.LanguageModel {
     public let descriptor: ModelDescriptor
     let runtime: ModelRuntime
     let directory: URL
+    /// For structured replies. Text is always for someone who waits.
+    let priority: ModelRuntime.Priority
 
-    public init(descriptor: ModelDescriptor, directory: URL, runtime: ModelRuntime) {
+    public init(descriptor: ModelDescriptor, directory: URL, runtime: ModelRuntime, priority: ModelRuntime.Priority = .interactive) {
+        self.priority = priority
         self.descriptor = descriptor
         self.directory = directory
         self.runtime = runtime
@@ -323,7 +326,7 @@ public struct LocalLanguageModel: AIThingCore.LanguageModel {
     }
 
     public func json(_ messages: [PromptMessage], schema: String, maxTokens: Int) async throws -> Data {
-        try await runtime.generateJSON(descriptor.id, directory, messages, schema: schema, maxTokens: maxTokens)
+        try await runtime.generateJSON(descriptor.id, directory, messages, schema: schema, maxTokens: maxTokens, priority: priority)
     }
 }
 

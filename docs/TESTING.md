@@ -43,6 +43,11 @@ What to try on an iPhone before a release. Unit tests cover the logic behind mos
 - [ ] **4.3** Open the menu with its button and by swiping. Close it by tapping beside it.
 - [ ] **4.4** Turn a Thing off. Its suggestions and search results disappear, and come back when it's on.
 
+- [ ] **4.5** Add an event for something that you also have a file or photo of, such as a trip. Within a minute, Home shows one line for both. Its page says why each item is there.
+- [ ] **4.6** On that page, take something out with **Not Related**. It stays out, also after a restart. Undo brings it back.
+- [ ] **4.7** **All Links** also lists what the app isn't sure about. Note how many are wrong.
+- [ ] **4.8** Leave the app open and take a photo, or add an event in Calendar. Home knows it within seconds, without a jump or a progress bar for nothing.
+
 ## 5. Photos
 
 *New ground: these screens have only been seen with drawn pictures.*
@@ -112,6 +117,7 @@ What to try on an iPhone before a release. Unit tests cover the logic behind mos
 - [ ] **11.5** Ask about an email, a Drive file and a task, and open each.
 - [ ] **11.6** Disconnect one account. The other still works, and answers based on the first are gone.
 - [ ] **11.7** Disconnect the last service of an account. AI Thing is no longer listed in your [Google Account](https://myaccount.google.com/connections).
+- [ ] **11.8** Turn on **Check on its own** in Mail. A new booking shows up within about a minute, and links to your calendar. Turn it off, and what it noted is gone.
 
 ## 12. ChatGPT and servers
 

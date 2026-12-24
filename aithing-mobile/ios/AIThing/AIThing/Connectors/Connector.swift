@@ -13,6 +13,9 @@ protocol Connector {
     func authorization() -> SourceAuthorization
     /// Shows the system prompt if it hasn't been answered yet.
     func request() async -> SourceAuthorization
+    /// Calls back when something changed in the source, for as long as the result is kept. Nil
+    /// if it can't tell. Called only once access is given.
+    func observe(_ changed: @escaping @Sendable () -> Void) -> AnyObject?
     /// Brings the index up to date. Returns whether anything changed.
     func read(_ pass: ReadingPass) async throws -> Bool
     /// Whether its items are also found by what they mean. Without that, only by their words.
@@ -70,6 +73,7 @@ extension Connector {
     var batch: Int { 16 }
     var isEmbedded: Bool { true }
     var isPicked: Bool { false }
+    func observe(_ changed: @escaping @Sendable () -> Void) -> AnyObject? { nil }
     func picture(of item: ResourceReference, side: CGFloat) -> AnyView? { nil }
     var hasOwnFrame: Bool { false }
     var options: AnyView? { nil }

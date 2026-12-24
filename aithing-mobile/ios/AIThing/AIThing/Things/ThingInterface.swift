@@ -45,6 +45,9 @@ protocol ThingInterface {
     func summary(_ data: ThingData) -> String?
     /// Called when Home is refreshed. Quick things first: Home shows what is there so far.
     func refresh(_ data: ThingData) async
+    /// Reads what is new in an account that the user lets the app watch. Returns whether there
+    /// was anything. In the background it has to do without a model.
+    func watch(_ data: ThingData) async -> Bool
     /// Some of what was read from an account may not be kept any longer.
     func accessEnded(_ sources: Set<SourceKind>, account: String)
     /// The app is about to lose the screen.
@@ -83,6 +86,7 @@ extension ThingInterface {
     var reminders: [Notice] { [] }
     func summary(_ data: ThingData) -> String? { nil }
     func refresh(_ data: ThingData) async {}
+    func watch(_ data: ThingData) async -> Bool { false }
     func accessEnded(_ sources: Set<SourceKind>, account: String) {}
     func leftForeground() {}
     func forget() {}

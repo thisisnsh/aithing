@@ -28,6 +28,8 @@ struct GoogleGroup: View {
         var name: String { source.map { "\($0.name) for \(account)" } ?? account }
     }
 
+    private var isWatched: Bool { !model.settings.watchedSources.isDisjoint(with: sources) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             GroupTitle("Google")
@@ -49,6 +51,8 @@ struct GoogleGroup: View {
             }
             Note(services.googleAccounts.isEmpty
                 ? "Optional and read only. You’ll see what is read before you sign in."
+                : isWatched
+                ? "Read only. Gmail is also checked on its own, because you turned that on in Mail. Only small facts are kept, for up to 30 days."
                 : "Read only. It’s searched when you ask, all accounts at once, and never copied to the index.")
         }
         .confirmationDialog(

@@ -24,15 +24,13 @@ struct HomeView: View {
                 empty
             } else {
                 OfferList(offers: Array(offers.prefix(Self.shown)), hasLead: true, hasButtons: true)
-                if offers.count > Self.shown {
-                    Button("See All \(offers.count)") { router.push(.suggestions) }.buttonStyle(.soft).padding(.top, 10)
-                }
             }
+            more(offers.count)
             ForEach(enabled) { thing in
                 Things.interface(thing.id)?.element(ElementContext(place: .home, data: ThingData(services, thing: thing.id)))
             }
         } bottom: { Composer(chat: router.chat) { router.push(.chat) } }
-        .refreshable { services.analyze(.requested) }
+        .refreshable { services.refreshNow() }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 // A bar turns a plain symbol into its own button and drops the marker, so this is a stack.
@@ -45,6 +43,18 @@ struct HomeView: View {
             ToolbarItem(placement: .topBarTrailing) { Button("New Chat", systemImage: "square.and.pencil") { router.showNewChat() } }
         }
         .tips(.home, isAvailable: router.isClear && router.path.isEmpty)
+    }
+
+    /// The way to what didn't make it onto Home. Links that aren't certain are only there.
+    @ViewBuilder private func more(_ count: Int) -> some View {
+        let hasMore = count > Self.shown, hasLinks = !services.links.groups.isEmpty
+        if hasMore || hasLinks {
+            HStack(spacing: 8) {
+                if hasMore { Button("See All \(count)") { router.push(.suggestions) }.buttonStyle(.soft) }
+                if hasLinks { Button("All Links") { router.push(.links) }.buttonStyle(.soft) }
+            }
+            .padding(.top, 10)
+        }
     }
 
     /// One quiet line while something is being read. The rest is in Privacy and data.
