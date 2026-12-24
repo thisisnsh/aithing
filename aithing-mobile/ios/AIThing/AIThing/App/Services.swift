@@ -128,6 +128,16 @@ final class Services {
         await refreshHome()
     }
 
+    /// Photos that look like this one, best first. Needs the search model.
+    func photos(similarTo photo: ResourceReference) async -> [Resource] {
+        guard let embedder = models.embedder(),
+              let vector = try? await library.vectors(source: .photos, space: embedder.space)[photo] else { return [] }
+        let hits = try? await library.search(
+            text: "", vector: vector, space: embedder.space, filter: SearchFilter(sources: [.photos]),
+            scope: app.scope, limit: 13, minimumSimilarity: [.photos: 0.8])
+        return (hits ?? []).map(\.resource).filter { $0.reference != photo }
+    }
+
     // MARK: Models
 
     /// The model for work with personal data. Always on this iPhone.

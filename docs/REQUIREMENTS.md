@@ -1,41 +1,160 @@
 # Requirement status
 
-Requirements are defined in the [specification](SPECIFICATION.md). **Any ID not listed here has not been started.** Update this file with every milestone.
+Requirements are defined in the [specification](SPECIFICATION.md). Update this file with every milestone.
 
-- **Done**: works in the app or repository, within what this milestone covers
-- **Contract**: rule written and unit tested, but nothing in the app uses it yet
-- **Partial**: some of the requirement works, as described
+- **Built**: works in code and passed the check named in the notes. "By hand" means the owner still has to try it
+- **Partial**: some of it works, as described
+- **Gated**: turned off until someone outside the project approves or confirms
+- **Not built**
 
-Screens and system permission prompts have no automated tests. The owner tests them by hand.
+How things were checked:
+
+- **Tests**: unit tests in `AIThingCore`
+- **Models**: tests with the real models on a Mac
+- **Simulator**: the app run end to end on sample data, by reading its index and results
+- **By hand**: compiled, but nobody has tried it yet. Screens have no automated tests
+
+## Photos
 
 | ID | Status | Notes |
 | --- | --- | --- |
-| PH-01 | Partial | Requests access and shows every state. Nothing reads photos yet |
-| FI-01 | Partial | Folders can be picked. Nothing reads them yet |
-| FI-02 | Partial | Bookmarks are saved, renewed and checked. Unreachable folders are marked |
-| CA-01 | Partial | Requests full access and detects add-only access. Nothing reads events yet |
-| MA, CA-02, CA-13 | Gated | Shown as not available. See [milestones](MILESTONES.md) |
-| XT-05 | Contract | `ApprovalLedger` |
-| MP-01, MP-02 | Contract | Roles and capabilities defined. No models |
-| MP-06, MP-07, MP-08 | Contract | `ModelRouter` |
-| MP-31 | Contract | `DisclosurePolicy` |
-| IE-01 | Done | Contract version 1, used by all four built-in Things |
-| IE-02, IE-05, IE-07 | Contract | `CapabilityRegistry`, `ApprovalLedger`. No tools registered |
-| IE-08 | Contract | Step limit only |
-| DR-12 | Partial | File protection, backup exclusion and erase. No index yet |
-| UX-01, UX-04 | Partial | Home shows source status and says nothing has been analyzed |
-| UX-06, UX-12 | Partial | Ask explains that no model is installed |
-| UX-13 | Partial | Things can be turned on or off, and access managed |
-| UX-19, UX-20, UX-23 | Done | Everything in onboarding is optional |
-| UX-24 | Partial | Denied and limited access lead to Settings |
-| PS-01 | Partial | The app has no networking or telemetry code |
-| PS-02, PS-03, PS-05, PS-11 | Contract | Tested as pure policy |
-| PS-04 | Contract | Off-device environments are not allowed by default |
-| PS-09 | Partial | Same as DR-12 |
-| PS-14, PS-15 | Contract | `ApprovalLedger`, `Autonomy` |
-| EN-01, EN-02, EN-04, EN-05, EN-06, EN-07, EN-12 | Done | |
-| EN-03 | Partial | License added. The app has no third-party dependencies. App Store review pending |
-| EN-08 | Partial | Model weights are ignored by git. No models to record yet |
-| EN-09 | Partial | Policy, routing, schema, approval and storage tests |
-| EN-13 | Partial | Builds for the simulator. Not yet run on an iPhone |
-| EN-14 | Done | The app states what it can't do yet |
+| PH-01 | Built | Full access checked in the simulator. Limited and denied by hand |
+| PH-02 | Built | Simulator. Reads album names, but an album change alone doesn't refresh them |
+| PH-03 | Built | Models, on ten pictures. A real library by hand |
+| PH-04 | Built | By hand. Shown under an opened photo |
+| PH-05 | Built | Exact copies by hash: simulator. Near-duplicates: tests, with an uncalibrated cutoff |
+| PH-06 | Built | Cutoff measured on seven photos. Suggested, never preselected |
+| PH-07 | Partial | Screenshots are recognized, read and searched, but not sorted into categories |
+| PH-08 | Built | Simulator |
+| PH-09 | Partial | By trip, from date, place and calendar. Not by look |
+| PH-10, PH-11 | Built | Simulator, with the album read back afterward |
+| PH-12 | Built | By hand. iOS adds its own confirmation |
+| PH-13 | Built | Simulator |
+| PH-14 | Built | Tests |
+| PH-15 | Built | Indexing never downloads. iCloud-only photos by hand |
+| PH-16 | Built | Identifiers, text and vectors only |
+
+## Files
+
+| ID | Status | Notes |
+| --- | --- | --- |
+| FI-01, FI-02 | Built | Reading a saved folder: simulator. Picking one, and other file providers, by hand |
+| FI-03 | Built | By hand. Files only in iCloud are listed by name |
+| FI-04, FI-05 | Built | PDF, Word (.docx), text, Markdown, CSV, JSON and RTF. Older .doc files are listed as unsupported |
+| FI-06 | Built | By hand. First 25 scanned pages of a document |
+| FI-07, FI-08 | Built | Tests and models |
+| FI-09 | Built | Exact copies: simulator. Related documents through search |
+| FI-10 | Partial | File names only. No folder or grouping suggestions |
+| FI-11 | Built | Simulator: rename, move, undo, name collision, and leaving the folder refused |
+| FI-12 | Built | Files and photos for upcoming events. Email is gated |
+| FI-13 | Built | Simulator and tests |
+| FI-14 | Partial | Learns which kinds of suggestion are welcome, not naming styles |
+| FI-15 | Built | By hand |
+| FI-16 | Built | There is no way to delete files |
+
+## Mail and Calendar
+
+| ID | Status | Notes |
+| --- | --- | --- |
+| MA-01 to MA-12 | Gated | Nothing is built. See [milestones](MILESTONES.md) |
+| CA-01, CA-04 | Built | Simulator. A year back and ahead |
+| CA-02, CA-13 | Gated | Google Calendar. Google calendars already on the iPhone appear through EventKit |
+| CA-03 | Built | By hand |
+| CA-05, CA-06, CA-11 | Built | Tests |
+| CA-07, CA-08 | Built | Tests. Without email |
+| CA-09 | Built | Simulator. Looks for English cue words such as "check-in" and "due" |
+| CA-10 | Built | Simulator: create, move, undo, and refusing an event that changed meanwhile |
+| CA-12 | Partial | Repeats, all-day events and time zones. Edits change one occurrence only |
+
+## Cross-Thing and custom Things
+
+| ID | Status | Notes |
+| --- | --- | --- |
+| XT-01, XT-02 | Built | Tests and models. One round of searches per question |
+| XT-03, XT-04 | Built | By hand |
+| XT-05, XT-06 | Built | Simulator and tests |
+| XT-07, XT-08, XT-09 | Built | Tests |
+| CT-01, CT-02, CT-08, CT-10 | Built | By hand |
+| CT-03 | Partial | Choice of model and sources. Read only, so there are no action types to choose |
+| CT-04 | Partial | By hand, on change or daily. No triggers in plain words |
+| CT-05 | Built | By hand. The screen says times aren't exact |
+| CT-06 | Partial | Notifications. Custom Things can't propose changes |
+| CT-07, CT-09 | Built | Tests |
+
+## Intelligence, memory and proactive work
+
+| ID | Status | Notes |
+| --- | --- | --- |
+| PI-01, PI-03, PI-04, PI-05 | Built | Tests |
+| PI-02 | Partial | Preferences from choices. No relationships between people or items |
+| PI-06 | Partial | Guesses are updated as choices change. Facts the user added are never changed |
+| PI-07, PI-08 | Built | By hand |
+| PI-09 | Built | Tests. A JSON file |
+| PI-10 | Partial | Index entries, suggestions and evidence are removed. Past answers in conversations stay until deleted |
+| PI-11, PI-12 | Built | Tests |
+| PR-01 to PR-04 | Built | Tests and simulator |
+| PR-05, PR-06 | Built | By hand. At most one notification about suggestions a day |
+| PR-07, PR-08, PR-09 | Built | By hand for heat, Low Power Mode and interruption |
+| PR-10, PR-11 | Built | Background work uses no model and sends nothing |
+
+## Models and providers
+
+| ID | Status | Notes |
+| --- | --- | --- |
+| MP-01, MP-03 to MP-08 | Built | Tests |
+| MP-02 | Partial | Search, Ask and custom Things. No separate reasoning or vision role: Ask can't look at a picture, only at its text and what it resembles |
+| MP-09 | Built | By hand |
+| MP-10 | Built | Simulator: download, pause, resume, check, install, and rejecting a damaged file |
+| MP-11, MP-12 | Built | By hand |
+| MP-13, MP-14 | Built | Tests for checking a folder. The import itself by hand. Qwen 3.5 and Gemma 4 in MLX format |
+| MP-15 to MP-24 | Built | Tests with recorded replies. No real server tried. Capabilities can't be edited |
+| MP-25 to MP-33 | Partial | Beta. Written to OpenAI's documentation and tested with recorded replies. **No real account has signed in** |
+
+## Engine and data
+
+| ID | Status | Notes |
+| --- | --- | --- |
+| IE-01 to IE-05, IE-07, IE-12 | Built | Tests |
+| IE-06 | Built | Results are marked as information, and the model has no way to act. In the test, the 0.8B model still repeated a word planted in a file |
+| IE-08, IE-09 | Built | Limits, cancellation and saved progress. No automatic retries |
+| IE-10 | Built | Activity |
+| IE-11 | Partial | The search and language models work together. No others |
+| DR-01, DR-03, DR-04, DR-05, DR-07, DR-08, DR-10 | Built | Tests |
+| DR-02 | Built | Tests. By source, account and model |
+| DR-06 | Built | Compares revisions instead of using change tokens |
+| DR-09 | Built | Items are embedded again after a model change |
+| DR-11, DR-12 | Built | By hand for the controls |
+
+## Interface
+
+| ID | Status | Notes |
+| --- | --- | --- |
+| UX-01 to UX-05 | Built | Home checked with a screenshot. The rest by hand |
+| UX-06 to UX-12 | Built | By hand. Attachments are text documents only |
+| UX-13 to UX-18 | Built | By hand. There is no privacy policy page yet |
+| UX-19 to UX-24 | Built | By hand |
+
+## Performance
+
+| ID | Status | Notes |
+| --- | --- | --- |
+| PF-01 to PF-09 | Built | Behavior under memory pressure and heat by hand |
+| PF-10 | Partial | Measured on a Mac. Test Speed in the app measures an iPhone. Not run there yet |
+| PF-11, PF-12 | Not built | Needs several iPhones |
+
+## Privacy, security and engineering
+
+| ID | Status | Notes |
+| --- | --- | --- |
+| PS-01 to PS-07, PS-09 to PS-12, PS-14, PS-15 | Built | Tests, except screens |
+| PS-08 | Partial | No Google accounts yet |
+| PS-13 | Built | By hand |
+| PS-16 | Built | Google stays off. Model licenses are shown |
+| PS-17 | Partial | The app says where each model runs. A published privacy policy is needed for the App Store |
+| PS-18 | Built | No diagnostics are collected |
+| EN-01, EN-02, EN-04 to EN-08, EN-12, EN-14 | Built | |
+| EN-03 | Partial | Licenses reviewed for dependencies and models. EmbeddingGemma 2 and the App Store question are open |
+| EN-09 | Partial | Unit tests, and model tests on a Mac. The checks run in the simulator aren't kept as automated tests |
+| EN-10 | Partial | Refused access, planted instructions, bad addresses and provider errors. Not low memory or interrupted indexing |
+| EN-11 | Built | Tests that servers get no personal data without consent. Network traffic on a device hasn't been recorded |
+| EN-13 | Partial | Installed and started on an iPhone 18 Pro Max. Not used further there |

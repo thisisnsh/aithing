@@ -119,6 +119,11 @@ private struct ProviderEditor: View {
                     TextField("Address", text: $address)
                         .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                     SecureField(hasSavedKey ? "Key saved. Enter a new one to replace it" : "API key, if needed", text: $key)
+                    Picker("Give up after", selection: $provider.timeout) {
+                        ForEach([30.0, 60, 180, 600], id: \.self) { seconds in
+                            Text(Duration.seconds(seconds).formatted(.units(width: .wide))).tag(seconds)
+                        }
+                    }
                     Picker("Runs on", selection: $provider.environment) {
                         Text("Your server").tag(ExecutionEnvironment.selfHosted)
                         Text("Someone else’s service").tag(ExecutionEnvironment.cloud)

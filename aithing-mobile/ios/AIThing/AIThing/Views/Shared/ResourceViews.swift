@@ -146,7 +146,9 @@ struct OriginalView: View {
 }
 
 private struct PhotoOriginal: View {
+    @Environment(Services.self) private var services
     let resource: Resource
+    @State private var similar: [Resource] = []
     @State private var image: CGImage?
     @State private var isMissing = false
 
@@ -165,7 +167,24 @@ private struct PhotoOriginal: View {
             }
             Text([resource.when, resource.details["albums"]].compactMap(\.self).joined(separator: " · "))
                 .font(.subheadline).foregroundStyle(.secondary).padding()
+            if !similar.isEmpty {
+                Text("Similar Photos").font(.headline).padding(.horizontal)
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 6) {
+                        ForEach(similar) { photo in
+                            NavigationLink { PhotoOriginal(resource: photo) } label: {
+                                PhotoThumbnail(identifier: photo.reference.identifier, side: 84)
+                            }
+                            .accessibilityLabel("\(photo.kind.name), \(photo.when)")
+                        }
+                    }
+                    .padding(.horizontal)
+                }
+                .frame(height: 90)
+                .scrollIndicators(.hidden)
+            }
         }
+        .task { similar = await services.photos(similarTo: resource.reference) }
         .task {
             // The user opened this one, so getting it from iCloud is what they asked for.
             if let asset = PhotoSource.assets([resource.reference.identifier]).first {

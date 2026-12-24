@@ -4,15 +4,17 @@ The order follows section 15 of the [specification](SPECIFICATION.md). Status by
 
 | # | Milestone | Main requirements | Status |
 | --- | --- | --- | --- |
-| 1 | Repository and app skeleton | EN, IE-01, IE-05, IE-07, MP-07, PS-02 | Built. Manual UI testing pending |
-| 2 | Models running on a physical iPhone | MP-01 to MP-05, PF-10 to PF-12 | Not started |
-| 3 | Photos | PH, DR, IE-02 to IE-10 | Not started |
-| 4 | Files | FI, DR-03, DR-04 | Not started |
-| 5 | Calendar and Gmail | CA, MA | Not started. Google parts gated |
-| 6 | Cross-Thing workflows | XT | Not started |
-| 7 | Personal intelligence and proactive work | PI, PR | Not started |
-| 8 | Providers and custom Things | MP-09 to MP-33, CT | Not started. ChatGPT gated |
-| 9 | Release hardening | PF, PS, EN-10, EN-11 | Not started |
+| 1 | Repository and app skeleton | EN, IE-01, IE-05, IE-07, MP-07, PS-02 | Built |
+| 2 | Models running on a physical iPhone | MP-01 to MP-05, PF-10 to PF-12 | Built. Measured on a Mac, not yet on an iPhone |
+| 3 | Photos | PH, DR, IE-02 to IE-10 | Built |
+| 4 | Files | FI, DR-03, DR-04 | Built |
+| 5 | Calendar and Gmail | CA, MA | Calendar built. Google gated |
+| 6 | Cross-Thing workflows | XT | Built |
+| 7 | Personal intelligence and proactive work | PI, PR | Built |
+| 8 | Providers and custom Things | MP-09 to MP-33, CT | Built. ChatGPT in beta |
+| 9 | Release hardening | PF, PS, EN-10, EN-11 | Started |
+
+**All built milestones still need testing by hand.** Before a release: test on an iPhone with a real library, run Test Speed on more than one iPhone, sign in to ChatGPT with a real account, try a real Ollama server, publish a privacy policy, and settle the two license questions below.
 
 ## External gates
 
@@ -30,23 +32,21 @@ Sources: [AI Tools Addendum](https://workspace.google.com/terms/ai-tools/), [use
 
 **To open it:** confirm with Google which MCP an iOS app may use, whether device-only processing needs an assessment, and whether a local index of mail is permitted. Until then `ReleaseGate.googleWorkspace` keeps both sources off.
 
-### ChatGPT plan usage — looks possible, unconfirmed
+### ChatGPT plan usage — built, unconfirmed on iOS
 
 Sources: [overview](https://developers.openai.com/siwc/token-sharing-open-source), [inference](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference), [limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations), [native mobile](https://developers.openai.com/siwc/native-mobile)
 
-- Plan usage is documented for open-source and locally hosted apps. Paid or remotely hosted apps must fill in an interest form, so **pricing affects eligibility**.
-- Native sign-in on iOS is documented, using the system browser and an HTTPS callback through a Universal Link. That needs an `apple-app-site-association` file on a domain we control, such as aithing.dev.
-- The open-source flow describes a loopback callback, while the native guide describes Universal Links. The pages don't say the two can be combined on iOS.
-- Requests must stream and set `store: false`. Web search is supported, subject to the model and account.
+- Plan usage is documented for open-source and locally hosted apps. AI Thing is free and open source. A paid app would need OpenAI's approval.
+- The open-source flow uses a callback to `http://127.0.0.1` on the same device. The app listens there while the sign-in page is open. The pages don't say whether this is meant for iOS.
+- The listener was checked in the simulator. **No real sign-in has been tried**, so the option is labeled beta.
 
-**To open it:** confirm that the open-source flow accepts a Universal Link callback on iOS, and decide on pricing.
+**To close it:** sign in with a real account on an iPhone.
 
-### Model runtime — ready to prototype
+### Models — running
 
-- mlx-swift-lm 3.33.0 lists EmbeddingGemma 2, including multimodal embeddings, and its release notes mention Qwen3.5 changes. Neither has been run here.
-- LiteRT-LM lists EmbeddingGemma 2 with iOS results, but its Swift support is an early preview.
-- EmbeddingGemma 2 shows Apache 2.0, while its card links to a Gemma license. Resolve this before shipping it. Its card also warns against float16.
-- Qwen3.5-2B is Apache 2.0 and accepts images, so it may cover the vision role too.
+- EmbeddingGemma 2 and Qwen3.5 0.8B and 2B ran on a Mac with mlx-swift-lm 3.33.0. Qwen3.5 4B is offered but hasn't been run.
+- On an M5 Mac, 2B wrote about 90 tokens a second and used at most 2.2 GB, search model included. An iPhone will be slower.
+- EmbeddingGemma 2 shows Apache 2.0, while its card links to a Gemma license. Resolve this before a release.
 
 ### App Store and GPLv3 — owner decision
 

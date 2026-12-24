@@ -78,6 +78,14 @@ struct CatalogRow: View {
     @Environment(AppModel.self) private var app
     @Environment(Services.self) private var services
     let model: CatalogModel
+    @State private var isConfirmingRemoval = false
+
+    private var removalEffect: String {
+        if model.id == CatalogModel.embedding.id { return "Search will match words only until you install it again." }
+        if services.models.languages.count <= 1 { return "Ask will show matching items without written answers." }
+        return app.settings.assignments.values.contains(model.id)
+            ? "You chose this model for some tasks. Another installed model will take over." : "You can download it again later."
+    }
 
     private var isInstalled: Bool { services.models.installed.contains { $0.id == model.id } }
 
@@ -99,14 +107,17 @@ struct CatalogRow: View {
         .padding(.vertical, 2)
         .swipeActions {
             if isInstalled {
-                Button("Remove", role: .destructive) {
-                    Task {
-                        do { try await services.models.remove(model.id) } catch { app.alert = error.localizedDescription }
-                        await services.indexer.refreshCounts()
-                    }
-                }
+                Button("Remove", role: .destructive) { isConfirmingRemoval = true }
             }
         }
+        .confirmationDialog("Remove \(model.name)?", isPresented: $isConfirmingRemoval, titleVisibility: .visible) {
+            Button("Remove", role: .destructive) {
+                Task {
+                    do { try await services.models.remove(model.id) } catch { app.alert = error.localizedDescription }
+                    await services.indexer.refreshCounts()
+                }
+            }
+        } message: { Text(removalEffect) }
     }
 
     @ViewBuilder private var action: some View {

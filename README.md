@@ -5,7 +5,15 @@
 AI Thing is being rebuilt as an iPhone app that helps you search, understand and organize what you already have: photos, files, calendar and mail. It's local-first. Models run on your iPhone by default, and there's no AI Thing account or server.
 
 > [!NOTE]
-> **In development.** The current build has the app shell, permissions and safety rules. It can't search, organize or answer questions yet. See [milestones](docs/MILESTONES.md) for progress.
+> **In testing.** The iOS app is built but not released. Gmail and Google Calendar are turned off, and ChatGPT sign-in is in beta. See [milestones](docs/MILESTONES.md) for what has and hasn't been tested.
+
+## What it does
+
+- **Search** your photos, documents and calendar in plain words. Text inside photos, screenshots and scans counts too.
+- **Ask** questions and get answers from a model on your iPhone, with the items they came from.
+- **Organize** duplicates, blurry photos, trips, vague file names, calendar conflicts and dates found in documents. Every change is shown first and needs your approval.
+- **Make your own Things**: saved searches with instructions, run by hand or when iOS allows.
+- **Use other models if you want to**: Ollama, servers that follow the OpenAI format, or your ChatGPT plan. They only get what you type, and attachments you approve.
 
 ## Repository
 
@@ -18,13 +26,13 @@ AI Thing is being rebuilt as an iPhone app that helps you search, understand and
 
 ## Building
 
-You need a Mac with Xcode 27 or later. The app targets iOS 26 for now. The final minimum will be set after testing on real devices.
+You need a Mac with Xcode 27 or later and its Metal Toolchain (`xcodebuild -downloadComponent MetalToolchain`). The app needs iOS 26. The first build takes several minutes, because it compiles MLX.
 
 ```bash
 open aithing-mobile/ios/AIThing/AIThing.xcodeproj
 ```
 
-To run on an iPhone, choose your own team under Signing & Capabilities.
+To run on an iPhone, choose your own team under Signing & Capabilities. Models don't run in the simulator, where search matches words only.
 
 Run the core tests without a simulator:
 
@@ -32,6 +40,16 @@ Run the core tests without a simulator:
 cd aithing-mobile/ios/AIThing/AIThingCore
 swift test
 ```
+
+Run the model tests on a Mac. They need the models from the [catalog](aithing-mobile/ios/AIThing/AIThingCore/Sources/AIThingCore/Resources/catalog.json) in one folder, and are skipped without them:
+
+```bash
+cd aithing-mobile/ios/AIThing/AIThingRuntime
+TEST_RUNNER_AITHING_MODELS=/path/to/models xcodebuild test -scheme AIThingRuntime \
+  -configuration Release ENABLE_TESTABILITY=YES ONLY_ACTIVE_ARCH=YES -destination platform=macOS
+```
+
+Use the Release configuration. Unoptimized, one answer takes over 30 seconds.
 
 ## Contributing
 
