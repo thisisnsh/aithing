@@ -15,6 +15,7 @@ Only you can do these.
 - [ ] Turn on MusicKit for `com.thisisnsh.aithing.ios` in the developer account (**Identifiers > App Services**), in case creating a playlist asks for it
 - [ ] Ask Google whether a switch for checking mail counts as an "active, user-authorized task"
 - [ ] Decide whether people in the EU must agree before statistics are sent. Today they are on, said in the welcome pages, with a switch in **Privacy and data**
+- [ ] Decide about the license: the app is GPL-3.0, and Google Analytics comes with a part whose source is closed. As the owner of the code you can allow that with an exception in the license. Others who add code would have to agree to it too
 - [ ] Go through [TESTING.md](TESTING.md) once everything below is done
 
 ## To build
