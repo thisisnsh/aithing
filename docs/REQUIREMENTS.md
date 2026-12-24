@@ -172,7 +172,7 @@ Not in the specification. They come from the design work of December 2026.
 | PS-08 | Built | Tests. Disconnecting Google revokes access and deletes what was written from it |
 | PS-13 | Built | By hand |
 | PS-16 | Partial | Google's terms are followed in code. A public release needs its verification. Model licenses are shown |
-| PS-17 | Partial | The app says where each model runs. The policy in `aithing-website/privacy-ios.mdx` still needs the owner's review and publishing |
+| PS-17 | Partial | The app says where each model runs. The policy in `aithing-website/src/pages/privacy.mdx` still needs the owner's review and publishing |
 | PS-18 | Built | No diagnostics are collected |
 | EN-01, EN-02, EN-04 to EN-08, EN-12, EN-14 | Built | |
 | EN-03 | Partial | Licenses reviewed for dependencies and models. EmbeddingGemma 2 and the App Store question are open |

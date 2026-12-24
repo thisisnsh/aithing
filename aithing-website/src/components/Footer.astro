@@ -1,0 +1,46 @@
+---
+import { getCollection } from 'astro:content';
+import { site } from '../lib/site';
+import Mark from './Mark.astro';
+const features = (await getCollection('features')).sort((a, b) => a.data.order - b.data.order);
+const themes = [['paper', 'Paper', '#ffffff', '#0d0d0f'], ['dusk', 'Dusk', '#f3e9ea', '#8d3a55'], ['ocean', 'Ocean', '#e5eef5', '#0b5a94'], ['forest', 'Forest', '#e8eee1', '#3c6322']];
+---
+<footer class="wrap">
+  <div class="top">
+    <div class="about">
+      <a href="/" aria-label="AI Thing, home"><Mark size={46} /></a>
+      <p class="sub small">Free and open source.<br />No account, no server, no analytics.</p>
+      <fieldset>
+        <legend class="small sub">Color, as in the app</legend>
+        {themes.map(([id, name, a, b]) => <button type="button" data-set={id} aria-label={name} title={name} style={`background: linear-gradient(135deg, ${a} 50%, ${b} 50%)`} />)}
+      </fieldset>
+    </div>
+    <nav aria-label="Features"><h2>Features</h2>{features.map((f) => <a href={`/features/${f.id}/`}>{f.data.name}</a>)}</nav>
+    <nav aria-label="Learn"><h2>Learn</h2><a href="/how-it-works/">How it works</a><a href="/models/">Models</a><a href="/blog/">Blog</a><a href="/help/">Help</a></nav>
+    <nav aria-label="Project"><h2>Project</h2><a href="/download/">Get the app</a><a href="/about/">About</a><a href={site.repo}>GitHub</a><a href="/privacy/">Privacy</a><a href="/og/">AI Thing for Mac</a></nav>
+  </div>
+</footer>
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-set]');
+  const show = () => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === (document.documentElement.dataset.theme ?? 'paper'))));
+  buttons.forEach((b) => b.addEventListener('click', () => {
+    document.documentElement.dataset.theme = b.dataset.set;
+    try { localStorage.setItem('theme', b.dataset.set!); } catch {}
+    show();
+  }));
+  show();
+</script>
+<style>
+  footer { margin-top: var(--gap); padding-bottom: 64px }
+  .top { border-top: 1px solid var(--line); padding-top: 44px; display: grid; grid-template-columns: minmax(230px, 2fr) repeat(3, minmax(130px, 1fr)); gap: 40px 24px }
+  .about { display: grid; gap: 18px; justify-items: start; align-content: start }
+  nav { display: grid; align-content: start; gap: 2px; font-size: 16px }
+  nav a { text-decoration: none; padding: 5px 0 }
+  nav a:hover { text-decoration: underline }
+  h2 { font-size: 15px; letter-spacing: -.01em; font-weight: 600; color: var(--sub); padding-bottom: 6px; line-height: 1.4 }
+  fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px }
+  legend { padding: 0 0 10px }
+  button { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); cursor: pointer; padding: 0 }
+  button[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 2px }
+  @media (max-width: 760px) { .top { grid-template-columns: 1fr 1fr } .about { grid-column: 1 / -1 } }
+</style>

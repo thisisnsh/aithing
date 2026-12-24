@@ -1,0 +1,94 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Finder from '../components/Finder.astro';
+import Art from '../components/Art.astro';
+import PostCard from '../components/PostCard.astro';
+import GetIt from '../components/GetIt.astro';
+import { pages, site } from '../lib/site';
+const features = (await getCollection('features')).sort((a, b) => a.data.order - b.data.order);
+const posts = await getCollection('blog');
+const picks = ['clean-up-duplicate-photos-iphone', 'on-device-ai-vs-cloud-ai', 'prompt-injection-no-hands'].map((id) => posts.find((p) => p.id === id)!);
+const pick = (id: string) => features.find((f) => f.id === id)!;
+const data = [
+  { '@type': 'WebSite', '@id': `${site.url}/#site`, name: site.name, url: `${site.url}/`, publisher: { '@id': `${site.url}/#org` } },
+  { '@type': 'Organization', '@id': `${site.url}/#org`, name: site.name, url: `${site.url}/`, logo: `${site.url}/apple-touch-icon.png`, email: site.email, sameAs: [site.repo] },
+  { '@type': 'SoftwareApplication', name: site.name, url: `${site.url}/`, description: pages.home.description, applicationCategory: 'UtilitiesApplication', operatingSystem: 'iOS 26 or later', isAccessibleForFree: true, license: 'https://www.gnu.org/licenses/gpl-3.0.html', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, featureList: features.map((f) => f.data.summary) },
+];
+---
+<Base title={pages.home.title} description={pages.home.description} card="home" data={data}>
+  <section class="hero">
+    <div class="wrap intro">
+      <h1><span>Find anything on your iPhone.</span> <span>Keep it on your iPhone.</span></h1>
+      <p class="lead sub">AI Thing searches, tidies and answers questions about your photos, files, calendar, mail and contacts. The AI runs on the phone itself.</p>
+      <div class="actions"><a class="button" href="/download/">Get the app</a><a class="button quiet" href="/how-it-works/">How it works</a></div>
+      <p class="small sub">Free and open source. In testing, not on the App Store yet.</p>
+    </div>
+    <Finder />
+  </section>
+
+  <section class="wrap section">
+    <div class="stack head"><h2>Years of stuff, finally in order</h2><p class="lead sub">Your phone holds thousands of pictures, scans and dates. These are the chores nobody gets around to.</p></div>
+    <div class="jobs">
+      {['photos', 'files', 'calendar'].map((id) => { const f = pick(id); return (
+        <article>
+          <div class="panel"><Art name={id} /></div>
+          <div class="stack"><p class="bold sub">{f.data.name}</p><h3>{f.data.title}</h3><p>{f.data.summary}</p><a class="bold" href={`/features/${id}/`}>More about {f.data.name}</a></div>
+        </article>
+      ); })}
+    </div>
+  </section>
+
+  <section class="wrap section ask">
+    <div class="stack"><h2>Ask what only your phone knows</h2><p class="lead sub">No chatbot can tell you when your lease ends, because it has never seen it. AI Thing looks through your own things, answers, and shows you where it found it.</p><a class="bold" href="/features/ask/">More about Ask</a></div>
+    <div class="panel"><Art name="ask" /></div>
+  </section>
+
+  <section class="dark section"><div class="wrap">
+    <h2>We can’t see your data. There’s nowhere for it to go.</h2>
+    <div class="facts">
+      <div><h3>No server</h3><p>AI Thing doesn’t have one. The model that reads your things is a file on your phone.</p></div>
+      <div><h3>No account</h3><p>Nothing to sign up for, and no analytics. Nobody knows you use it, including us.</p></div>
+      <div><h3>No surprises</h3><p>It suggests. You see the exact change and approve it. Most changes can be undone.</p></div>
+      <div><h3>No need to trust us</h3><p>The code is open, so anyone can check. Or try it in airplane mode.</p></div>
+    </div>
+    <p class="fine">Connect Google, ChatGPT or your own server, and some things do leave your phone. <a href="/how-it-works/#what-leaves">Here’s exactly what</a>.</p>
+  </div></section>
+
+  <section class="wrap section">
+    <div class="stack head"><h2>And a few more things</h2></div>
+    <ul class="group more">
+      {['mail', 'people', 'custom-things'].map((id) => { const f = pick(id); return <li><a href={`/features/${id}/`}><h3>{f.data.name}</h3><p>{f.data.summary}</p></a></li>; })}
+      <li><a href="/models/"><h3>Your choice of model</h3><p>Use an open model on your phone, or connect Ollama, your own server or ChatGPT.</p></a></li>
+    </ul>
+  </section>
+
+  <section class="wrap section">
+    <div class="stack head"><h2>From the blog</h2></div>
+    <div class="posts">{picks.map((post) => <PostCard {post} />)}</div>
+  </section>
+  <GetIt scene="dawn" />
+</Base>
+<style>
+  .hero { padding-top: clamp(120px, 13vw, 176px); padding-bottom: 56px; overflow: clip }
+  .intro { display: grid; justify-items: center; text-align: center; gap: 24px }
+  h1 { font-size: clamp(42px, 6.1vw, 82px); line-height: 1.03 } h1 span { display: block; text-wrap: balance } .intro .lead { max-width: 31em } .intro .actions { justify-content: center }
+  .head { margin-bottom: clamp(40px, 5vw, 64px); max-width: 780px }
+  .jobs { display: grid; gap: clamp(56px, 8vw, 110px) }
+  .jobs article { display: grid; gap: 28px }
+  .jobs h3 { font-size: clamp(28px, 3.3vw, 42px); line-height: 1.08; letter-spacing: -.032em }
+  .jobs .stack > p:not(.sub) { font-size: 20px }
+  .posts { display: grid; gap: 40px 28px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)) }
+  .ask { display: grid; gap: 40px }
+  @media (min-width: 860px) {
+    .jobs article { grid-template-columns: 1.25fr 1fr; gap: 72px; align-items: center } .jobs article:nth-child(even) { grid-template-columns: 1fr 1.25fr } .jobs article:nth-child(even) .panel { order: 2 }
+    .ask { grid-template-columns: 1fr 1.1fr; gap: 72px; align-items: center }
+  }
+  .dark { background: #0d0d0f; color: #f5f5f7; margin-top: var(--gap); padding-block: clamp(80px, 9vw, 128px) }
+  @media (prefers-color-scheme: dark) { .dark { background: #17171b } }
+  .dark h2 { max-width: 14em }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 36px 40px; padding: 64px 0 52px }
+  .facts h3 { padding-bottom: 8px } .facts p, .fine { color: #b9b9c0 } .fine a { color: #f5f5f7 }
+  .more a { display: grid; gap: 4px 32px; padding: 26px 0; text-decoration: none } .more a:hover h3 { text-decoration: underline; text-decoration-thickness: 2px }
+  @media (min-width: 760px) { .more a { grid-template-columns: 1fr 2fr } }
+</style>

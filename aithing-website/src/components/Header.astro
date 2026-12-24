@@ -1,0 +1,47 @@
+---
+import Mark from './Mark.astro';
+const links = [['Features', '/features/'], ['How it works', '/how-it-works/'], ['Models', '/models/'], ['Blog', '/blog/'], ['Help', '/help/']];
+const here = Astro.url.pathname;
+const isHere = (path: string) => here.startsWith(path);
+---
+<header>
+  <div class="wrap">
+    <a class="glass home" href="/" aria-label="AI Thing, home"><Mark />AI Thing</a>
+    <nav class="glass wide" aria-label="Main">
+      {links.map(([name, path]) => <a href={path} aria-current={isHere(path) ? 'page' : undefined}>{name}</a>)}
+      <a class="get" href="/download/">Get the app</a>
+    </nav>
+    <details class="narrow">
+      <summary class="glass" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8.5h16M4 15.500h10"/></svg></summary>
+      <nav class="glass" aria-label="Main">
+        {links.map(([name, path]) => <a href={path} aria-current={isHere(path) ? 'page' : undefined}>{name}</a>)}
+        <a class="get" href="/download/">Get the app</a>
+      </nav>
+    </details>
+  </div>
+</header>
+<script>
+  // Close the menu on Escape or when tapping elsewhere.
+  const menu = document.querySelector<HTMLDetailsElement>('header details');
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu?.open) { menu.open = false; menu.querySelector('summary')?.focus(); } });
+  addEventListener('click', (e) => { if (menu?.open && !menu.contains(e.target as Node)) menu.open = false; });
+</script>
+<style>
+  header { position: sticky; top: 14px; z-index: 20; height: 0 }
+  .wrap { display: flex; justify-content: space-between; align-items: flex-start }
+  .home, .wide { height: 52px; border-radius: 26px; display: flex; align-items: center; text-decoration: none }
+  .home { padding: 0 20px; gap: 10px; font-weight: 700; font-size: 18px }
+  .wide { padding: 0 5px 0 12px; font-size: 15px; font-weight: 500 }
+  .wide a { padding: 12px 13px; text-decoration: none; border-radius: 20px }
+  .wide a:hover:not(.get) { text-decoration: underline }
+  a[aria-current] { font-weight: 700 }
+  .get { background: var(--act); color: var(--on-act); font-weight: 600; text-decoration: none }
+  .wide .get { margin-left: 8px; padding: 9px 18px; border-radius: 21px }
+  .narrow { display: none; position: relative }
+  summary { list-style: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; cursor: pointer }
+  summary::-webkit-details-marker { display: none }
+  .narrow nav { position: absolute; right: 0; top: 62px; width: 250px; border-radius: 30px; padding: 12px; display: grid; background: var(--bg) }
+  .narrow nav a { padding: 12px 16px; text-decoration: none; font-size: 18px }
+  .narrow .get { border-radius: 22px; text-align: center; margin-top: 8px }
+  @media (max-width: 860px) { .wide { display: none } .narrow { display: block } }
+</style>

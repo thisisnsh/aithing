@@ -1,0 +1,39 @@
+---
+import Page from '../layouts/Page.astro';
+import Faq from '../components/Faq.astro';
+import { site } from '../lib/site';
+const groups = [
+  { name: 'Getting started', items: [
+    { q: 'Which iPhones does it work on?', a: 'Any iPhone with iOS 26 or later can run the app. Written answers need a model that fits in the phone’s memory, and the app suggests one that does. The largest, Qwen3.5 4B, is for iPhones with plenty of memory.' },
+    { q: 'How much space does it need?', a: 'The two recommended models take about 2.9 GB together. The index is small: descriptions for 20,000 photos take about 20 MB, plus the text found in them.' },
+    { q: 'What does it cost?', a: 'Nothing. It’s free and open source, with no account, ads or in-app purchases.' },
+    { q: 'Does it work without internet?', a: 'Yes, once a model is on your iPhone. Google, ChatGPT and your own server need a connection.' },
+    { q: 'Is there an iPad, Mac or Android version?', a: 'Not of this app. The older <a href="/og/">Mac app</a> is a different product, and its pages are still available.' },
+  ] },
+  { name: 'Privacy and safety', items: [
+    { q: 'Can it delete things by itself?', a: 'No. It suggests, and you approve the exact change. It can’t delete files at all. Photos you delete go to Recently Deleted.' },
+    { q: 'Can I undo a change?', a: 'Renames, moves, new albums and calendar changes can be undone from Activity. Deleted photos can be restored from Recently Deleted in the Photos app for up to 30 days.' },
+    { q: 'Who can see my data?', a: 'You. AI Thing has no server. If you connect a service such as Google or ChatGPT, <a href="/how-it-works/#what-leaves">this table</a> shows what it gets.' },
+    { q: 'How do I remove everything?', a: 'Open <strong>Settings</strong>, then <strong>Privacy and data</strong>, and choose <strong>Erase All App Data</strong>. Do this before you delete the app, because iOS can keep saved sign-ins otherwise.' },
+  ] },
+  { name: 'When something isn’t right', items: [
+    { q: 'It can’t find a photo I know is there', a: 'It may not have been read yet. Keep the app open for a while, or start a check by pulling down on Home. Photos stored only in iCloud are found with less detail. A different wording can also help.' },
+    { q: 'The answer was wrong', a: 'That happens with small models. Tap the sources to see what it used. A larger model often does better, and so does a more specific question.' },
+    { q: 'Why didn’t my daily Thing run on time?', a: 'iOS decides when apps may work in the background. It’s more generous while the phone is charging. <a href="/blog/iphone-background-limits/">Here’s how that works</a>.' },
+    { q: 'My iPhone gets warm', a: 'Reading a big library for the first time is hard work. AI Thing pauses when the phone gets hot and continues later. After the first pass, it reads only what’s new.' },
+  ] },
+];
+const strip = (s: string) => s.replace(/<[^>]+>/g, '');
+const data = [{ '@type': 'FAQPage', mainEntity: groups.flatMap((g) => g.items).map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: strip(a) } })) }];
+---
+<Page page="help" name="Help" band={false} data={data} heading="How can we help?" lead="Short answers to common questions. If yours isn’t here, write to us.">
+  <Fragment slot="after"><div class="wrap">
+    {groups.map((g) => <section><h2>{g.name}</h2><Faq items={g.items} /></section>)}
+    <section class="contact"><h2>Still stuck?</h2><p>Email <a href={`mailto:${site.email}`}>{site.email}</a>, or <a href={`${site.repo}/issues/new`}>open an issue on GitHub</a>. Please don’t include personal photos, files or passwords.</p></section>
+  </div></Fragment>
+</Page>
+<style>
+  section { display: grid; gap: 24px; padding-top: 64px } h2 { font-size: clamp(28px, 3vw, 36px) }
+  @media (min-width: 900px) { section:not(.contact) { grid-template-columns: 1fr 2.2fr; gap: 48px } }
+  .contact p { font-size: 21px; max-width: 34em }
+</style>

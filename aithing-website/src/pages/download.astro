@@ -1,0 +1,32 @@
+---
+import Page from '../layouts/Page.astro';
+import { Code } from 'astro:components';
+import { site } from '../lib/site';
+const commands = `xcodebuild -downloadComponent MetalToolchain
+git clone https://github.com/thisisnsh/aithing.git
+open aithing/aithing-mobile/ios/AIThing/AIThing.xcodeproj`;
+---
+<Page page="download" name="Get the app" band={false} heading="Get AI Thing for iPhone" lead="It’s free, and it’s in testing. Until it reaches the App Store, you can build it yourself. If you’ve used Xcode before, there’s nothing unusual here.">
+  <p class="actions"><a class="button" href={site.repo}>See it on GitHub</a></p>
+  <h2>What you need</h2>
+  <ul>
+    <li>An iPhone with <strong>iOS 26</strong> or later</li>
+    <li>A Mac with <strong>Xcode 27</strong> and its Metal Toolchain</li>
+    <li>About <strong>3 GB free</strong> on the iPhone for the two recommended models</li>
+  </ul>
+  <h2>Build it</h2>
+  <ol>
+    <li>Run this in Terminal. It gets the toolchain and the code, and opens the project.<Code code={commands} lang="bash" themes={{ light: 'github-light', dark: 'github-dark' }} wrap /></li>
+    <li>In Xcode, choose your team under <strong>Signing &amp; Capabilities</strong>.</li>
+    <li>Pick your iPhone and press Run. The first build takes several minutes.</li>
+    <li>In the app, open <strong>Settings</strong>, then <strong>Models</strong>, and get <strong>EmbeddingGemma 2</strong> and <strong>Qwen3.5 2B</strong>.</li>
+  </ol>
+  <p>To connect a Google account, you also need <a href={`${site.repo}/blob/main/docs/ARCHITECTURE.md#setting-up-a-google-client`}>a Google client ID of your own</a>.</p>
+  <h2>What “in testing” means</h2>
+  <p>The features are built, and most of the logic has automated tests. Fewer people have used it with big, messy, real libraries. Google and ChatGPT sign-in have had the least real use. The <a href={`${site.repo}/blob/main/docs/REQUIREMENTS.md`}>status page</a> lists every feature and how it was checked.</p>
+  <p>Found something? <a href={`${site.repo}/issues/new`}>Tell us on GitHub</a>. Please leave personal photos and files out of the report.</p>
+  <h2>Want to hear when it’s released?</h2>
+  <p>Watch the <a href={site.repo}>GitHub repository</a> or subscribe to the <a href="/rss.xml">blog’s RSS feed</a>. There’s no mailing list, because we’d rather not collect addresses.</p>
+  <h2>Looking for the Mac app?</h2>
+  <p>AI Thing for Mac came first. It’s no longer the focus, but its <a href="/og/">pages and downloads</a> are still here.</p>
+</Page>

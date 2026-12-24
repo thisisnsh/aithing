@@ -1,0 +1,5 @@
+---
+const { title, defaultOpen } = Astro.props;
+const id = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+---
+<details id={id} open={defaultOpen === 'true'}><summary>{title}</summary><div><slot /></div></details>

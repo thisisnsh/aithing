@@ -1,0 +1,23 @@
+---
+import Page from '../layouts/Page.astro';
+import { site } from '../lib/site';
+---
+<Page page="about" name="About" heading="Help shouldn’t cost you your privacy" lead="The most useful assistant is one that knows your life. That’s also the last thing you should have to hand to a company. AI Thing is an attempt to get one without the other.">
+  <h2>The idea</h2>
+  <p>Open models have become small enough to run on a phone and good enough to be useful there. That makes a different kind of assistant possible: one that comes to your data, instead of asking for a copy.</p>
+  <p>It won’t write a novel or beat the big models at a math contest. It will find the photo, name the scan and notice that you’re double-booked on Monday. Those are the chores that pile up, and they need your things more than they need a genius.</p>
+  <h2>What we hold ourselves to</h2>
+  <ul>
+    <li><strong>The phone comes first.</strong> Everything essential works without anyone else’s computer.</li>
+    <li><strong>You have the last word.</strong> Nothing changes until you’ve seen the exact change and said yes.</li>
+    <li><strong>Say what’s true.</strong> If a part is barely tested or a model gets things wrong, we write that down. The <a href={`${site.repo}/blob/main/docs/REQUIREMENTS.md`}>status page</a> is public.</li>
+    <li><strong>Models are replaceable.</strong> Yours to pick, and yours to swap when a better one comes out.</li>
+  </ul>
+  <h2>How it got here</h2>
+  <p>AI Thing started in 2025 as an app for the Mac: a small notch at the edge of the screen that ran tasks with the AI models you brought along. It went through eight releases, became open source, and taught us what people were uneasy about.</p>
+  <p>In December 2026 it was rebuilt for iPhone, with the model on the phone. The <a href="/og/">Mac site</a> is kept as it was. <a href="/blog/ai-thing-for-iphone/">What changed, and why</a>.</p>
+  <h2>Open source</h2>
+  <p>The iPhone app is licensed under the <a href={`${site.repo}/blob/main/LICENSE`}>GNU GPL, version 3</a>. You’re free to read, change and share it. The project isn’t taking code contributions right now, but bug reports and ideas are very welcome <a href={`${site.repo}/issues`}>on GitHub</a>.</p>
+  <h2>Contact</h2>
+  <p><a href={`mailto:${site.email}`}>{site.email}</a></p>
+</Page>

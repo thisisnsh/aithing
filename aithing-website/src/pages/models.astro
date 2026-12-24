@@ -1,0 +1,38 @@
+---
+import Page from '../layouts/Page.astro';
+---
+<Page page="models" name="Models" heading="Pick a brain for your iPhone" lead="AI Thing works with open models that run on the phone. When you want something bigger, you can connect your own computer or your ChatGPT plan.">
+  <h2>On your iPhone</h2>
+  <p>You need one model for search, and one more if you want written answers. Both work offline once downloaded.</p>
+  <div class="table"><table>
+    <thead><tr><th>Model</th><th>What it does</th><th>Download</th><th>Made by</th></tr></thead>
+    <tbody>
+      <tr><td><strong>EmbeddingGemma 2</strong></td><td>Finds photos and documents by meaning</td><td>1.13 GB</td><td>Google</td></tr>
+      <tr><td><strong>Qwen3.5 0.8B</strong></td><td>Quick, simple answers. Less reliable</td><td>0.65 GB</td><td>Alibaba Cloud</td></tr>
+      <tr><td><strong>Qwen3.5 2B</strong></td><td>A good balance, and where most people should start</td><td>1.74 GB</td><td>Alibaba Cloud</td></tr>
+      <tr><td><strong>Qwen3.5 4B</strong></td><td>The best answers, for iPhones with plenty of memory</td><td>3.05 GB</td><td>Alibaba Cloud</td></tr>
+    </tbody>
+  </table></div>
+  <p>The Qwen models can also look at a photo you attach. Each model has its own license, shown in the app. You can import others in MLX format from the Qwen 3.5 and Gemma 4 families.</p>
+  <h3>Without any model</h3>
+  <p>You can still search by exact words, find identical copies, and get suggestions about your calendar.</p>
+
+  <h2>On your own computer</h2>
+  <p>If you run <strong>Ollama</strong> on a Mac or PC, add its address and its models appear in the app. Any other server that follows the OpenAI format works the same way.</p>
+  <p>Unencrypted connections are allowed only to addresses on your own network, and the app tells you when you’re using one.</p>
+
+  <h2>With your ChatGPT plan</h2>
+  <p>You can sign in with ChatGPT and use the limits of the plan you already have. This is in beta.</p>
+
+  <h2>The rule for models that aren’t on your phone</h2>
+  <p><strong>They can’t search your things.</strong> They get what you type and what you attach, and you review attachments before anything is sent. Mail and other content from Google never goes to them, even if you ask.</p>
+  <p>A conversation also stays with the model it started with. If a server fails, it fails. AI Thing doesn’t quietly send your question to somebody else.</p>
+
+  <h2>Which should I use?</h2>
+  <ul>
+    <li><strong>Questions about your own things:</strong> the model on your iPhone. It’s the only kind allowed to look.</li>
+    <li><strong>General questions, writing, code:</strong> a bigger model does this better.</li>
+    <li><strong>Private, but too hard for the phone:</strong> your own computer, with an attachment.</li>
+  </ul>
+  <p>More on this in <a href="/blog/on-device-ai-vs-cloud-ai/">On-device AI or cloud AI?</a></p>
+</Page>

@@ -1,0 +1,36 @@
+---
+import Page from '../layouts/Page.astro';
+---
+<Page page="how" name="How it works" heading="A small AI that lives on your phone" lead="Most AI apps send your question to a data center. AI Thing brings the model to your data instead. Here’s what that means in practice.">
+  <h2>1. You choose what it can see</h2>
+  <p>AI Thing starts with access to nothing. You turn on Photos, Files, Calendar, Mail or People one at a time, and iOS asks for permission for each. For files, you pick the folders.</p>
+  <h2>2. It reads on the phone</h2>
+  <p>The app makes an index, much like the one at the back of a book. It holds the text found in your pictures and documents, dates, places, and numbers that describe what each item is about. There are no copies of your photos or files in it.</p>
+  <p>The first pass takes a while if you have a big library. After that, only new and changed items are read.</p>
+  <h2>3. It finds, then answers</h2>
+  <p>When you ask something, ordinary code searches the index and picks a few good matches. A language model on your iPhone reads those and writes an answer, with a link to each item it used. <a href="/blog/small-model-big-library/">The longer explanation</a> has the numbers.</p>
+  <h2>4. You approve every change</h2>
+  <p>AI Thing can suggest deleting copies, naming a file or moving a meeting. You see the exact change first. When you approve, the app reads the item again, and stops if anything is different from what you saw.</p>
+  <p>The model itself can’t change anything. It can only write. <a href="/blog/prompt-injection-no-hands/">Why that matters</a>.</p>
+
+  <h2 id="what-leaves">What leaves your iPhone</h2>
+  <p>With nothing connected, only the request to download a model. Everything below is optional.</p>
+  <div class="table"><table>
+    <thead><tr><th>If you…</th><th>Who gets something</th><th>What they get</th></tr></thead>
+    <tbody>
+      <tr><td>Download a model</td><td>Hugging Face</td><td>Which file you want, and your IP address, like any website</td></tr>
+      <tr><td>Connect Google</td><td>Google</td><td>Search words, which can come from your question. The results are read only by the model on your iPhone</td></tr>
+      <tr><td>Connect ChatGPT</td><td>OpenAI</td><td>What you type to it, plus attachments you’ve reviewed</td></tr>
+      <tr><td>Add your own server</td><td>Whoever runs it, maybe you</td><td>What you type to it, plus attachments you’ve reviewed</td></tr>
+    </tbody>
+  </table></div>
+  <p>We’re not in the table because we don’t get anything. The full list is in the <a href="/privacy/">privacy policy</a>.</p>
+
+  <h2>What it can’t do well</h2>
+  <ul>
+    <li><strong>It makes mistakes.</strong> A model that fits on a phone is no match for the largest ones. Check the sources when it matters.</li>
+    <li><strong>It’s bad at sums.</strong> Finding your receipts works. Adding them up isn’t something to trust a small language model with.</li>
+    <li><strong>It can’t work around the clock.</strong> iOS decides when apps may run in the background. <a href="/blog/iphone-background-limits/">What it does with that time</a>.</li>
+    <li><strong>Some parts know only English for now,</strong> such as sorting screenshots and finding dates in documents.</li>
+  </ul>
+</Page>

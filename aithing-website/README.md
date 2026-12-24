@@ -1,91 +1,41 @@
-# AI Thing Website
+# aithing.dev
 
-Welcome to the website repository for [AI Thing](https://aithing.dev).
+The website for AI Thing, built with [Astro](https://astro.build) and hosted on GitHub Pages.
 
-[AI Thing](https://github.com/aithing-lab/aithing-mac) is a privacy-first AI automation tool that lets AI agents handle complex and repetitive tasks in parallel and in the background, so you can focus on what truly matters.
-
-- **Privacy First**: Everything stays local — your conversations, files, and API keys
-- **BYOK Models**: Use your API keys for frontier Anthropic, OpenAI and Gemini models
-- **Model Switching**: Switch between multiple models in a single conversation
-- **Multiple Agents**: Connect powerful agents like Google Workspace, GitHub, Notion, Asana, and more
-- **Background Automations**: Set up recurring or one-off automations that run on your schedule
-- **Complex Tasks**: Run complex tasks that span multiple apps and tools
-
-AI Thing is now fully [open source](https://github.com/aithing-lab/aithing-mac) — give it a star!
-
-![demo](https://download.aithing.dev/demo.png)
-
-### Local Development
-
-This website is built with [Mintlify](https://mintlify.com), accessible at [https://aithing.dev](https://aithing.dev).
-
-#### Setup
-
-1. Install [Mintlify CLI](https://www.mintlify.com/docs/installation)
-
-2. Start the development server:
-
-```bash
-mint dev
+```sh
+npm install
+npm run dev      # http://localhost:4321
+npm run build    # builds to dist/, then checks links, images, titles and descriptions
 ```
 
-The documentation site will be available at `http://localhost:3000`.
+A push to `main` that changes this folder builds and publishes the site
+([website.yml](../.github/workflows/website.yml)).
 
-#### Making Changes
+## Where things are
 
-1. Edit any `.mdx` file to update content
-2. Modify `docs.json` to change navigation, colors, or site settings
-3. Add images to the `images/` directory
-4. Preview changes in real-time on localhost
+| To change | Edit |
+| --- | --- |
+| A blog post | `src/content/blog/`. A new file is a new post, listed everywhere by itself |
+| A feature page | `src/content/features/` |
+| Other pages | `src/pages/` |
+| The privacy policy | `src/pages/privacy.mdx`. The app links to `/privacy-ios`, which leads here |
+| Titles and descriptions for search engines | `src/lib/site.ts` |
+| Colors, type and spacing | `src/styles/global.css` |
+| The landscapes | `scripts/scenes.mjs`, then `npm run scenes` |
+| The old Mac site | `src/content/og/`. Kept as it was, hidden from search engines, under `/og/` |
 
-### Documentation Guidelines
+Old addresses such as `/getstarted` redirect to `/og/`. The list is in `astro.config.mjs`.
 
-#### Adding New Pages
+## Setting up GitHub Pages
 
-1. Create a new `.mdx` file in the appropriate directory
-2. Add front matter with `title`, `description`, and `icon`
-3. Update `docs.json` navigation to include the new page
+1. In the repository, open **Settings > Pages** and set **Source** to **GitHub Actions**.
+2. On the same page, set **Custom domain** to `aithing.dev`.
+3. At the DNS provider, replace the `A` record of `aithing.dev` with `185.199.108.153`,
+   `185.199.109.153`, `185.199.110.153` and `185.199.111.153`, and point the `CNAME` of `www`
+   to `thisisnsh.github.io`. Leave the `MX` records alone, since they carry the mail.
+4. When GitHub has checked the domain, turn on **Enforce HTTPS**.
 
-Example:
+## Rules for the pages
 
-```mdx
----
-title: "Feature Name"
-description: "Brief description of the feature"
-icon: "icon-name"
----
-
-Your content here...
-```
-
-#### Using Components
-
-Mintlify provides several built-in components:
-
-- `<Card>` - Feature cards with links
-- `<Tip>` - Helpful tips and notes
-- `<Warning>` - Important warnings
-- `<Frame>` - Image containers
-- `<Columns>` - Multi-column layouts
-
-### Contributing
-
-To contribute to the documentation:
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Submit a pull request
-
-Please ensure:
-- All links work correctly
-- Images are optimized and properly referenced
-- Content follows the existing style and tone
-- Navigation structure in `docs.json` is updated if needed
-
-### Support
-
-For questions or issues:
-- **Email**: help@aithing.dev
-- **Documentation Issues**: Open an issue in this repository
-- **App Issues**: Report on the [main AI Thing repository](https://github.com/aithing-lab/aithing-mac)
+- Pages load nothing from other companies, and set no cookies. The privacy policy says so.
+- Say only what the app does today. [REQUIREMENTS.md](../docs/REQUIREMENTS.md) has the status.

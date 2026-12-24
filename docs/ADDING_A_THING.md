@@ -174,7 +174,7 @@ Most Things use sources that exist. A new one is a decision about privacy, so th
 2. **On the iPhone:** write a `Connector` in `AIThing/Connectors`, add it to `AppModel.connectors`, and describe the permission in the project's settings.
 3. **In an account:** write a `LiveSource`. It can only be searched, and nothing it returns is indexed.
 4. Add a search tool for it, and a feature with `work: .search`.
-5. Update the [privacy policy](../aithing-website/privacy-ios.mdx).
+5. Update the [privacy policy](../aithing-website/src/pages/privacy.mdx).
 
 ## Before you finish
 

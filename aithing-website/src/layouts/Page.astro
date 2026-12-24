@@ -1,0 +1,23 @@
+---
+// A page that is mostly text: large title, one line under it, then a readable column.
+import Base from './Base.astro';
+import GetIt from '../components/GetIt.astro';
+import { pages } from '../lib/site';
+interface Props { page: keyof typeof pages; heading: string; lead: string; name: string; data?: object[]; band?: boolean; scene?: string }
+const { page, heading, lead, name, data, band = true, scene } = Astro.props;
+const p = pages[page];
+---
+<Base title={p.title} description={p.description} card={page} data={data} crumbs={[{ name, path: p.path }]}>
+  <article class="wrap">
+    <header class="stack"><h1>{heading}</h1><p class="lead sub">{lead}</p></header>
+    <slot name="wide" />
+    <div class="prose"><slot /></div>
+  </article>
+  <slot name="after" />
+  {band && <GetIt scene={scene ?? p.scene} />}
+</Base>
+<style>
+  article { padding-top: clamp(130px, 14vw, 190px) }
+  header { max-width: 900px } h1 { font-size: clamp(44px, 6.4vw, 80px) }
+  .prose { padding-top: 24px }
+</style>

@@ -1,0 +1,27 @@
+{
+  "name": "aithing-website",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node scripts/check.mjs",
+    "preview": "astro preview",
+    "scenes": "node scripts/scenes.mjs"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^8.2.1",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/inter": "^5.3.2",
+    "astro": "^7.5.3"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@resvg/resvg-js": "^2.6.2",
+    "satori": "^0.67.1",
+    "sharp": "^0.35.6"
+  }
+}

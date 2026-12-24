@@ -1,0 +1,80 @@
+---
+// The old site's look, kept apart from the new design. Only the bar at the top is new.
+import '@fontsource-variable/inter/wght.css';
+import Mark from '../components/Mark.astro';
+import { site } from '../lib/site';
+interface Props { title: string; description: string; id: string }
+const { title, description, id } = Astro.props;
+const groups: [string, [string, string][]][] = [
+  ['AI Thing', [['index', 'Glimpse'], ['getstarted', 'Get Started'], ['upgrade', 'Upgrade'], ['faq', 'F*ck'], ['privacy', 'Privacy']]],
+  ['Features', [['features/byok-models', 'BYOK Models'], ['features/multiple-agents', 'Multiple Agents'], ['features/automations', 'Recurring Automations'], ['features/selective-context', 'Selective Context'], ['features/secure-files', 'Secure Files'], ['features/local-history', 'Local History']]],
+  ['Versions', [['latest', '2.1: Frangipani (Latest)'], ['versions/2.0', '2.0: Carnation'], ['versions/1.6', '1.6: Sunflower'], ['versions/1.5', '1.5: Daisy'], ['versions/1.4', '1.4: Orchid'], ['versions/1.3', '1.3: Tulip'], ['versions/1.2', '1.2: Lily'], ['versions/1.1', '1.1: Rose']]],
+  ['Features in version 1', [['features/v1/managed-models', 'Managed Models'], ['features/v1/multiple-agents', 'Multiple Agents'], ['features/v1/respond-anywhere', 'Respond Anywhere'], ['features/v1/selective-context', 'Selective Context'], ['features/v1/secure-files', 'Secure Files'], ['features/v1/local-history', 'Local History']]],
+];
+const link = (page: string) => (page === 'index' ? '/og/' : `/og/${page}/`);
+const isPolicy = id === 'privacy';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} | AI Thing for Mac</title>
+    <meta name="description" content={description} />
+    <!-- An archive. Search results should lead to the current app. -->
+    <meta name="robots" content="noindex, follow" />
+    <meta property="og:title" content={`${title} | AI Thing for Mac`} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={`${site.url}/social/og.png`} />
+    <link rel="icon" href="/og/favicon.png" />
+  </head>
+  <body>
+    <aside class="history" aria-label="About this page">
+      <div>
+        <p>{isPolicy ? <><strong>This is the policy of the old Mac app.</strong> The iPhone app has its own.</> : <><strong>This page is history.</strong> It’s about AI Thing for Mac, and is kept as it was.</>}</p>
+        <a href={isPolicy ? '/privacy/' : '/'}>{isPolicy ? 'iPhone policy' : 'See the new app'}</a>
+      </div>
+    </aside>
+    <header><div><a href="/og/" aria-label="AI Thing for Mac"><Mark size={46} /></a><a href={`mailto:${site.email}`}>Support</a></div></header>
+    <div class="frame">
+      <details class="menu"><summary>All pages</summary>
+        {groups.map(([name, items]) => <><p>{name}</p>{items.map(([page, label]) => <a href={link(page)} aria-current={page === id ? 'page' : undefined}>{label}</a>)}</>)}
+      </details>
+      <nav aria-label="Old site">
+        {groups.map(([name, items]) => <><p>{name}</p>{items.map(([page, label]) => <a href={link(page)} aria-current={page === id ? 'page' : undefined}>{label}</a>)}</>)}
+      </nav>
+      <main><h1>{title}</h1><p class="intro">{description}</p><slot /></main>
+    </div>
+  </body>
+</html>
+<style is:global>
+  :root { --bg: #fff; --head: #111827; --text: #374151; --soft: #4b5563; --line: #e5e7eb; --tint: #e6f4ff; --link: #0069b4; --code: #f6f8fa; color-scheme: light }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0b0d10; --head: #f3f4f6; --text: #cbd0d8; --soft: #a3aab6; --line: #262b33; --tint: #0c2a42; --link: #5cb8ff; --code: #14181d; color-scheme: dark } .astro-code, .astro-code span { color: var(--shiki-dark) !important } }
+  * { box-sizing: border-box }
+  html { scroll-padding-top: 90px; -webkit-text-size-adjust: 100% }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.7 'Inter Variable', system-ui, sans-serif; overflow-wrap: break-word }
+  .history { position: sticky; top: 0; z-index: 5; background: #0d0d0f; color: #f5f5f7; border-bottom: 1px solid #2c2c31; font: 400 15px/1.4 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', sans-serif; letter-spacing: -.01em }
+  .history div { max-width: 1376px; margin: auto; padding: 11px 24px; display: flex; gap: 18px; align-items: center; justify-content: space-between }
+  .history p { margin: 0 } .history a { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 19px; border-radius: 22px; background: #f5f5f7; color: #0d0d0f; font-weight: 600; text-decoration: none }
+  body > header { border-bottom: 1px solid var(--line) } body > header div { max-width: 1376px; margin: auto; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center }
+  body > header a { color: var(--head); text-decoration: none; display: block }
+  .frame { max-width: 1376px; margin: auto; padding: 0 24px; display: flex; gap: 56px }
+  .frame nav { flex: 0 0 250px; padding: 12px 0 80px } .menu { display: none }
+  :is(.frame nav, .menu) p { margin: 0; font-weight: 600; font-size: 14px; color: var(--head); padding: 22px 14px 6px }
+  :is(.frame nav, .menu) a { display: block; padding: 7px 14px; border-radius: 12px; font-size: 14px; color: var(--soft); text-decoration: none }
+  :is(.frame nav, .menu) a:hover { color: var(--head) } :is(.frame nav, .menu) a[aria-current] { background: var(--tint); color: var(--link); font-weight: 600 }
+  .frame main { flex: 1; min-width: 0; max-width: 820px; padding: 44px 0 100px }
+  main :is(h1, h2, h3, h4) { color: var(--head); line-height: 1.3; letter-spacing: -.015em } main h1 { font-size: 32px; margin: 0 0 4px } main h2 { font-size: 24px; margin: 48px 0 12px } main h3 { font-size: 20px; margin: 36px 0 10px }
+  .intro { font-size: 18px; margin: 0 0 32px; color: var(--soft) }
+  main a { color: var(--link); text-underline-offset: 3px } main :is(h2, h3) a { color: inherit } main hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0 } main img { max-width: 100%; display: block; height: auto }
+  main pre { background: var(--code) !important; border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; overflow-x: auto; font-size: 14px }
+  main :not(pre) > code { background: var(--code); border-radius: 6px; padding: 2px 6px; font-size: 14px }
+  main table { border-collapse: collapse; display: block; overflow-x: auto } main :is(th, td) { text-align: left; padding: 10px 18px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top }
+  .m-frame { border: 1px solid var(--line); border-radius: 18px; padding: 7px; margin: 24px 0; background: var(--code) } .m-frame :is(img, iframe) { width: 100%; border-radius: 12px; border: 0 } .m-frame iframe { aspect-ratio: 16 / 9; display: block }
+  .m-cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); margin: 20px 0 } .m-cols > * { margin: 0 !important }
+  main .m-card { display: block; border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; margin: 20px 0; color: var(--text); text-decoration: none; overflow: hidden } main a.m-card:hover { border-color: #0096ff } .m-card > strong { display: block; color: var(--head) } .m-card > img { margin: -20px -22px 18px; width: calc(100% + 44px); max-width: none } .m-card p { margin: 0 }
+  .m-note { border-radius: 16px; padding: 14px 20px; margin: 20px 0; background: var(--tint) } .m-note p { margin: 0 } .m-note p + p { margin-top: 10px }
+  main details { border: 1px solid var(--line); border-radius: 16px; margin: 12px 0; padding: 0 20px } main summary { cursor: pointer; padding: 14px 0; font-weight: 600; color: var(--head) } main details > div { padding-bottom: 14px }
+  :focus-visible { outline: 2px solid #0096ff; outline-offset: 2px }
+  @media (max-width: 860px) { .frame { display: block } .frame nav { display: none } .menu { display: block; border: 1px solid var(--line); border-radius: 16px; margin-top: 20px; padding: 0 8px 8px } .menu summary { cursor: pointer; font-weight: 600; padding: 12px 14px 6px; color: var(--head) } .frame main { padding-top: 28px } }
+</style>

@@ -1,0 +1,5 @@
+---
+const { title, href, img } = Astro.props;
+const Tag = href ? 'a' : 'div';
+---
+<Tag class="m-card" href={href}>{img && <img src={img} alt={title?.trim() || Astro.props.alt || 'Screenshot of AI Thing for Mac'} loading="lazy" />}{title?.trim() && <strong>{title}</strong>}<slot /></Tag>

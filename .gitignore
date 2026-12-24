@@ -170,6 +170,9 @@ Temporary Items
 .mintlify
 node_modules/
 package-lock.json
+!aithing-website/package-lock.json
+aithing-website/dist/
+aithing-website/.astro/
 yarn.lock
 
 # Environment variables

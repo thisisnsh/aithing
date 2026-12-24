@@ -1,0 +1,24 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Art from '../../components/Art.astro';
+import GetIt from '../../components/GetIt.astro';
+import { pages } from '../../lib/site';
+const features = (await getCollection('features')).sort((a, b) => a.data.order - b.data.order);
+---
+<Base title={pages.features.title} description={pages.features.description} card="features" crumbs={[{ name: 'Features', path: '/features/' }]}>
+  <div class="wrap top stack"><h1>Seven ways to use it</h1><p class="lead sub">Turn on only what you need. Each part asks for access when you switch it on, and stays blind until then.</p></div>
+  <div class="wrap list">
+    {features.map((f) => (
+      <article class="panel"><Art name={f.id} /><a href={`/features/${f.id}/`}><h2>{f.data.name}</h2><p>{f.data.summary}</p></a></article>
+    ))}
+  </div>
+  <GetIt scene="lake" />
+</Base>
+<style>
+  .top { padding-top: clamp(130px, 14vw, 190px) }
+  .list { padding-top: 64px; display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)) }
+  article { display: grid; grid-template-rows: 1fr auto; position: relative } article:last-child:nth-child(odd) { grid-column: 1 / -1 }
+  a { text-decoration: none; padding: 0 32px 34px; display: grid; gap: 8px } a::after { content: ''; position: absolute; inset: 0; border-radius: 36px } a:hover h2 { text-decoration: underline; text-decoration-thickness: 3px }
+  h2 { font-size: 32px }
+</style>

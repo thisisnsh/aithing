@@ -1,0 +1,5 @@
+---
+import Page from './Page.astro';
+---
+<Page page="privacy" name="Privacy" band={false} heading="Privacy" lead="What AI Thing for iPhone reads, keeps and sends."><div class="policy prose"><slot /></div></Page>
+<style is:global>.policy table { display: block; overflow-x: auto; background: var(--fill); border-radius: 26px; padding: 6px 24px; border-collapse: collapse; font-size: 16px; line-height: 1.45 } .policy :is(th, td) { text-align: left; vertical-align: top; padding: 14px 20px 14px 0 } .policy tbody tr > * { border-top: 1px solid var(--line) }</style>

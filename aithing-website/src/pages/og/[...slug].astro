@@ -1,0 +1,17 @@
+---
+import { getCollection, render } from 'astro:content';
+import Old from '../../layouts/Old.astro';
+import Card from '../../components/og/Card.astro';
+import Frame from '../../components/og/Frame.astro';
+import Columns from '../../components/og/Columns.astro';
+import Note from '../../components/og/Note.astro';
+import Group from '../../components/og/Group.astro';
+import Accordion from '../../components/og/Accordion.astro';
+export async function getStaticPaths() {
+  return (await getCollection('og')).map((page) => ({ params: { slug: page.id === 'index' ? undefined : page.id }, props: { page } }));
+}
+const { page } = Astro.props;
+const { Content } = await render(page);
+const components = { Card, Frame, Columns, Accordion, AccordionGroup: Group, Tip: Note, Note, Info: Note, Warning: Note };
+---
+<Old id={page.id} title={page.data.title} description={page.data.description.replaceAll('*', '')}><Content {components} /></Old>

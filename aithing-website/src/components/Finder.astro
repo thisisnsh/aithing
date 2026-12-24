@@ -1,0 +1,52 @@
+---
+// The hero: a wall of things you might have on your phone, and searches that pick them out.
+import Scene from './Scene.astro';
+const searches = [['the lake at sunset', 'lake'], ['when the lease ends', 'lease'], ['what I paid at the hardware store', 'receipt'], ['northern lights', 'aurora'], ['my flight on Friday', 'pass']];
+const sizes = '(max-width: 700px) 30vw, 180px';
+---
+<div class="finder" data-find="lake">
+  <div class="searches" role="group" aria-label="Try a search">
+    {searches.map(([text, id], i) => <button type="button" data-go={id} aria-pressed={i === 0 ? 'true' : 'false'}>{text}</button>)}
+  </div>
+  <div class="wall" aria-hidden="true">
+    <div><span data-id="alpine"><Scene name="alpine" {sizes} eager /></span><span class="paper" data-id="receipt"><b>Harbor Hardware</b><br />Wood screws 8.40<br />Paint, white 31.90<br />Brush 7.90<br /><b>Total 48.20</b></span></div>
+    <div><span data-id="lake"><Scene name="lake" {sizes} eager /></span><span data-id="forest"><Scene name="forest" {sizes} eager /></span></div>
+    <div><span class="paper" data-id="lease"><b>Rental agreement</b><br />This agreement begins on January 1, 2026 and <u>ends on December 31, 2027</u>, unless either party gives notice.</span><span data-id="city"><Scene name="city" {sizes} eager /></span></div>
+    <div><span data-id="dunes"><Scene name="dunes" {sizes} eager /></span><span data-id="aurora"><Scene name="aurora" {sizes} eager /></span></div>
+    <div><span data-id="coast"><Scene name="coast" {sizes} eager /></span><span class="paper pass" data-id="pass"><b class="big">BOS&nbsp;LIS</b><br />Friday, January 8<br />9:40 PM<br />Seat 21A</span></div>
+    <div><span data-id="dawn"><Scene name="dawn" {sizes} eager /></span><span data-id="alpine-2"><Scene name="alpine-2" {sizes} eager /></span></div>
+  </div>
+</div>
+<script>
+  const finder = document.querySelector<HTMLElement>('.finder')!;
+  const buttons = [...finder.querySelectorAll<HTMLButtonElement>('[data-go]')];
+  const pick = (id: string) => {
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.go === id)));
+    finder.querySelectorAll<HTMLElement>('[data-id]').forEach((t) => t.classList.toggle('found', t.dataset.id === id));
+  };
+  buttons.forEach((b) => b.addEventListener('click', () => pick(b.dataset.go!)));
+  pick('lake');
+</script>
+<style>
+  .finder { display: grid; gap: 36px; padding-top: 56px }
+  .searches { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding-inline: 24px }
+  button { font: inherit; font-size: 17px; color: inherit; border: 0; cursor: pointer; min-height: 46px; padding: 0 20px; border-radius: 23px; background: var(--fill) }
+  button::before { content: '“' } button::after { content: '”' }
+  button[aria-pressed=true] { background: var(--act); color: var(--on-act); font-weight: 600 }
+  .wall { display: grid; grid-template-columns: repeat(6, minmax(130px, 1fr)); gap: 16px; width: min(1560px, 100% + 60px); margin-inline: 50%; transform: translateX(-50%); padding: 14px }
+  .wall > div { display: grid; gap: 16px; align-content: start }
+  .wall > div:nth-child(even) { transform: translateY(44px) }
+  .wall > div:nth-child(3n) { transform: translateY(20px) }
+  .wall span { display: block; border-radius: 26px; overflow: hidden; aspect-ratio: 4 / 5; opacity: .36; filter: saturate(.6); transform: scale(.95); transition: opacity .5s, filter .5s, transform .5s cubic-bezier(.3, 1.4, .5, 1), box-shadow .5s }
+  .wall .found, .finder:not(:has(.found)) [data-id=lake] { opacity: 1; filter: none; transform: scale(1.04); box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--act), 0 24px 60px rgba(0, 0, 0, .25) }
+  .wall :global(img) { width: 100%; height: 100%; object-fit: cover }
+  .paper { background: #fffdf8; color: #1a1a1c; padding: 20px 18px; font-size: clamp(12px, 1vw, 14px); line-height: 1.6; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1) }
+  .paper.found { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--act), 0 24px 60px rgba(0, 0, 0, .25) }
+  .paper u { text-decoration-color: #e0a400; text-decoration-thickness: 3px; text-underline-offset: 3px }
+  .pass { background: #123a5e; color: #fff } .big { font-size: 1.9em; line-height: 1.3; letter-spacing: -.03em }
+  @media (max-width: 860px) {
+    .wall { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; padding: 10px 16px } .wall > div { gap: 10px }
+    .wall > div:nth-child(n) { transform: none } .wall > div:nth-child(3n + 2) { transform: translateY(18px) } .wall span { border-radius: 18px }
+    .paper { padding: 12px; font-size: 10.5px; line-height: 1.5 } .searches { justify-content: flex-start } button { font-size: 16px; padding: 0 16px }
+  }
+</style>

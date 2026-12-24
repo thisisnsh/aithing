@@ -1,0 +1,18 @@
+---
+import Scene from './Scene.astro';
+const { scene = 'dawn', title = 'Try it on your own iPhone' } = Astro.props;
+---
+<section class="wrap section">
+  <div class="band">
+    <Scene name={scene} sizes="100vw" widths={[480, 900]} />
+    <div class="words"><h2>{title}</h2><p>AI Thing is free, open source and in testing. It isn’t on the App Store yet, but you can build it today.</p><a class="button" href="/download/">Get the app</a></div>
+  </div>
+</section>
+<style>
+  .band { position: relative; border-radius: 40px; overflow: hidden; min-height: 460px; display: grid; align-items: end; color: #fff; isolation: isolate }
+  .band :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; z-index: -2 }
+  .band::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(10, 10, 24, .1), rgba(10, 10, 24, .62) 48%, rgba(10, 10, 24, .82)) }
+  .words { padding: clamp(28px, 5vw, 56px); display: grid; gap: 16px; justify-items: start }
+  p { max-width: 32em; font-size: 20px; line-height: 1.4 }
+  .button { background: #fff; color: #0d0d0f; margin-top: 8px }
+</style>

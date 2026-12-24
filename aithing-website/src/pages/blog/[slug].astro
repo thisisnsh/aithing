@@ -1,0 +1,40 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Scene from '../../components/Scene.astro';
+import PostCard from '../../components/PostCard.astro';
+import GetIt from '../../components/GetIt.astro';
+import { date, minutes, site } from '../../lib/site';
+export async function getStaticPaths() {
+  return (await getCollection('blog')).map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+const { post } = Astro.props;
+const { Content } = await render(post);
+const p = post.data;
+const others = (await getCollection('blog')).filter((o) => o.id !== post.id);
+const related = [...others.filter((o) => o.data.kind === p.kind), ...others.filter((o) => o.data.kind !== p.kind)].slice(0, 3);
+const path = `/blog/${post.id}/`;
+const data = [{
+  '@type': 'BlogPosting', headline: p.title, description: p.description, url: site.url + path, mainEntityOfPage: site.url + path,
+  image: `${site.url}/social/blog-${post.id}.png`, datePublished: p.date.toISOString(), dateModified: (p.updated ?? p.date).toISOString(),
+  author: { '@type': 'Organization', name: site.name, url: `${site.url}/` }, publisher: { '@type': 'Organization', name: site.name, url: `${site.url}/`, logo: `${site.url}/apple-touch-icon.png` },
+}];
+---
+<Base title={`${p.seoTitle ?? p.title} | AI Thing`} description={p.description} card={`blog-${post.id}`} type="article" published={p.date} updated={p.updated} data={data} crumbs={[{ name: 'Blog', path: '/blog/' }, { name: p.title, path }]}>
+  <article class="wrap">
+    <header><p class="sub"><a href="/blog/">Blog</a>, {p.kind.toLowerCase()}</p><h1>{p.title}</h1>
+      <p class="sub small"><time datetime={p.date.toISOString()}>{date(p.date)}</time>, {minutes(post.body)} min read{p.updated && `, updated ${date(p.updated)}`}</p></header>
+    <Scene name={p.scene} class="photo" sizes="(max-width: 1200px) 95vw, 1160px" eager />
+    <div class="prose"><Content /></div>
+  </article>
+  <section class="wrap section"><h2>Keep reading</h2><div class="posts">{related.map((o) => <PostCard post={o} />)}</div></section>
+  <GetIt scene={p.scene} />
+</Base>
+<style>
+  article { padding-top: clamp(120px, 12vw, 164px) }
+  header { display: grid; gap: 20px; max-width: 900px; margin-inline: auto; padding-bottom: 44px; text-align: center; justify-items: center }
+  h1 { font-size: clamp(38px, 5.2vw, 64px); line-height: 1.04 }
+  article > :global(.photo) { height: clamp(220px, 34vw, 420px); object-position: 50% 58%; border-radius: 36px }
+  .prose { margin: 52px auto 0 }
+  .posts { display: grid; gap: 40px 28px; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); padding-top: 36px }
+</style>

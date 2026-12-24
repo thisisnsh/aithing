@@ -1,0 +1,9 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/scenes/*.webp', { eager: true });
+const { name, alt = '', sizes = '(max-width: 700px) 90vw, 560px', eager = false, widths = [240, 480, 900], ...rest } = Astro.props;
+const image = files[`../assets/scenes/${name}.webp`]?.default;
+if (!image) throw new Error(`No scene called ${name}`);
+---
+<Image src={image} alt={alt} widths={widths} sizes={sizes} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : 'auto'} {...rest} />

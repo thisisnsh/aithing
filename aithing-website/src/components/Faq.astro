@@ -1,0 +1,20 @@
+---
+const { items } = Astro.props as { items: { q: string; a: string }[] };
+---
+<div class="group">
+  {items.map(({ q, a }, i) => (
+    <details open={i === 0}>
+      <summary><h3>{q}</h3><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></summary>
+      <p set:html={a} />
+    </details>
+  ))}
+</div>
+<style>
+  summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 20px 0; cursor: pointer }
+  summary::-webkit-details-marker { display: none }
+  h3 { font-size: 19px; line-height: 1.35; letter-spacing: -.015em; font-weight: 600 }
+  svg { flex: none; transition: transform .3s }
+  [open] svg { transform: rotate(180deg) }
+  p { padding-bottom: 24px; max-width: 64ch; color: var(--sub) }
+  p :global(a) { color: var(--ink) }
+</style>
