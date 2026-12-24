@@ -30,6 +30,7 @@ struct ThingDetailView: View {
                         FoldersSection()
                     } else {
                         SourceSection(source: source)
+                        if source == .nativeCalendar, model.scope.readableSources.contains(source) { CalendarsSection() }
                     }
                 }
             }
@@ -77,6 +78,31 @@ private struct SourceSection: View {
     }
 }
 
+private struct CalendarsSection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Services.self) private var services
+    @State private var calendars: [CalendarSource.Listed] = []
+
+    var body: some View {
+        Section {
+            ForEach(calendars) { calendar in
+                Toggle(isOn: Binding(
+                    get: { !model.settings.hiddenCalendars.contains(calendar.id) },
+                    set: { model.setHidden(!$0, calendar: calendar.id) }
+                )) {
+                    Text(calendar.name)
+                    if !calendar.account.isEmpty { Text(calendar.account) }
+                }
+            }
+        } header: {
+            Text("Calendars")
+        } footer: {
+            Text("Calendars you turn off aren’t read.")
+        }
+        .onAppear { calendars = services.calendar.calendars() }
+    }
+}
+
 private struct FoldersSection: View {
     @Environment(AppModel.self) private var model
     @State private var isPicking = false
@@ -107,7 +133,7 @@ private struct FoldersSection: View {
         } header: {
             Text(SourceKind.files.name)
         } footer: {
-            Text("AI Thing can only reach folders you add here. Removing one doesn’t delete anything in it.")
+            Text("AI Thing can only reach folders you add here. It reads PDF, Word, text, Markdown, CSV and RTF files, and lists others by name. Removing a folder doesn’t delete anything in it.")
         }
     }
 }

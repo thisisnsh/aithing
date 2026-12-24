@@ -1,4 +1,5 @@
 import AIThingCore
+import AIThingRuntime
 import SwiftUI
 
 struct OnboardingView: View {
@@ -13,7 +14,7 @@ struct OnboardingView: View {
                             .font(.largeTitle.bold())
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
-                        Text("AI Thing is being built to search and organize your photos, files and calendar on this device. There’s no account to create.")
+                        Text("AI Thing searches and organizes your photos, files and calendar on this device. There’s no account to create.")
                             .foregroundStyle(.secondary)
                     }
                     .listRowBackground(Color.clear)
@@ -24,7 +25,15 @@ struct OnboardingView: View {
                     ForEach(ThingContract.builtIn.filter(\.isAvailable)) { thing in
                         Toggle(isOn: Binding(
                             get: { model.isEnabled(thing) },
-                            set: { model.setEnabled($0, for: thing) }
+                            set: { isOn in
+                                model.setEnabled(isOn, for: thing)
+                                guard isOn else { return }
+                                Task {
+                                    for source in thing.sources where model.authorizations[source] == .notRequested {
+                                        await model.requestAccess(to: source)
+                                    }
+                                }
+                            }
                         )) {
                             Label {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -41,14 +50,25 @@ struct OnboardingView: View {
                 } header: {
                     Text("Choose where to start")
                 } footer: {
-                    Text("Turning one on doesn’t share anything yet. You’ll be asked for access separately, and you can change this any time in Intelligence.")
+                    Text("iOS will ask you to allow Photos and Calendar. For Files, you pick folders later in Intelligence. You can change this any time.")
+                }
+
+                Section {
+                    CatalogRow(model: CatalogModel.embedding)
+                    if let language = CatalogModel.recommended(available: ModelRuntime.availableMemory) {
+                        CatalogRow(model: language)
+                    }
+                } header: {
+                    Text("Models")
+                } footer: {
+                    Text("Optional, and you can add them later. Without them, search matches words only and there are no written answers.")
                 }
 
                 Section("Good to know") {
                     Label("Changes to your photos, files or calendar always need your approval.",
                           systemImage: "checkmark.shield")
-                    Label("This is an early build. It can manage access, but it can’t search or organize yet.",
-                          systemImage: "hammer")
+                    Label("Answers can be wrong. They list the items they came from, so you can check.",
+                          systemImage: "text.magnifyingglass")
                 }
             }
             .safeAreaBar(edge: .bottom) {

@@ -226,6 +226,16 @@ public actor Library {
             values + [.integer(Int64(clamping: limit))], Self.resource)
     }
 
+    /// The given items that are still indexed, in the same order.
+    public func resources(_ references: [ResourceReference]) throws -> [Resource] {
+        try references.compactMap { reference in
+            try db.query(
+                "SELECT \(Self.columns) FROM resources r WHERE source = ? AND account = ? AND identifier = ?",
+                [.text(reference.source.rawValue), .text(reference.account), .text(reference.identifier)],
+                Self.resource).first
+        }
+    }
+
     public func text(of reference: ResourceReference, limit: Int = 20_000) throws -> String {
         try db.query(
             """

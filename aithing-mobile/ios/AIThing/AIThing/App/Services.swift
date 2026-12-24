@@ -1,0 +1,275 @@
+import AIThingCore
+import AIThingRuntime
+import Foundation
+import Observation
+import UserNotifications
+
+/// Everything that needs the library to be open.
+@MainActor @Observable
+final class Services {
+    let library: Library
+    let engine: Engine
+    let models: ModelStore
+    let indexer: Indexer
+    let actions: ActionRunner
+    let calendar = CalendarSource()
+    let chatGPT: ChatGPTSession
+    private let signIn = ChatGPTSignIn()
+    private(set) var chatGPTAccount: ChatGPT.Credentials?
+
+    private(set) var suggestions: [Suggestion] = []
+    private(set) var briefing: Briefing?
+    private(set) var customThings: [CustomThing] = []
+    private(set) var runningThings: Set<CustomThing.ID> = []
+
+    @ObservationIgnored unowned let app: AppModel
+    /// Suggestions are looked for once per launch and after something changed.
+    @ObservationIgnored private var needsInsights = true
+
+    init(app: AppModel, directory: URL) throws {
+        self.app = app
+        library = try Library(url: directory.appending(path: "library.sqlite"))
+        engine = Engine(library: library)
+        models = ModelStore(directory: directory.appending(path: "Models"), runtime: ModelRuntime())
+        indexer = Indexer(library: library, models: models, calendar: calendar)
+        actions = ActionRunner(library: library, calendar: calendar) { [unowned app] in app.folders.map(\.folder) }
+        let saved = Keychain.read(ChatGPT.providerID).flatMap {
+            try? JSONDecoder().decode(ChatGPT.Credentials.self, from: $0)
+        }
+        chatGPTAccount = saved
+        chatGPT = ChatGPTSession(credentials: saved) {
+            try Keychain.write(try $0.map { try JSONEncoder().encode($0) }, ChatGPT.providerID)
+        }
+        indexer.onFinished = { [weak self] didChange in await self?.finishedAnalysis(didChange) }
+        models.onInstalled = { [weak self] in self?.analyze(.automatic) }
+        Task {
+            try? await library.pruneHistory(olderThan: app.settings.historyDays)
+            customThings = (try? await library.customThings()) ?? []
+            await refreshHome()
+        }
+    }
+
+    // MARK: Analysis
+
+    func analyze(_ reason: Indexer.Reason) {
+        guard !app.scope.readableSources.isEmpty else { return }
+        indexer.start(reason) { [unowned app] in
+            Indexer.Input(
+                sources: app.scope.readableSources, folders: app.folders.filter(\.isReachable).map(\.folder),
+                hiddenCalendars: app.settings.hiddenCalendars, scope: app.scope)
+        }
+    }
+
+    private func finishedAnalysis(_ didChange: Bool) async {
+        needsInsights = needsInsights || didChange
+        // A stopped pass is picked up again later, and suggestions wait until then.
+        guard !Task.isCancelled else { return await refreshHome() }
+        if needsInsights {
+            needsInsights = false
+            await refreshSuggestions()
+        }
+        await runDueThings(didChange: didChange)
+        await refreshHome()
+    }
+
+    private func refreshSuggestions() async {
+        do {
+            let sources = app.scope.readableSources
+            let photos = sources.contains(.photos) ? try await library.resources(SearchFilter(sources: [.photos])) : []
+            let files = sources.contains(.files) ? try await library.resources(SearchFilter(sources: [.files])) : []
+            let events = sources.contains(.nativeCalendar) ? try await library.resources(SearchFilter(sources: [.nativeCalendar])) : []
+            let vectors = if let space = models.embedder()?.space, !photos.isEmpty {
+                try await library.vectors(source: .photos, space: space)
+            } else { [ResourceReference: [Float]]() }
+
+            // Dates in old items are mostly in the past, so only recent ones are read.
+            let recent = Date.now.addingTimeInterval(-120 * 86_400)
+            let readable = (files + photos.filter { $0.kind == .screenshot }).filter { ($0.modified ?? $0.created ?? .distantPast) > recent }
+            var texts: [(Resource, String)] = []
+            for resource in readable.prefix(400) {
+                texts.append((resource, try await library.text(of: resource.reference, limit: 8_000)))
+            }
+            for file in files where Organizer.fileName(for: file, text: "Example text") != nil && !texts.contains(where: { $0.0.id == file.id }) {
+                texts.append((file, try await library.text(of: file.reference, limit: 1_000)))
+            }
+            let canAddEvents = sources.contains(.nativeCalendar)
+            let found = await Task.detached { [texts] in
+                Organizer.duplicatePhotos(photos) + Organizer.similarPhotos(photos, vectors: vectors)
+                    + Organizer.blurryPhotos(photos) + Organizer.trips(photos, events: events)
+                    + Organizer.duplicateFiles(files)
+                    + texts.filter { $0.0.kind == .document }.compactMap { Organizer.fileName(for: $0.0, text: $0.1) }
+                    + (canAddEvents ? texts.flatMap { Organizer.events(in: $0.0, text: $0.1, existing: events) } : [])
+                    + Schedule.conflictSuggestions(events.filter { ($0.ends ?? .distantPast) > .now })
+            }.value
+            try await library.replacePending(found, of: Set(SuggestionKind.allCases).subtracting([.custom, .preparation]))
+            if app.settings.usesPersonalization { try await library.inferPreferences() }
+        } catch {
+            app.alert = "Suggestions couldn’t be updated. \(error.localizedDescription)"
+        }
+    }
+
+    func refreshHome() async {
+        let scope = app.scope
+        suggestions = (try? await library.pendingSuggestions(scope: scope, usesFeedback: app.settings.usesPersonalization)) ?? []
+        // Today's events show at once. Related items follow when the model has loaded.
+        briefing = try? await engine.briefing(scope: scope, embedder: nil)
+        if app.isActive, let embedder = models.embedder() {
+            briefing = (try? await engine.briefing(scope: scope, embedder: embedder)) ?? briefing
+        }
+    }
+
+    func dismiss(_ suggestion: Suggestion) async {
+        try? await library.decide(suggestion.id, .dismissed)
+        await refreshHome()
+    }
+
+    func accept(_ suggestion: Suggestion) async {
+        try? await library.decide(suggestion.id, .accepted)
+        await refreshHome()
+    }
+
+    // MARK: Models
+
+    /// The model for work with personal data. Always on this iPhone.
+    func localModel(_ role: ModelRole) -> LocalLanguageModel? {
+        let descriptors = models.languages.map(\.descriptor)
+        let assigned = app.settings.assignments[role].flatMap { id in descriptors.contains { $0.id == id } ? id : nil }
+        let policy = RoutingPolicy(assignments: assigned.map { [role: $0] } ?? [:])
+        // The biggest installed model is the best default.
+        let router = ModelRouter(models: models.languages.sorted { $0.size > $1.size }.map(\.descriptor))
+        guard ModelRuntime.isSupported, let route = try? router.route(
+            ModelRequest(role: role, capabilities: [.textGeneration], usesPersonalData: true), policy: policy) else { return nil }
+        return models.language(route.model.id)
+    }
+
+    struct RemoteChoice {
+        let provider: Provider
+        let model: Provider.RemoteModel
+    }
+
+    func remote(_ id: ModelID) -> RemoteChoice? {
+        for provider in app.settings.providers where provider.isEnabled {
+            if let model = provider.models.first(where: { provider.modelID($0) == id }) {
+                return RemoteChoice(provider: provider, model: model)
+            }
+        }
+        return nil
+    }
+
+    func languageModel(_ choice: RemoteChoice) -> any LanguageModel {
+        if choice.provider.kind == .chatGPT {
+            return ChatGPTModel(session: chatGPT, provider: choice.provider, model: choice.model)
+        }
+        return CompatibleModel(client: client(choice.provider), model: choice.model)
+    }
+
+    func client(_ provider: Provider, key: String? = nil) -> CompatibleClient {
+        let saved = Keychain.read("key.\(provider.id)").map { String(decoding: $0, as: UTF8.self) }
+        return CompatibleClient(provider: provider, key: key ?? saved)
+    }
+
+    // MARK: ChatGPT
+
+    func connectChatGPT() async throws {
+        try await signIn.run(session: chatGPT, hostID: app.settings.installationID)
+        chatGPTAccount = await chatGPT.credentials
+        let models = try await chatGPT.models()
+        app.saveProvider(Provider(
+            id: ChatGPT.providerID, kind: .chatGPT, name: "ChatGPT", baseURL: URL(string: "https://api.openai.com/v1")!,
+            environment: .cloud, isEnabled: true, models: models))
+    }
+
+    /// Returns false if OpenAI couldn't confirm that the session ended.
+    func disconnectChatGPT() async throws -> Bool {
+        let isConfirmed = try await chatGPT.disconnect()
+        chatGPTAccount = nil
+        app.removeProvider(ChatGPT.providerID)
+        return isConfirmed
+    }
+
+    func refreshChatGPTAccount() async { chatGPTAccount = await chatGPT.credentials }
+
+    // MARK: Custom Things
+
+    func save(_ thing: CustomThing) async throws {
+        try thing.validate()
+        try await library.save(thing)
+        customThings = try await library.customThings()
+    }
+
+    func delete(_ thing: CustomThing) async throws {
+        try await library.deleteCustomThing(thing.id)
+        customThings = try await library.customThings()
+    }
+
+    func run(_ thing: CustomThing) async {
+        guard runningThings.insert(thing.id).inserted else { return }
+        defer { runningThings.remove(thing.id) }
+        var updated = thing
+        do {
+            let model = app.isActive ? thing.model.flatMap(models.language) ?? localModel(.workflow) : nil
+            updated.lastRun = try await engine.run(
+                thing, scope: app.scope, model: model, embedder: app.isActive ? models.embedder() : nil)
+            if thing.notifies, updated.lastRun?.evidence.isEmpty == false, updated.lastRun?.evidence != thing.lastRun?.evidence {
+                await notify(title: thing.name, body: "There’s something new to look at.")
+            }
+        } catch {
+            updated.lastRun = CustomThing.Run(text: "", evidence: [], failure: error.localizedDescription)
+        }
+        // The user may have edited or deleted it while it ran.
+        guard var latest = customThings.first(where: { $0.id == thing.id }) else { return }
+        // Without a model, as in the background, unchanged results keep their written answer.
+        if !app.isActive, updated.lastRun?.failure == nil, updated.lastRun?.evidence == latest.lastRun?.evidence { return }
+        latest.lastRun = updated.lastRun
+        try? await library.save(latest)
+        customThings = (try? await library.customThings()) ?? customThings
+    }
+
+    private func runDueThings(didChange: Bool) async {
+        for thing in customThings where thing.isEnabled {
+            let isDue = switch thing.trigger {
+            case .manual: false
+            case .sourceChange: didChange
+            case .daily: (thing.lastRun?.date ?? .distantPast) < .now.addingTimeInterval(-20 * 3_600)
+            }
+            if isDue { await run(thing) }
+        }
+    }
+
+    // MARK: Notifications
+
+    /// At most one a day for suggestions, with nothing personal on the Lock Screen.
+    func notifyAboutSuggestions() async {
+        guard app.settings.notifies, let first = suggestions.first, first.confidence >= .likely else { return }
+        let last = try? await library.state(Date.self, for: "notified")
+        guard (last ?? .distantPast) < .now.addingTimeInterval(-24 * 3_600) else { return }
+        await notify(title: "AI Thing", body: suggestions.count == 1 ? "You have a new suggestion." : "You have \(suggestions.count) suggestions.")
+        try? await library.setState(Date.now, for: "notified")
+    }
+
+    private func notify(title: String, body: String) async {
+        guard app.settings.notifies else { return }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        try? await UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+    }
+
+    // MARK: Erasing
+
+    func eraseAll() async throws {
+        indexer.stop()
+        await indexer.waitUntilStopped()
+        actions.revokeAll()
+        try await library.eraseAll()
+        await models.removeAll()
+        _ = try? await chatGPT.disconnect()
+        Keychain.eraseAll()
+        chatGPTAccount = nil
+        customThings = []
+        suggestions = []
+        briefing = nil
+        await indexer.refreshCounts()
+    }
+}

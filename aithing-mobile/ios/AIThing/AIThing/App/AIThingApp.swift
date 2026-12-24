@@ -2,7 +2,8 @@ import SwiftUI
 
 @main
 struct AIThingApp: App {
-    @State private var model = AppModel.launch()
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @State private var model = AppModel.shared
 
     var body: some Scene {
         WindowGroup {

@@ -8,11 +8,13 @@
 
 /* Begin PBXBuildFile section */
 		6E9FFE7083C1B0ABB27A294C /* AIThingCore in Frameworks */ = {isa = PBXBuildFile; productRef = 42C1501EB155E81CEB25C45E /* AIThingCore */; };
+		A1A1A1A1A1A1A1A1A1A1A101 /* AIThingRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = A1A1A1A1A1A1A1A1A1A1A102 /* AIThingRuntime */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		4740C376D6E327B01EA56314 /* AIThing.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = AIThing.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		83CCFD7613A78AE6E85B9BEE /* AIThingCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = AIThingCore; path = AIThingCore; sourceTree = SOURCE_ROOT; };
+		A1A1A1A1A1A1A1A1A1A1A103 /* AIThingRuntime */ = {isa = PBXFileReference; lastKnownFileType = folder; name = AIThingRuntime; path = AIThingRuntime; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -33,6 +35,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				6E9FFE7083C1B0ABB27A294C /* AIThingCore in Frameworks */,
+				A1A1A1A1A1A1A1A1A1A1A101 /* AIThingRuntime in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -60,6 +63,7 @@
 			isa = PBXGroup;
 			children = (
 				83CCFD7613A78AE6E85B9BEE /* AIThingCore */,
+				A1A1A1A1A1A1A1A1A1A1A103 /* AIThingRuntime */,
 			);
 			name = Packages;
 			sourceTree = "<group>";
@@ -85,6 +89,7 @@
 			name = AIThing;
 			packageProductDependencies = (
 				42C1501EB155E81CEB25C45E /* AIThingCore */,
+				A1A1A1A1A1A1A1A1A1A1A102 /* AIThingRuntime */,
 			);
 			productName = AIThing;
 			productReference = 4740C376D6E327B01EA56314 /* AIThing.app */;
@@ -116,6 +121,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				5F0E9104493B085612B436BD /* XCLocalSwiftPackageReference "AIThingCore" */,
+				A1A1A1A1A1A1A1A1A1A1A104 /* XCLocalSwiftPackageReference "AIThingRuntime" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3DEB2C538B81FF1A0917019B /* Products */;
@@ -214,7 +220,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_ENTITLEMENTS = Config/AIThing.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "AI Thing";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "AI Thing reads your events to help you prepare for them. Changes need your approval.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "AI Thing uses your photos to help you search and organize them on this iPhone. Changes need your approval.";
@@ -304,7 +312,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_ENTITLEMENTS = Config/AIThing.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "AI Thing";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "AI Thing reads your events to help you prepare for them. Changes need your approval.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "AI Thing uses your photos to help you search and organize them on this iPhone. Changes need your approval.";
@@ -345,6 +355,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		A1A1A1A1A1A1A1A1A1A1A104 /* XCLocalSwiftPackageReference "AIThingRuntime" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = AIThingRuntime;
+		};
 		5F0E9104493B085612B436BD /* XCLocalSwiftPackageReference "AIThingCore" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = AIThingCore;
@@ -352,6 +366,10 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		A1A1A1A1A1A1A1A1A1A1A102 /* AIThingRuntime */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AIThingRuntime;
+		};
 		42C1501EB155E81CEB25C45E /* AIThingCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = AIThingCore;

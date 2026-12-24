@@ -13,8 +13,14 @@ struct RootView: View {
     var body: some View {
         @Bindable var model = model
         content
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active { model.becameActive() }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                switch phase {
+                case .active: model.becameActive()
+                // Stops early, so no GPU work is left when the app reaches the background.
+                case .inactive: model.services?.indexer.stop()
+                case .background: model.leftForeground()
+                default: break
+                }
             }
             .alert(
                 "Something Went Wrong",
@@ -27,29 +33,33 @@ struct RootView: View {
     }
 
     @ViewBuilder private var content: some View {
-        switch model.loadState {
-        case .failed:
+        if let services = model.services {
+            Group {
+                if model.settings.hasCompletedOnboarding {
+                    TabView(selection: $tab) {
+                        Tab("Home", systemImage: "house", value: .home) {
+                            HomeView(openAsk: { tab = .ask }, openIntelligence: { tab = .intelligence })
+                        }
+                        Tab("Ask", systemImage: "text.bubble", value: .ask) {
+                            AskView()
+                        }
+                        Tab("Intelligence", systemImage: "square.stack.3d.up", value: .intelligence) {
+                            IntelligenceView()
+                        }
+                    }
+                } else {
+                    OnboardingView()
+                }
+            }
+            .environment(services)
+        } else {
             ContentUnavailableView {
-                Label("Settings Can’t Be Read", systemImage: "lock.doc")
+                Label("Data Can’t Be Read", systemImage: "lock.doc")
             } description: {
-                Text("Your saved settings are still on this iPhone. Unlock it and try again.")
+                Text("Your data is still on this iPhone. Unlock it, make sure there is free storage, and try again.")
             } actions: {
                 Button("Try Again") { model.load() }
                     .buttonStyle(.borderedProminent)
-            }
-        case .loaded where !model.settings.hasCompletedOnboarding:
-            OnboardingView()
-        case .loaded:
-            TabView(selection: $tab) {
-                Tab("Home", systemImage: "house", value: .home) {
-                    HomeView(openAsk: { tab = .ask })
-                }
-                Tab("Ask", systemImage: "text.bubble", value: .ask) {
-                    AskView()
-                }
-                Tab("Intelligence", systemImage: "square.stack.3d.up", value: .intelligence) {
-                    IntelligenceView()
-                }
             }
         }
     }

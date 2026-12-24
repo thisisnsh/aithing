@@ -1,61 +1,81 @@
 import AIThingCore
+import AIThingRuntime
 import Foundation
 import Observation
+import UserNotifications
 
-/// App state shared by every screen. Policy lives in AIThingCore; this type only
-/// connects it to storage and to the platform's permission APIs.
+/// Settings, permissions and folders. Policy lives in AIThingCore; this type connects
+/// it to storage and to the platform's permission APIs.
 @MainActor @Observable
 final class AppModel {
-    enum LoadState: Equatable {
-        case loaded
-        /// Saved data exists but can't be read. Nothing is written in this state.
-        case failed
-    }
-
-    private(set) var loadState = LoadState.loaded
+    /// Nil if saved data exists but can't be read. Nothing is written in that state.
+    private(set) var services: Services?
     private(set) var settings = AppSettings()
     private(set) var folders: [FolderAccess.Entry] = []
     private(set) var authorizations: [SourceKind: SourceAuthorization] = [:]
+    private(set) var isActive = false
     /// A failure to tell the user about. Cleared when they dismiss it.
     var alert: String?
 
+    private let directory: URL
     private let settingsStore: ProtectedStore<AppSettings>
     private let folderStore: ProtectedStore<[AuthorizedFolder]>
     private let authorizers: [SourceKind: any SourceAuthorizing]
 
+    static let shared = AppModel(
+        directory: URL.applicationSupportDirectory.appending(path: "AIThing"),
+        authorizers: [.photos: PhotosAuthorizer(), .nativeCalendar: CalendarAuthorizer()])
+
     init(directory: URL, authorizers: [SourceKind: any SourceAuthorizing]) {
+        self.directory = directory
         settingsStore = ProtectedStore(directory: directory, name: "settings")
         folderStore = ProtectedStore(directory: directory, name: "folders")
         self.authorizers = authorizers
         load()
     }
 
-    static func launch() -> AppModel {
-        AppModel(
-            directory: URL.applicationSupportDirectory.appending(path: "AIThing"),
-            authorizers: [.photos: PhotosAuthorizer(), .nativeCalendar: CalendarAuthorizer()])
-    }
-
     // MARK: Loading
 
     func load() {
         do {
-            settings = try settingsStore.load() ?? AppSettings()
+            if let saved = try settingsStore.load() {
+                settings = saved
+            } else {
+                // Keeps the installation ID the same from the first launch on.
+                try settingsStore.save(settings)
+            }
             resolveFolders(try folderStore.load() ?? [])
-            loadState = .loaded
+            refreshAuthorizations()
+            services = try services ?? Services(app: self, directory: directory)
         } catch {
-            loadState = .failed
+            services = nil
         }
-        refreshAuthorizations()
     }
 
     /// Permissions can change outside the app, so this runs on every return to it.
     func becameActive() {
-        if loadState == .failed {
+        isActive = true
+        if services == nil {
             load()
         } else {
             resolveFolders(folders.map(\.folder))
             refreshAuthorizations()
+        }
+        Task {
+            await services?.models.runtime.resume()
+            await services?.refreshChatGPTAccount()
+            services?.analyze(.automatic)
+            await services?.refreshHome()
+        }
+    }
+
+    /// iOS ends apps that use the GPU in the background, so model work stops here.
+    func leftForeground() {
+        isActive = false
+        services?.indexer.stop()
+        Task {
+            await services?.models.runtime.suspend()
+            BackgroundWork.schedule(isAllowed: settings.analyzesInBackground)
         }
     }
 
@@ -80,9 +100,23 @@ final class AppModel {
             }
         }
         authorizations = states
+        // What was learned from a source goes when its permission does (PI-10).
+        for (source, state) in states where state == .denied || state == .restricted || state == .insufficient {
+            Task { try? await services?.library.remove(source: source) }
+        }
     }
 
     // MARK: Things
+
+    var scope: AccessScope {
+        AccessScope(enabledThings: settings.enabledThings, authorizations: authorizations)
+    }
+
+    /// Sources that are on but can't be read, so answers can say what they missed.
+    var unreadableSources: [SourceKind] {
+        ThingContract.builtIn.filter(isEnabled).flatMap(\.sources)
+            .filter { $0.gate == nil && !scope.readableSources.contains($0) }
+    }
 
     func status(of thing: ThingContract) -> ThingStatus {
         .derive(for: thing, isEnabled: isEnabled(thing), authorizations: authorizations)
@@ -93,35 +127,83 @@ final class AppModel {
     }
 
     func setEnabled(_ enabled: Bool, for thing: ThingContract) {
-        updateSettings {
+        update {
             if enabled {
                 $0.enabledThings.insert(thing.id)
             } else {
                 $0.enabledThings.remove(thing.id)
             }
         }
+        scopeChanged()
     }
 
     func completeOnboarding() {
-        updateSettings { $0.hasCompletedOnboarding = true }
+        update { $0.hasCompletedOnboarding = true }
+        services?.analyze(.automatic)
     }
 
     func requestAccess(to source: SourceKind) async {
         guard source.gate == nil, let authorizer = authorizers[source] else { return }
         authorizations[source] = await authorizer.request()
+        scopeChanged()
+    }
+
+    private func scopeChanged() {
+        services?.actions.revokeAll()
+        guard settings.hasCompletedOnboarding else { return }
+        services?.analyze(.automatic)
+        Task { await services?.refreshHome() }
     }
 
     /// Applies a change only once it is saved, so the screen never shows a setting
     /// that would be lost.
-    private func updateSettings(_ change: (inout AppSettings) -> Void) {
-        guard loadState == .loaded else { return }
+    func update(_ change: (inout AppSettings) -> Void) {
+        guard services != nil else { return }
         var updated = settings
         change(&updated)
+        guard updated != settings else { return }
         do {
             try settingsStore.save(updated)
             settings = updated
         } catch {
             alert = "Your change couldn’t be saved. \(error.localizedDescription)"
+        }
+    }
+
+    func setNotifications(_ isOn: Bool) async {
+        guard isOn else {
+            update { $0.notifies = false }
+            return
+        }
+        let isAllowed = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+        update { $0.notifies = isAllowed }
+        if !isAllowed { alert = "Allow notifications for AI Thing in Settings to turn this on." }
+    }
+
+    func setHidden(_ isHidden: Bool, calendar: String) {
+        update {
+            if isHidden { $0.hiddenCalendars.insert(calendar) } else { $0.hiddenCalendars.remove(calendar) }
+        }
+        services?.analyze(.automatic)
+    }
+
+    // MARK: Providers
+
+    func saveProvider(_ provider: Provider) {
+        update {
+            if let index = $0.providers.firstIndex(where: { $0.id == provider.id }) {
+                $0.providers[index] = provider
+            } else {
+                $0.providers.append(provider)
+            }
+        }
+    }
+
+    func removeProvider(_ id: String) {
+        try? Keychain.write(nil, "key.\(id)")
+        update { settings in
+            settings.providers.removeAll { $0.id == id }
+            settings.assignments = settings.assignments.filter { !$0.value.rawValue.hasPrefix("\(id)/") }
         }
     }
 
@@ -132,10 +214,13 @@ final class AppModel {
             let folder = try FolderAccess.authorize(try result.get())
             let entry = FolderAccess.resolve([folder])
             // Picking a folder again replaces its entry, including one that broke.
-            let others = folders.filter {
-                $0.isReachable ? $0.url != entry.first?.url : $0.folder.name != folder.name
+            let replaced = folders.filter {
+                $0.isReachable ? $0.url == entry.first?.url : $0.folder.name == folder.name
             }
-            try saveFolders(others + entry)
+            try saveFolders(folders.filter { folder in !replaced.contains { $0.id == folder.id } } + entry)
+            for old in replaced { forget(old.id) }
+            scopeChanged()
+        } catch CocoaError.userCancelled {
         } catch {
             alert = "That folder couldn’t be added. \(error.localizedDescription)"
         }
@@ -144,8 +229,17 @@ final class AppModel {
     func removeFolder(_ id: AuthorizedFolder.ID) {
         do {
             try saveFolders(folders.filter { $0.id != id })
+            forget(id)
+            scopeChanged()
         } catch {
             alert = "That folder couldn’t be removed. \(error.localizedDescription)"
+        }
+    }
+
+    private func forget(_ id: AuthorizedFolder.ID) {
+        Task {
+            try? await services?.library.remove(source: .files, account: id.uuidString)
+            await services?.indexer.refreshCounts()
         }
     }
 
@@ -157,14 +251,16 @@ final class AppModel {
 
     // MARK: Erasing
 
-    /// Removes everything AI Thing has stored. System permissions stay as they are,
-    /// because only the user can change those in Settings.
-    func eraseAll() {
+    /// Removes everything AI Thing has stored, including models and keys. System
+    /// permissions stay as they are, because only the user can change those.
+    func eraseAll() async {
         do {
+            try await services?.eraseAll()
             try folderStore.erase()
             folders = []
             try settingsStore.erase()
             settings = AppSettings()
+            try settingsStore.save(settings)
         } catch {
             alert = "Some data couldn’t be erased. \(error.localizedDescription)"
         }

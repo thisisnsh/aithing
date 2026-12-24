@@ -1,0 +1,331 @@
+import AIThingCore
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct AskView: View {
+    @Environment(Services.self) private var services
+    @State private var chat: ChatModel?
+    @State private var isShowingHistory = false
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if let chat {
+                    ChatView(chat: chat, startNew: startNew).id(chat.conversation.id)
+                } else {
+                    Color.clear
+                }
+            }
+            .navigationTitle(chat.map { $0.isEmpty ? "Ask" : $0.conversation.title } ?? "Ask")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Conversations", systemImage: "clock") { isShowingHistory = true }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("New Conversation", systemImage: "square.and.pencil") { startNew(nil) }
+                        .disabled(chat?.isEmpty ?? true)
+                }
+            }
+            .sheet(isPresented: $isShowingHistory) {
+                HistoryView { conversation in
+                    chat?.stop()
+                    chat = ChatModel(conversation, services: services)
+                } onDelete: { id in
+                    if chat?.conversation.id == id { startNew(nil) }
+                }
+            }
+        }
+        .onAppear { if chat == nil { startNew(nil) } }
+    }
+
+    private func startNew(_ model: ModelID?) {
+        chat?.stop()
+        chat = ChatModel(Conversation(model: model), services: services)
+    }
+}
+
+private struct HistoryView: View {
+    @Environment(Services.self) private var services
+    @Environment(\.dismiss) private var dismiss
+    let open: (Conversation) -> Void
+    let onDelete: (Conversation.ID) -> Void
+    @State private var conversations: [Conversation] = []
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(conversations) { conversation in
+                    Button {
+                        open(conversation)
+                        dismiss()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(conversation.title).lineLimit(2)
+                            Text(conversation.updated.formatted(.relative(presentation: .named)))
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    .tint(.primary)
+                    .swipeActions {
+                        Button("Delete", role: .destructive) {
+                            Task {
+                                try? await services.library.deleteConversation(conversation.id)
+                                onDelete(conversation.id)
+                                await load()
+                            }
+                        }
+                    }
+                }
+            }
+            .overlay {
+                if conversations.isEmpty {
+                    ContentUnavailableView("No Conversations", systemImage: "text.bubble", description: Text("They’re kept on this iPhone."))
+                }
+            }
+            .navigationTitle("Conversations")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .task { await load() }
+        }
+    }
+
+    private func load() async { conversations = (try? await services.library.conversations()) ?? [] }
+}
+
+private struct ChatView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Services.self) private var services
+    @Bindable var chat: ChatModel
+    let startNew: (ModelID?) -> Void
+    @State private var text = ""
+    @State private var isPickingFile = false
+    @State private var switching: ModelID??
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 20) {
+                if chat.isEmpty { introduction }
+                ForEach(chat.messages) { message in
+                    MessageView(message: message, isLast: message.id == chat.messages.last?.id && chat.activity != nil)
+                }
+                if let activity = chat.activity, activity != .writing {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text(label(activity)).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .padding()
+        }
+        .defaultScrollAnchor(.bottom, for: .sizeChanges)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaBar(edge: .bottom) { composer }
+        .task { await chat.load() }
+        .sheet(item: $chat.review) { review in
+            DisclosureReview(review: review) { items in
+                chat.approve(items, of: review)
+                text = ""
+            }
+        }
+        .fileImporter(isPresented: $isPickingFile, allowedContentTypes: [.pdf, .plainText, .commaSeparatedText, .json, .rtf]) { attach($0) }
+        .confirmationDialog(
+            "Start a new conversation?", isPresented: Binding(get: { switching != nil }, set: { if !$0 { switching = nil } }),
+            titleVisibility: .visible, presenting: switching
+        ) { id in
+            Button("Start New Conversation") { startNew(id) }
+        } message: { _ in
+            Text("Messages aren’t passed between models that run in different places.")
+        }
+    }
+
+    private func label(_ activity: ChatModel.Activity) -> String {
+        switch activity {
+        case .thinking: "Thinking"
+        case .searching(let sources): "Searching \(sources.map(\.name).sorted().formatted(.list(type: .and)))"
+        case .writing: "Writing"
+        }
+    }
+
+    @ViewBuilder private var introduction: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if chat.environment != .onDevice {
+                Text("A private chat with \(chat.modelName)").font(.title2.bold())
+                Text("It can’t see your photos, files, events or memories. It receives only what you type and what you attach and approve.")
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Ask about your photos, files and events").font(.title2.bold())
+                Text(model.scope.readableSources.isEmpty
+                    ? "Nothing is connected yet. Turn on a Thing in Intelligence to search your own items."
+                    : "Searches run on this iPhone, and answers list the items they came from.")
+                    .foregroundStyle(.secondary)
+                if chat.local == nil {
+                    Text("No language model is installed, so you’ll see matching items without a written answer.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: Composer
+
+    private var composer: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if chat.isModelMissing {
+                Label("The model for this conversation isn’t available. Start a new one.", systemImage: "exclamationmark.triangle")
+                    .font(.subheadline).foregroundStyle(.orange)
+            }
+            // Kept visible, because it goes along with every message until removed.
+            ForEach(chat.attachments) { item in
+                HStack {
+                    Label(item.text.prefix(60) + "…", systemImage: "paperclip").lineLimit(1)
+                    Spacer()
+                    Button("Remove", systemImage: "xmark.circle.fill") { chat.attachments.removeAll { $0.id == item.id } }
+                        .labelStyle(.iconOnly).foregroundStyle(.secondary)
+                }
+                .font(.subheadline)
+            }
+            HStack(alignment: .bottom, spacing: 8) {
+                Button("Attach a File", systemImage: "plus") { isPickingFile = true }
+                    .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
+                TextField("Ask anything", text: $text, axis: .vertical)
+                    .lineLimit(1...6)
+                    .focused($isFocused)
+                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
+                if chat.activity == nil {
+                    Button("Send", systemImage: "arrow.up") {
+                        chat.send(text)
+                        if chat.review == nil { text = "" }
+                    }
+                    .labelStyle(.iconOnly).buttonStyle(.glassProminent).buttonBorderShape(.circle)
+                    .disabled(text.allSatisfy(\.isWhitespace) || chat.isModelMissing)
+                } else {
+                    Button("Stop", systemImage: "stop.fill") { chat.stop() }
+                        .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
+                }
+            }
+            HStack {
+                modelPicker
+                Spacer()
+                if chat.remote?.model.capabilities.contains(.webSearch) == true {
+                    Toggle("Web Search", systemImage: "globe", isOn: $chat.usesWebSearch)
+                        .toggleStyle(.button).font(.subheadline)
+                }
+            }
+        }
+        .padding(.horizontal).padding(.vertical, 8)
+    }
+
+    private var modelPicker: some View {
+        Menu {
+            Section("On This iPhone") {
+                if services.models.languages.isEmpty {
+                    Button("Search only") { choose(nil) }
+                } else {
+                    Button("Automatic") { choose(nil) }
+                }
+                ForEach(services.models.languages) { installed in
+                    Button(installed.name) { choose(installed.id) }
+                }
+            }
+            ForEach(model.settings.providers.filter(\.isEnabled)) { provider in
+                Section(provider.kind == .chatGPT ? "ChatGPT Plan" : "\(provider.name) · \(provider.environment.label)") {
+                    ForEach(provider.models) { remote in
+                        Button(remote.name) { choose(provider.modelID(remote)) }
+                    }
+                }
+            }
+        } label: {
+            Label("\(chat.modelName) · \(chat.environment.label)", systemImage: chat.environment.symbol)
+                .font(.subheadline)
+        }
+        .disabled(chat.activity != nil)
+    }
+
+    private func choose(_ id: ModelID?) {
+        if chat.canSwitch(to: id) { chat.switchModel(to: id) } else { switching = .some(id) }
+    }
+
+    private func attach(_ result: Result<URL, any Error>) {
+        Task {
+            do {
+                let url = try result.get()
+                let isScoped = url.startAccessingSecurityScopedResource()
+                defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+                let text = try await FileSource.text(of: url)
+                guard !text.allSatisfy(\.isWhitespace) else { throw ExtractionError.unreadable }
+                chat.attachments.append(ContextItem(
+                    content: .attachment, derivedFrom: [], text: "\(url.lastPathComponent)\n\(text.prefix(20_000))"))
+            } catch CocoaError.userCancelled {
+            } catch {
+                model.alert = "That file couldn’t be attached. \(error.localizedDescription)"
+            }
+        }
+    }
+}
+
+/// The exact text that would leave the iPhone, and who would get it.
+private struct DisclosureReview: View {
+    @Environment(\.dismiss) private var dismiss
+    let review: ChatModel.Review
+    let send: ([ContextItem]) -> Void
+    @State private var included: Set<ContextItem.ID> = []
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    LabeledContent("Sent to", value: review.provider.name)
+                    LabeledContent("Model", value: review.model)
+                    LabeledContent("Runs", value: review.provider.environment.label)
+                } footer: {
+                    Text("Once sent, \(review.provider.name)’s own terms apply to this content. AI Thing can’t take it back.")
+                }
+                Section("Your message") { Text(review.question) }
+                ForEach(review.items) { item in
+                    Section {
+                        Toggle("Include", isOn: Binding(
+                            get: { included.contains(item.id) },
+                            set: { if $0 { included.insert(item.id) } else { included.remove(item.id) } }))
+                        DisclosureGroup("Exact text, \(item.text.count.formatted()) characters") {
+                            Text(item.text).font(.footnote.monospaced()).textSelection(.enabled)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Review Before Sending")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Send") {
+                        send(review.items.filter { included.contains($0.id) })
+                        dismiss()
+                    }
+                }
+            }
+            .onAppear { included = Set(review.items.map(\.id)) }
+        }
+    }
+}
+
+extension ExecutionEnvironment {
+    var label: String {
+        switch self {
+        case .onDevice: "On this iPhone"
+        case .selfHosted: "Your server"
+        case .cloud: "Cloud"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .onDevice: "iphone"
+        case .selfHosted: "server.rack"
+        case .cloud: "cloud"
+        }
+    }
+}
