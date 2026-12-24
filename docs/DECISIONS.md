@@ -260,6 +260,8 @@ aithing.dev has the app's feel without copying its screens. These rules are for 
 | One word per item in the header. Subheadings fill at least two lines | Shorter ones looked too small | Owner |
 | On the stage, everything in an answer sits on one grid with shared edges, gaps and corners. Only the mess is a mess | It should look designed | Owner |
 | Every page ends with the logo in pixels, with a heartbeat | The owner asked for a pulsing logo under the footer | Owner |
+| The old Mac pages aren't on the site. They're kept in `aithing-og/aithing-website` | The site is about the iPhone app | Owner |
+| Old addresses such as `/getstarted` lead to those files on GitHub | The Mac app still opens them | Builder |
 | The picture turns from a mind into a heart and a phone | It shows whose intelligence it is, and where it lives | Builder |
 
 ## How to work here

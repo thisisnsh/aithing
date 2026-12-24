@@ -50,9 +50,4 @@ const blog = defineCollection({
   }),
 });
 
-const og = defineCollection({
-  loader: glob({ pattern: '**/*.mdx', base: './src/content/og', generateId: ({ entry }) => entry.replace(/\.mdx$/, '') }),
-  schema: z.object({ title: z.string(), description: z.string(), icon: z.string().optional() }),
-});
-
-export const collections = { features: things('features'), uses: things('uses'), blog, og };
+export const collections = { features: things('features'), uses: things('uses'), blog };

@@ -3,6 +3,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const dist = new URL('../dist/', import.meta.url).pathname;
+const repo = new URL('../../', import.meta.url).pathname, onGitHub = 'https://github.com/thisisnsh/aithing/blob/main/';
 const files = (await readdir(dist, { recursive: true })).filter((f) => f.endsWith('.html'));
 const problems = [], titles = new Map(), descriptions = new Map(), html = new Map();
 for (const f of files) html.set(f, await readFile(join(dist, f), 'utf8'));
@@ -13,10 +14,10 @@ for (const [file, page] of html) {
   const problem = (what) => problems.push(`${file}: ${what}`);
   if (/http-equiv="refresh"/.test(page)) {
     const to = page.match(/url=([^"]+)"/)?.[1].replace('https://aithing.dev', '');
-    if (!to || !(await exists(join(dist, to, 'index.html')))) problem(`redirects to ${to}, which doesn't exist`);
+    if (!to || !(await exists(to.startsWith(onGitHub) ? join(repo, to.slice(onGitHub.length)) : join(dist, to, 'index.html')))) problem(`redirects to ${to}, which doesn't exist`);
     continue;
   }
-  const isOld = file.startsWith('og/'), isHidden = /name="robots" content="noindex/.test(page);
+  const isHidden = /name="robots" content="noindex/.test(page);
   for (const [, url] of page.matchAll(/(?:href|src)="([^"]+)"/g)) {
     if (/^(https?:|mailto:|data:)/.test(url)) continue;
     const [path, hash] = text(url).split('#');
@@ -28,7 +29,7 @@ for (const [file, page] of html) {
   for (const [img] of page.matchAll(/<img [^>]*>/g)) if (!/ alt[=\s>]/.test(img)) problem(`image without alt: ${img.slice(0, 90)}`);
   const h1 = page.match(/<h1[\s>]/g)?.length ?? 0;
   if (h1 !== 1) problem(`${h1} h1 headings`);
-  if (isOld || isHidden) continue;
+  if (isHidden) continue;
   const title = text(page.match(/<title>(.*?)<\/title>/)?.[1]), about = text(page.match(/name="description" content="(.*?)"/)?.[1]);
   if (title.length < 20 || title.length > 74) problem(`title has ${title.length} characters`);
   if (about.length < 70 || about.length > 165) problem(`description has ${about.length} characters`);

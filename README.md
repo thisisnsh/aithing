@@ -79,7 +79,7 @@ TEST_RUNNER_AITHING_MODELS=/path/to/models xcodebuild test -scheme AIThingRuntim
 | [`aithing-mobile/ios`](aithing-mobile/ios) | The iPhone app |
 | [`docs`](docs) | [Specification](docs/SPECIFICATION.md), [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [adding a Thing](docs/ADDING_A_THING.md), [testing by hand](docs/TESTING.md), [milestones](docs/MILESTONES.md) and [requirement status](docs/REQUIREMENTS.md) |
 | [`aithing-website`](aithing-website) | The website at [aithing.dev](https://aithing.dev) |
-| [`aithing-og`](aithing-og) | The original macOS app |
+| [`aithing-og`](aithing-og) | The original macOS app and its website |
 
 ## Contributing
 

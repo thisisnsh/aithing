@@ -16,6 +16,6 @@ export async function GET() {
     '## Features', features.map((f) => item(f.data.name, `/features/${f.id}/`, f.data.description)).join('\n'),
     '## Use cases', uses.map((u) => item(u.data.name, `/use-cases/${u.id}/`, u.data.description)).join('\n'),
     '## Articles', posts.map((p) => item(p.data.title, `/blog/${p.id}/`, p.data.description)).join('\n'),
-    '## Older product', item('AI Thing for Mac', '/og/', 'Archived pages about the earlier Mac app, a different product.'), '',
+    '',
   ].join('\n\n'));
 }

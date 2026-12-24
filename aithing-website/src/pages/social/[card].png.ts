@@ -15,7 +15,6 @@ export async function getStaticPaths() {
     ...features.map((f) => ({ params: { card: `features-${f.id}` }, props: { text: f.data.title, art: f.data.art } })),
     ...uses.map((u) => ({ params: { card: `uses-${u.id}` }, props: { text: u.data.title, art: u.data.art } })),
     ...posts.map((p) => ({ params: { card: `blog-${p.id}` }, props: { text: p.data.title, art: p.data.art } })),
-    { params: { card: 'og' }, props: { text: 'AI Thing for Mac, the original', art: 'sunrise' } },
   ];
 }
 const font = readFile(join(process.cwd(), 'node_modules/@fontsource/inter/files/inter-latin-700-normal.woff'));
