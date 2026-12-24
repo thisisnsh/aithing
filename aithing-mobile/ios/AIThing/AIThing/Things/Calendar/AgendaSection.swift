@@ -22,16 +22,9 @@ struct AgendaSection: View {
             if !calendar.tasks.isEmpty {
                 GroupTitle("Tasks")
                 CardGroup {
-                    ForEach(calendar.tasks) { task in
-                        Button { router.item = task } label: {
-                            ItemRow(
-                                title: task.title, detail: [task.created == nil ? nil : task.when, data.accountName(of: task.reference)].compactMap(\.self).joined(separator: ", "),
-                                leading: Image(systemName: "circle").font(.title3).foregroundStyle(.secondaryText).accessibilityHidden(true))
-                        }
-                        .buttonStyle(.row).accessibilityHint("Opens the task")
-                    }
+                    ForEach(calendar.tasks) { task in TaskRow(task: task, account: data.accountName(of: task.reference)) }
                 }
-                Note("Google Tasks is read only. Check them off in Google Tasks.")
+                if calendar.tasks.contains(where: \.reference.source.isLive) { Note("Google Tasks is read only. Check them off in Google Tasks.") }
             }
         }
         .task(id: data.lastChecked) { await calendar.readAgenda(data) }
@@ -44,6 +37,32 @@ struct AgendaSection: View {
     /// At the later of the two, where there is one button for both.
     private func overlap(_ event: Resource) -> Offer? {
         data.offers.first { $0.feature == .overlaps && $0.items.last == event.reference }
+    }
+}
+
+/// The circle checks a reminder off, after a review like every change.
+struct TaskRow: View {
+    @Environment(Router.self) private var router
+    let task: Resource
+    var account: String?
+
+    private var isLate: Bool {
+        task.created.map { $0 < (task.details["timed"] == "true" ? .now : Calendar.current.startOfDay(for: .now)) } ?? false
+    }
+    private var detail: String {
+        [task.created == nil ? nil : (isLate ? "Late, " : "") + task.when, task.details["list"], account].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+    private var circle: some View { Image(systemName: "circle").font(.title3).foregroundStyle(.secondaryText) }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if task.canCheckOff {
+                Button { router.review = CalendarInterface.checkOff(task) } label: { circle.padding(.trailing, 10).frame(minWidth: 44, minHeight: 44, alignment: .leading).contentShape(.rect) }
+                    .buttonStyle(.plain).accessibilityLabel("Check off \(task.title)")
+            } else { circle.padding(.trailing, 10).frame(minWidth: 44, minHeight: 44, alignment: .leading).accessibilityHidden(true) }
+            Button { router.item = task } label: { ItemRow(title: task.title, detail: detail) }
+                .buttonStyle(.row).accessibilityHint("Opens the task")
+        }
     }
 }
 
@@ -123,4 +142,7 @@ struct AgendaRow: View {
     }
     .previewed()
 }
+#Preview("Tasks") { Page(title: "Calendar") { CardGroup { ForEach(PreviewData.tasks) { TaskRow(task: $0) } } }.previewed() }
+#Preview("Tasks, dark") { Page(title: "Calendar") { CardGroup { ForEach(PreviewData.tasks) { TaskRow(task: $0) } } }.previewed().preferredColorScheme(.dark) }
+#Preview("Tasks, large text") { Page(title: "Calendar") { CardGroup { ForEach(PreviewData.tasks) { TaskRow(task: $0) } } }.previewed().dynamicTypeSize(.accessibility2) }
 #Preview("Agenda, dark") { Page(title: "Calendar") { AgendaRow(event: PreviewData.events[0], day: .now, overlap: PreviewData.offers[3]) }.previewed().preferredColorScheme(.dark) }

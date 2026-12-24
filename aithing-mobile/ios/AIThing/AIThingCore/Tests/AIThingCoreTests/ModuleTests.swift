@@ -161,7 +161,7 @@ private struct Says: LanguageModel {
             enabledThings: settings.enabledThings, authorizations: Dictionary(uniqueKeysWithValues: connected.map { ($0, .granted) }))
         #expect(scope.readableSources == connected)
         // Files, Calendar and People were off, so what they read on the iPhone waits for the user.
-        #expect(settings.pausedSources == [.files, .nativeCalendar, .contacts])
+        #expect(settings.pausedSources == [.files, .nativeCalendar, .reminders, .contacts])
         #expect(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings)) == settings)
     }
 

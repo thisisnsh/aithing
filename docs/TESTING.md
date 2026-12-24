@@ -79,6 +79,8 @@ What to try on an iPhone before a release. Unit tests cover the logic behind mos
 - [ ] **7.4** Open an event that is coming up. Related photos and files fit, and the summary is correct.
 - [ ] **7.5** Add an event that was found in a document. Its date is right. Undo it in **Activity**.
 - [ ] **7.6** Start a review, change that event in the Calendar app, then approve. The app notices and asks you to check again.
+- [ ] **7.7** Connect **Reminders**. Open ones show under **Tasks**, late ones first. Check one off, look in the Reminders app, and undo it.
+- [ ] **7.8** Ask "What do I still have to do?" and "What is due this week?".
 
 ## 8. People
 

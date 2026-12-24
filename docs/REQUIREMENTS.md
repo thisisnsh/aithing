@@ -100,6 +100,7 @@ How things were checked:
 | MA-12 | Built | Tests. No index. Answers go after 30 days and on disconnecting |
 | CA-01, CA-04 | Built | Simulator. A year back and ahead |
 | CA-02, CA-13 | Built | Tests. Allowed separately from Mail, read only. **No real account has signed in**. Google calendars already on the iPhone also appear through EventKit |
+| Reminders | Built | Not in the specification. Tests, and in the simulator with made-up ones: reading, checking off, undoing, and one that repeats. By hand on a real library |
 | CA-03 | Built | By hand |
 | CA-05, CA-06, CA-11 | Built | Tests |
 | CA-07, CA-08 | Built | Tests. A preparation opens with related items and a summary on request. Email isn't part of the briefing |

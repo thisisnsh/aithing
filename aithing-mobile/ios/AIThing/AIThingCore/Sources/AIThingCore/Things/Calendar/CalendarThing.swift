@@ -19,12 +19,12 @@ public struct CalendarThing: ThingModule {
 
     public let contract = ThingContract(
         id: .calendar, name: "Calendar", symbol: "calendar", purpose: "Understand upcoming events and tasks, and help you prepare.",
-        summary: "What’s next, and what to bring", sources: [.nativeCalendar, .googleCalendar, .googleTasks])
+        summary: "What’s next, and what to bring", sources: [.nativeCalendar, .reminders, .googleCalendar, .googleTasks])
 
     public let features = [
         ThingFeature(id: .upcomingEvents, name: "Upcoming events", symbol: "calendar", sources: [.nativeCalendar, .googleCalendar], work: .search,
             settings: [.words(isOptional: true), .period]),
-        ThingFeature(id: .tasks, name: "Tasks", symbol: "checklist", sources: [.googleTasks], work: .search,
+        ThingFeature(id: .tasks, name: "Tasks", symbol: "checklist", sources: [.reminders, .googleTasks], work: .search,
             settings: [.words(isOptional: true), .period]),
         ThingFeature(
             id: .overlaps, name: "Overlapping events", symbol: "calendar.badge.exclamationmark", sources: [.nativeCalendar],
@@ -42,6 +42,9 @@ public struct CalendarThing: ThingModule {
         ToolDefinition(id: .searchEvents, thing: .calendar, source: .nativeCalendar, effect: .read, parameters: ToolDefinition.search),
         ToolDefinition(id: .searchGoogleEvents, thing: .calendar, source: .googleCalendar, effect: .read, parameters: ToolDefinition.search),
         ToolDefinition(id: .searchTasks, thing: .calendar, source: .googleTasks, effect: .read, parameters: ToolDefinition.search),
+        ToolDefinition(id: .searchReminders, thing: .calendar, source: .reminders, effect: .read, parameters: ToolDefinition.search),
+        ToolDefinition(id: .checkReminder, thing: .calendar, source: .reminders, effect: .modify,
+                       parameters: ["reminder": .init(.string), "done": .init(.boolean)], approval: "Check Off"),
         ToolDefinition(id: .createEvent, thing: .calendar, source: .nativeCalendar, effect: .modify,
                        parameters: ["title": .init(.string), "start": .init(.date), "end": .init(.date),
                                     "allDay": .init(.boolean), "notes": .init(.string, required: false)],

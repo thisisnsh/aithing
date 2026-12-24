@@ -25,7 +25,7 @@ Only you can do these.
 - [x] Notes: copies from a shortcut and the share sheet
 - [x] Music: Apple Music, and "Open in Spotify"
 - [x] Review all of the above against what the owner asked for, and note what is missing:
-  - [ ] Apple Reminders as a connection in Calendar. Agreed, not built
+  - [x] Apple Reminders as a connection in Calendar
   - [ ] "It will rain on your way to work, take an umbrella", in Calendar. Agreed as an idea, not built. Needs a weather service, so the place would leave the iPhone: ask the owner which one first
 - [x] Study how CueCard for iPhone does analytics, feedback and ratings (read only)
 - [x] Analytics: a list of events that answers which features are useful, which aren't, and what people want

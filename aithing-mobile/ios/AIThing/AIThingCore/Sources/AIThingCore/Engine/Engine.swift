@@ -340,7 +340,9 @@ public struct Engine: Sendable {
                     limit: limit, minimumSimilarity: embedder?.minimumSimilarity ?? [:])
             }
             // "What's on tomorrow?" names a time, not words to match.
-            if source == .nativeCalendar, filter.after != nil || filter.before != nil {
+            // "What do I still have to do?" asks for all of them.
+            let asksForAll = source == .reminders && Reminder.words(in: query).isEmpty
+            if asksForAll || (source == .nativeCalendar || source == .reminders) && (filter.after != nil || filter.before != nil) {
                 let seen = Set(hits.map(\.id))
                 hits += try await library.resources(filter, newestFirst: false, limit: limit)
                     .filter { !seen.contains($0.reference) && scope.readableSources.contains(source) }

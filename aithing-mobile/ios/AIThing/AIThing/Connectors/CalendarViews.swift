@@ -12,22 +12,25 @@ extension CalendarsConnector {
     var options: AnyView? { CalendarsGroup(calendars: calendar.calendars()).erased }
 }
 
-/// Which calendars are read.
+/// Which calendars or lists are read.
 struct CalendarsGroup: View {
     @Environment(AppModel.self) private var model
+    var title: LocalizedStringKey = "Calendars"
+    var empty: LocalizedStringKey = "There are no calendars on this iPhone."
+    var note: LocalizedStringKey = "Calendars you turn off aren’t read."
     let calendars: [CalendarSource.Listed]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            GroupTitle("Calendars")
-            if calendars.isEmpty { Text("There are no calendars on this iPhone.").font(.subheadline).foregroundStyle(.secondaryText) } else {
+            GroupTitle(title)
+            if calendars.isEmpty { Text(empty).font(.subheadline).foregroundStyle(.secondaryText) } else {
                 CardGroup {
                     ForEach(calendars) { calendar in
                         SwitchRow(title: calendar.name, detail: calendar.account.isEmpty ? nil : calendar.account, isOn: Binding(
                             get: { !model.settings.hiddenCalendars.contains(calendar.id) }, set: { model.setHidden(!$0, calendar: calendar.id) }))
                     }
                 }
-                Note("Calendars you turn off aren’t read.")
+                Note(note)
             }
         }
     }

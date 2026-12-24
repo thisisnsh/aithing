@@ -11,7 +11,9 @@ final class CalendarInterface: ThingInterface {
     private(set) var preparations: [Briefing.Preparation] = []
     /// The next two weeks, and open tasks. Nil until they were read once.
     private(set) var agenda: Agenda?
-    private(set) var tasks: [Resource] = []
+    var tasks: [Resource] { Reminder.sorted(openReminders + googleTasks) }
+    private var openReminders: [Resource] = []
+    private var googleTasks: [Resource] = []
     @ObservationIgnored private var liveAhead: (events: [Resource], read: Date)?
     /// Google's events for today, read at most every five minutes.
     @ObservationIgnored private var live: (events: [Resource], read: Date)?
@@ -50,9 +52,10 @@ final class CalendarInterface: ThingInterface {
         // Long trips that began earlier are still on.
         let own = await data.items(SearchFilter(sources: [.nativeCalendar], after: start.addingTimeInterval(-30 * 86_400), before: end))
         agenda = Agenda(own + (liveAhead?.events ?? []))
+        openReminders = await data.items(SearchFilter(sources: [.reminders]), newestFirst: false)
         if (liveAhead?.read ?? .distantPast) < .now.addingTimeInterval(-300) {
             liveAhead = (await events(data, from: start, to: end, keeping: liveAhead?.events ?? []), .now)
-            tasks = await openTasks(data)
+            googleTasks = await openTasks(data)
         }
         guard !Task.isCancelled else { return }
         agenda = Agenda(own + (liveAhead?.events ?? []))
@@ -66,7 +69,7 @@ final class CalendarInterface: ThingInterface {
                 data.note(nil, .googleTasks, account: account.account)
             } catch {
                 data.note(error.localizedDescription, .googleTasks, account: account.account)
-                found += tasks.filter { $0.reference.account == account.account }
+                found += googleTasks.filter { $0.reference.account == account.account }
             }
         }
         data.remember(found)
@@ -129,7 +132,7 @@ final class CalendarInterface: ThingInterface {
     }
 
     func accessEnded(_ sources: Set<SourceKind>, account: String) {
-        if sources.contains(.googleTasks) { tasks.removeAll { $0.reference.account == account } }
+        if sources.contains(.googleTasks) { googleTasks.removeAll { $0.reference.account == account } }
         guard sources.contains(.googleCalendar) else { return }
         live = nil
         liveAhead = nil
@@ -141,16 +144,23 @@ final class CalendarInterface: ThingInterface {
         live = nil
         liveAhead = nil
         agenda = nil
-        tasks = []
+        openReminders = []
+        googleTasks = []
         today = []
         preparations = []
     }
 
     let examples = ["What do I need for Monday?", "What’s on this week?", "What’s on tomorrow?"]
 
-    /// Events on this iPhone that may be changed. Google Calendar can't be.
+    static func checkOff(_ task: Resource) -> ReviewRequest {
+        ReviewRequest(title: "Check off", detail: "It’s marked as done in Reminders.", draft: .check(task.reference))
+    }
+
+    /// Events and reminders on this iPhone that may be changed. Google's can't be.
     func actions(for items: [Resource], _ data: ThingData) -> [ItemAction] {
-        guard items.count == 1, let event = items.first, let draft = data.moveDraft(event.reference) else { return [] }
+        guard items.count == 1, let event = items.first else { return [] }
+        if event.canCheckOff { return [ItemAction(label: "Check Off", symbol: "checkmark.circle", request: Self.checkOff(event))] }
+        guard let draft = data.moveDraft(event.reference) else { return [] }
         return [ItemAction(label: "Move", symbol: "calendar.badge.clock", request: ReviewRequest(title: "Move \(event.title)", detail: event.when, draft: draft))]
     }
 

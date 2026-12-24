@@ -130,6 +130,9 @@ Statistics never hold anything from Google content, only that a service is conne
 | At most six features each | A small model can't use more, and the result stays readable | Owner |
 | People are matched by email address, never by name | Two people can have the same name | Owner |
 | Say only what the app knows | "Last email in March" is fine. "You haven't talked since March" isn't, because it can't see calls | Owner |
+| Reminders is a connection in Calendar, not a Thing | Both answer "what is ahead?" | Owner |
+| Only open reminders are read. Checking one off is a change like any other, with a review and an undo | Nothing changes without approval | Builder |
+| Reminders leave no clues | "Pay rent" says little, and wrong links are worse than missing ones | Builder |
 
 ### Finance
 

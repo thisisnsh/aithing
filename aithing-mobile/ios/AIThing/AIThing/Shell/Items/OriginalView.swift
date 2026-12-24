@@ -47,7 +47,7 @@ struct AccountItem: View {
         }
         return [
             ("From", item.details["from"]), ("Email", item.details["email"]), (date, item.created == nil ? nil : item.when), ("Owner", item.details["owner"]),
-            ("Attached", item.details["attachments"]), ("Where", item.details["location"]), ("Account", item.reference.account),
+            ("Attached", item.details["attachments"]), ("Where", item.details["location"]), ("List", item.details["list"]), ("Account", item.reference.account),
         ].compactMap { name, value in value.flatMap { $0.isEmpty ? nil : (name, $0) } }
     }
 

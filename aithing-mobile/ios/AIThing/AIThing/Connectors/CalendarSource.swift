@@ -5,7 +5,7 @@ import Foundation
 /// Reads and changes events on this iPhone's calendars.
 final class CalendarSource: @unchecked Sendable {
     // EKEventStore is safe to use from any thread.
-    private let store = EKEventStore()
+    let store = EKEventStore()
 
     struct Listed: Identifiable, Hashable, Sendable {
         let id: String
@@ -22,8 +22,12 @@ final class CalendarSource: @unchecked Sendable {
     /// Shows the system prompt if it hasn't been answered yet.
     func requestAccess() async { _ = try? await store.requestFullAccessToEvents() }
 
-    func calendars() -> [Listed] {
-        store.calendars(for: .event).map {
+    func requestReminders() async { _ = try? await store.requestFullAccessToReminders() }
+
+    func calendars() -> [Listed] { listed(.event) }
+
+    func listed(_ kind: EKEntityType) -> [Listed] {
+        store.calendars(for: kind).map {
             Listed(id: $0.calendarIdentifier, name: $0.title, account: $0.source?.title ?? "", isWritable: $0.allowsContentModifications)
         }.sorted { ($0.account, $0.name) < ($1.account, $1.name) }
     }

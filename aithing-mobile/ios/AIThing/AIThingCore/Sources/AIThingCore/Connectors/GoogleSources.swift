@@ -128,7 +128,7 @@ public struct GoogleTasksSource: LiveSource {
     public func search(_ query: String, after: Date?, before: Date?, limit: Int) async throws -> [SearchHit] {
         let asked = Set(Library.keywords(query))
         let wantsDone = !asked.isDisjoint(with: ["done", "completed", "finished"])
-        let words = asked.subtracting(Self.fillers)
+        let words = Reminder.words(in: query)
         var time: List.Filter.Time?
         if after != nil || before != nil {
             // The last day is part of Google's period, and ours ends right before it.
@@ -157,11 +157,6 @@ public struct GoogleTasksSource: LiveSource {
         let task: Item = try await client.call("get_task", ["taskId": reference.identifier])
         return Self.resource(task, account: reference.account)
     }
-
-    private static let fillers: Set<String> = [
-        "google", "task", "tasks", "todo", "todos", "list", "lists", "do", "due", "still", "need", "open", "left", "done",
-        "completed", "finished", "today", "tomorrow", "yesterday", "week", "month", "next", "last", "there", "remind", "reminders",
-    ]
 
     private static func day(_ date: Date) -> String {
         date.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day())

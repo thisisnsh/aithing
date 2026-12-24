@@ -4,6 +4,8 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
     case photos
     case files
     case nativeCalendar
+    /// The open reminders on this iPhone.
+    case reminders
     /// The contacts on this iPhone.
     case contacts
     /// Copies of notes that the user handed over.
@@ -21,7 +23,7 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
     public var isGoogleDerived: Bool {
         switch self {
         case .gmail, .googleCalendar, .googleDrive, .googleTasks, .googleContacts: true
-        case .photos, .files, .nativeCalendar, .contacts, .notes, .music: false
+        case .photos, .files, .nativeCalendar, .reminders, .contacts, .notes, .music: false
         }
     }
 
@@ -41,6 +43,7 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
         case .music: ["music", "song", "songs", "playlist", "playlists", "artist", "artists", "band", "bands"]
         case .gmail: ["email", "emails", "emailed", "mail", "mails", "gmail", "inbox"]
         case .googleDrive: ["file", "files", "pdf", "folder", "folders", "drive", "gdrive", "spreadsheet", "spreadsheets"]
+        case .reminders: ["reminder", "reminders", "task", "tasks", "todo", "todos"]
         case .googleTasks: ["task", "tasks", "todo", "todos"]
         case .contacts, .googleContacts: ["contact", "contacts"]
         }
@@ -52,6 +55,7 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
         case .photos: "photos"
         case .files: "files"
         case .nativeCalendar: "calendar"
+        case .reminders: "reminders"
         case .gmail: "email"
         case .googleCalendar: "googleCalendar"
         case .googleDrive: "drive"

@@ -39,7 +39,7 @@ extension Resource {
     /// When an event happens or an item was made, in the user's own format.
     var when: String {
         guard let created else { return kind.name }
-        guard kind == .event else { return created.formatted(date: .abbreviated, time: .omitted) }
+        guard kind == .event || details["timed"] == "true" else { return created.formatted(date: .abbreviated, time: .omitted) }
         if Schedule.isAllDay(self) { return created.formatted(date: .abbreviated, time: .omitted) + ", all day" }
         return created.formatted(date: .abbreviated, time: .shortened)
     }
@@ -70,6 +70,7 @@ extension SourceKind {
         case .photos: "Photos"
         case .files: "Files"
         case .nativeCalendar: "iPhone calendars"
+        case .reminders: "Reminders"
         case .contacts: "iPhone contacts"
         case .notes: "Notes"
         case .music: "Music library"
@@ -92,7 +93,7 @@ extension SourceKind {
         case .nativeCalendar, .googleCalendar: "calendar"
         case .gmail: "envelope"
         case .googleDrive: "externaldrive"
-        case .googleTasks: "checklist"
+        case .reminders, .googleTasks: "checklist"
         case .contacts, .googleContacts: "person.crop.circle"
         }
     }

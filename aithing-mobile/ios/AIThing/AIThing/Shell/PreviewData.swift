@@ -14,6 +14,11 @@ enum PreviewData {
 
     private static let day = Calendar.current.startOfDay(for: .now).addingTimeInterval(86_400)
 
+    static let tasks = [
+        Reminder(id: "1", title: "Return library books", list: "Home", due: .now - 2 * 86_400), Reminder(id: "2", title: "Call the dentist", list: "Health", due: .now + 3_600, hasTime: true),
+        Reminder(id: "3", title: "Find a gift for Ana", list: "Shared", isReadOnly: true),
+    ].map(\.item.0)
+
     static func event(_ title: String, _ from: Double, _ to: Double, _ details: [String: String] = [:]) -> Resource {
         Resource(
             reference: .init(source: .nativeCalendar, identifier: title), revision: "", kind: .event, title: title,
