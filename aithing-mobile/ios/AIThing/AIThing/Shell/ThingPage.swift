@@ -12,11 +12,12 @@ struct ThingPage: View {
     @State private var connecting: SourceKind?
 
     private var status: ThingStatus { model.status(of: thing) }
+    private var isReady: Bool { [.ready, .partial].contains(status) }
     private var data: ThingData { ThingData(services, thing: thing.id) }
     private var interface: (any ThingInterface)? { Things.interface(thing.id) }
 
     var body: some View {
-        Page(title: thing.name, detail: model.isEnabled(thing) ? interface?.summary(data) ?? thing.purpose : thing.purpose) {
+        Page(title: thing.name, detail: isReady ? interface?.summary(data) : thing.purpose) {
             switch status {
             case .off:
                 Button("Turn On \(thing.name)") { turn(true) }.buttonStyle(.main).padding(.top, 6)
@@ -34,7 +35,7 @@ struct ThingPage: View {
                 switchGroup
             }
         } bottom: {
-            if status == .ready || status == .partial { interface?.element(ElementContext(place: .action, data: data)) }
+            if isReady { interface?.element(ElementContext(place: .action, data: data)) }
         }
         .connects($connecting)
     }
@@ -61,8 +62,10 @@ struct ThingPage: View {
     }
 
     @ViewBuilder private var sources: some View {
-        ForEach(thing.sources.filter { !$0.isLive }, id: \.self) { SourceOptions(source: $0) { connecting = $0 } }
-        let live = thing.sources.filter(\.isLive)
+        // While nothing is connected, the button above is the way to the first one.
+        let others = isReady ? thing.sources : thing.sources.filter { $0 != thing.sources.first || model.authorizations[$0]?.recovery != .request }
+        ForEach(others.filter { !$0.isLive }, id: \.self) { SourceOptions(source: $0) { connecting = $0 } }
+        let live = others.filter(\.isLive)
         if !live.isEmpty { GoogleGroup(sources: live) }
     }
 

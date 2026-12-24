@@ -41,6 +41,16 @@ let fullScope = AccessScope(
             scope: scope, minimumSimilarity: floor)
     }
 
+    @Test func aHashKeepsWhatWasKnown() async throws {
+        let library = try Library(url: nil)
+        let photo = Resource(
+            reference: .init(source: .photos, identifier: "p"), revision: "1", kind: .photo, title: "Photo", details: ["width": "10"])
+        try await library.index(photo, chunks: [], space: nil)
+        try await library.setContentHash("abc", bytes: 1_234, for: photo.reference)
+        let saved = try #require(try await library.resources([photo.reference]).first)
+        #expect(saved.contentHash == "abc" && saved.details == ["width": "10", "bytes": "1234"])
+    }
+
     @Test func findsByKeywordAndByMeaning() async throws {
         let library = try await filled()
         #expect(try await search(library, "rent").map(\.resource.title) == ["lease"])

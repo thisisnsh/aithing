@@ -11,7 +11,7 @@ enum FileSource {
 
         var errorDescription: String? {
             switch self {
-            case .folderUnavailable: "The folder can’t be opened. Add it again in Intelligence."
+            case .folderUnavailable: "The folder can’t be opened. Add it again on the page of Files."
             case .outsideFolder: "That location is outside the folder you added."
             case .alreadyExists(let name): "“\(name)” already exists there."
             case .missing(let name): "“\(name)” has moved or been deleted."

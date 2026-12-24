@@ -12,6 +12,8 @@ struct PhotoThumbnail: View {
     var side: CGFloat = 44
     /// Fills the width it gets, as a square.
     var isFlexible = false
+    /// Fills whatever it gets.
+    var fills = false
     @Environment(\.displayScale) private var scale
     @State private var image: CGImage?
 
@@ -24,13 +26,24 @@ struct PhotoThumbnail: View {
                     Image(systemName: "photo").foregroundStyle(.secondaryText)
                 }
             }
-            .frame(maxWidth: isFlexible ? .infinity : side).frame(height: isFlexible ? nil : side)
-            .aspectRatio(isFlexible ? 1 : nil, contentMode: .fit)
+            .modifier(ThumbnailSize(side: side, isFlexible: isFlexible, fills: fills))
             .clipped()
             .task(id: identifier) {
                 guard let asset = PhotoSource.assets([identifier]).first else { return }
                 image = await PhotoSource.image(asset, side: side * scale)
             }
+    }
+}
+
+private struct ThumbnailSize: ViewModifier {
+    let side: CGFloat
+    let isFlexible: Bool
+    let fills: Bool
+
+    func body(content: Content) -> some View {
+        if fills { content.frame(maxWidth: .infinity, maxHeight: .infinity) }
+        else if isFlexible { content.frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit) }
+        else { content.frame(width: side, height: side) }
     }
 }
 

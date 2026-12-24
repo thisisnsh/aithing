@@ -10,7 +10,7 @@ public enum ScreenshotCategory: String, CaseIterable, Codable, Sendable {
         case .receipt: "Receipts"
         case .ticket: "Tickets"
         case .code: "Codes"
-        case .conversation: "Conversations"
+        case .conversation: "Chats"
         case .other: "Other"
         }
     }

@@ -19,6 +19,7 @@ struct ItemPicture: View {
 struct ItemList: View {
     @Environment(Services.self) private var services
     @Environment(Router.self) private var router
+    @Environment(\.zoom) private var zoom
     let references: [ResourceReference]
     @State private var items: [Resource] = []
     /// What `items` was read for.
@@ -32,7 +33,7 @@ struct ItemList: View {
             else {
                 ForEach(items) { item in
                     Button { router.item = item } label: { ItemLine(item: item, account: services.accountName(of: item.reference)) }
-                        .buttonStyle(.row).accessibilityHint("Opens the original")
+                        .buttonStyle(.row).zoomSource(AnyHashable(item.reference), in: zoom).accessibilityHint("Opens the original")
                 }
             }
         }

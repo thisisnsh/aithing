@@ -160,6 +160,36 @@ import Testing
         #expect(Schedule.freeTimes(for: event("Workshop", 7, 21.5), among: day, now: now).isEmpty)
     }
 
+    @Test func freeTimesAreNamedByTheirDay() {
+        let review = event("Design review", 14, 15), day = Calendar.current.startOfDay(for: review.created!)
+        func free(_ hour: Double) -> String {
+            let start = day.addingTimeInterval(hour * 3_600)
+            return Schedule.FreeTime(start: start, end: start + 3_600, after: nil).title(for: review, now: now).replacingOccurrences(of: "\u{202F}", with: " ")
+        }
+        #expect(free(15).hasPrefix("3:00 to 4:00") || free(15).hasPrefix("15:00 to 16:00"))
+        #expect(free(38).hasPrefix("Friday at ") || free(38).hasPrefix("Saturday at "))
+    }
+
+    @Test func theAgendaListsTheDaysAhead() {
+        let today = -24.0 + 12
+        let agenda = Agenda(
+            [event("Trip", today - 48, 50), event("Dentist", 13.5, 14.5), event("Dentist", 13.5, 14.5, source: .googleCalendar), event("Off", 9, 10, ["declined": "true"]),
+             event("Past", -60, -59), event("Breakfast", 8, 9), event("Next month", 24 * 20, 24 * 20 + 1)], now: now)
+        #expect(agenda.days.map { $0.events.map(\.title) } == [["Trip"], ["Breakfast", "Dentist"]])
+        #expect(agenda.references.count == 3)
+    }
+
+    @Test func overlappingBlocksAreSideBySide() {
+        let events = [event("Dentist", 13.5, 14.5), event("Design review", 14, 15), event("Later", 16.5, 17), event("Holiday", 0, 24, ["allDay": "true"])]
+        let day = Calendar.current.startOfDay(for: events[0].created!)
+        let line = Timeline(events, around: day.addingTimeInterval(14 * 3_600)..<day.addingTimeInterval(16 * 3_600))
+        #expect(line.start == day.addingTimeInterval(13 * 3_600) && line.hours == 3)
+        #expect(line.blocks.map(\.column) == [0, 1] && line.blocks.map(\.columns) == [2, 2])
+        // A day-long workshop doesn't make the timeline a day long.
+        let long = Timeline([event("Workshop", 6, 22)], around: day.addingTimeInterval(14 * 3_600)..<day.addingTimeInterval(15 * 3_600))
+        #expect(long.hours == 9 && long.start == day.addingTimeInterval(12 * 3_600))
+    }
+
     @Test func invitationsJoinTheSameList() {
         func offer(_ id: String, due: Double? = nil) -> Offer {
             Offer(id: id, thing: nil, feature: nil, title: id, detail: "", due: due.map { now.addingTimeInterval($0 * 3_600) })

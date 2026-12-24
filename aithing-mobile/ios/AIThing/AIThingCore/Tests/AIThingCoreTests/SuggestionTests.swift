@@ -19,59 +19,42 @@ private func photo(_ id: String, _ offset: Double = 0, hash: String? = nil, at p
             key: "s", kind: .similarPhotos, title: "", reason: "", confidence: .likely, evidence: photos.suffix(2).map(\.reference))]
     }
 
-    private func review(_ scope: PhotoReview.Scope, last: Date? = nil, now: Date = start + 41 * day) -> PhotoReview {
-        .make(scope, from: suggestions, photos: Dictionary(uniqueKeysWithValues: photos.map { ($0.reference, $0) }), lastReview: last, now: now)
+    private func review(_ kind: SuggestionKind, without gone: Set<String> = []) -> PhotoReview {
+        PhotoReview(suggestions.filter { $0.kind == kind }, among: Set(photos.map(\.reference).filter { !gone.contains($0.identifier) }))
     }
 
     private func ref(_ id: String) -> ResourceReference { .init(source: .photos, identifier: id) }
+    private func refs(_ ids: String...) -> [ResourceReference] { ids.map(ref) }
 
-    @Test func copiesAreSelectedAndLookAlikesAreNot() {
-        #expect(review(.duplicates).deletions == [ref("a2"), ref("a3")])
-        #expect(review(.similar).groups.count == 1 && review(.similar).deletions.isEmpty)
+    @Test func oneOfEveryGroupStays() {
+        let copies = review(.duplicatePhotos)
+        #expect(copies.toggling(ref("a2"), in: refs("a2", "a3")) == refs("a3"))
+        // Picking the one that was kept keeps the oldest other one.
+        #expect(copies.toggling(ref("a1"), in: refs("a2", "a3")) == refs("a1", "a3"))
+        #expect(copies.valid(refs("a3", "a1", "a2", "unknown")) == refs("a2", "a3"))
+
+        let similar = review(.similarPhotos)
+        #expect(similar.toggling(ref("s1"), in: []) == refs("s1"))
+        #expect(similar.toggling(ref("s2"), in: refs("s1")) == nil)
+        #expect(similar.toggling(ref("unknown"), in: []) == nil)
     }
 
-    @Test func recentMeansSinceTheLastReview() {
-        // The first time covers thirty days, which leaves out the older copies.
-        #expect(review(.recent).groups.map(\.photos.count) == [2])
-        #expect(review(.recent, last: start + 41 * day).groups.isEmpty)
-        #expect(review(.recent, last: start - 1).groups.count == 2)
-        // An old photo that was saved today is new here.
+    @Test func aCopyIsNotDeletedIfTheOriginalIsGone() {
+        // The oldest was deleted in Photos, so the next one stays instead.
+        #expect(review(.duplicatePhotos, without: ["a1"]).valid(refs("a2", "a3")) == refs("a3"))
+        #expect(review(.duplicatePhotos, without: ["a1", "a2"]).groups.isEmpty)
+    }
+
+    @Test func allButTheSharpestNeedsToKnowIt() {
+        let similar = review(.similarPhotos), id = similar.groups[0].id
+        #expect(similar.allButSharpest([id: ref("s2")], []) == refs("s1"))
+        #expect(similar.allButSharpest([:], refs("s2")) == refs("s2"))
+    }
+
+    @Test func aPhotoSavedTodayIsNew() {
         var old = photo("old", -900 * day)
         old.modified = start + 41 * day
         #expect(PhotoReview.added(old) > start + 40 * day)
-    }
-
-    @Test func oneOfEveryGroupStays() {
-        var review = review(.duplicates)
-        var changed = review.toggle(ref("a1"))
-        #expect(changed)
-        // Picking the one that was kept keeps the oldest other one.
-        #expect(review.deletions == [ref("a1"), ref("a3")])
-        review.keepOnly(ref("a3"))
-        #expect(review.deletions == [ref("a1"), ref("a2")])
-
-        var similar = self.review(.similar)
-        changed = similar.toggle(ref("s1"))
-        #expect(changed)
-        changed = similar.toggle(ref("s2"))
-        #expect(!changed)
-        #expect(similar.deletions == [ref("s1")])
-        changed = similar.toggle(ref("unknown"))
-        #expect(!changed)
-    }
-
-    @Test func settledGroupsLeave() {
-        var review = review(.duplicates)
-        let id = review.groups[0].id
-        var settled = review.remove([ref("a3")])
-        #expect(settled.isEmpty)
-        #expect(review.groups[0].photos.count == 2 && review.deletions == [ref("a2")])
-        settled = review.remove([ref("a2")])
-        #expect(settled == [id])
-        #expect(review.groups.isEmpty && review.selected.isEmpty)
-        review = self.review(.duplicates)
-        review.keepAll(review.groups[0].id)
-        #expect(review.deletions.isEmpty)
     }
 }
 

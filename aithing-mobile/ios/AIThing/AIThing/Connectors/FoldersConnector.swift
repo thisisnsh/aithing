@@ -43,6 +43,12 @@ struct FoldersConnector: Connector {
         try await library.resources(SearchFilter(sources: [.files])).count { $0.details["problem"] != nil }
     }
 
+    /// Folders inside the one the user added, which also comes first.
+    func places(for item: ResourceReference) async -> [String] {
+        guard let folder = folders().first(where: { $0.id.uuidString == item.account })?.folder else { return [] }
+        return (try? await FileSource.withAccess(folder) { root in await Task.detached { FileSource.directories(in: root) }.value }) ?? []
+    }
+
     // MARK: Changing
 
     func describe(_ draft: ActionDraft) async throws -> ChangeDescription {
@@ -51,6 +57,7 @@ struct FoldersConnector: Connector {
         switch draft.call.tool {
         case .renameFile, .moveFile:
             let path = arguments.string("file"), destination = try destination(draft.call)
+            guard destination != path else { throw draft.call.tool == .renameFile ? FileMoves.Problem.sameNameAsNow : .nothingToMove }
             revision = try await FileSource.withAccess(folder) { root in
                 let url = try FileSource.file(path, in: root)
                 _ = try FileSource.file(destination, in: root)

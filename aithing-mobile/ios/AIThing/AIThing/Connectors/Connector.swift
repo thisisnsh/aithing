@@ -25,6 +25,12 @@ protocol Connector {
     /// Items that are there but couldn't be opened.
     func unreadable(_ library: Library) async throws -> Int
 
+    /// Those that are still there, for sources where that is quick to tell.
+    func existing(_ items: [ResourceReference]) -> [ResourceReference]
+
+    /// Where an item could be moved to. Empty if it can't be moved.
+    func places(for item: ResourceReference) async -> [String]
+
     /// Reads the source and says exactly what a change would do. Changes nothing.
     func describe(_ draft: ActionDraft) async throws -> ChangeDescription
     /// Makes a change that was approved and has just been described again.
@@ -77,6 +83,9 @@ extension Connector {
 
     func finish(_ pass: ReadingPass, space: EmbeddingSpace?) async throws {}
     func unreadable(_ library: Library) async throws -> Int { 0 }
+
+    func existing(_ items: [ResourceReference]) -> [ResourceReference] { items }
+    func places(for item: ResourceReference) async -> [String] { [] }
 
     func describe(_ draft: ActionDraft) async throws -> ChangeDescription {
         throw ActionRefusal.invalid(.unknownTool(draft.call.tool))

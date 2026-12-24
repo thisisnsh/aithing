@@ -5,6 +5,8 @@ import SwiftUI
 enum Route: Hashable {
     case suggestions
     case thing(ThingID)
+    /// Another page of a Thing, by a name only that Thing knows.
+    case part(ThingID, String)
     /// A page of its own for one offer.
     case offer(Offer)
     case ownThing(CustomThing.ID)

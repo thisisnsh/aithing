@@ -94,6 +94,9 @@ struct ReviewSheet: View {
             let context = ElementContext(
                 place: .review, data: ThingData(services, thing: tool.thing), offer: request.offer, items: request.items, draft: binding)
             Things.interface(tool.thing)?.element(context) ?? PlainReview(items: request.items, draft: binding).erased
+        } else if let offer = request.offer, let thing = offer.thing {
+            let context = ElementContext(place: .review, data: ThingData(services, thing: thing), offer: offer, items: request.items)
+            Things.interface(thing)?.element(context) ?? ItemList(references: request.items).erased
         } else { ItemList(references: request.items) }
     }
 
@@ -105,10 +108,19 @@ struct ReviewSheet: View {
         } else if let problem {
             Problem(problem)
         } else if let proposal {
-            Text(proposal.effect).font(.footnote).foregroundStyle(.secondaryText).fixedSize(horizontal: false, vertical: true)
+            Text(words(proposal.effect)).font(.footnote).foregroundStyle(.secondaryText).fixedSize(horizontal: false, vertical: true)
         } else if draft?.isComplete == true {
             ProgressView()
         }
+    }
+
+    /// A Thing that draws a change lists the items itself, and then only the first line is
+    /// needed here.
+    private func words(_ effect: String) -> String {
+        guard let line = effect.split(separator: "\n").first, line.count < effect.count,
+              let tool, let draft, Things.interface(tool.thing)?.element(ElementContext(
+                  place: .review, data: ThingData(services, thing: tool.thing), offer: request.offer, items: request.items, draft: .constant(draft))) != nil else { return effect }
+        return line.hasSuffix(":") ? line.dropLast() + "." : String(line)
     }
 
     private func openPrivacy() {

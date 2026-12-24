@@ -9,8 +9,18 @@ final class CalendarInterface: ThingInterface {
 
     private(set) var today: [Resource] = []
     private(set) var preparations: [Briefing.Preparation] = []
+    /// The next two weeks, and open tasks. Nil until they were read once.
+    private(set) var agenda: Agenda?
+    private(set) var tasks: [Resource] = []
+    @ObservationIgnored private var liveAhead: (events: [Resource], read: Date)?
     /// Google's events for today, read at most every five minutes.
     @ObservationIgnored private var live: (events: [Resource], read: Date)?
+
+    /// Overlaps are listed right at the event.
+    func listed(_ offers: [Offer]) -> [Offer] {
+        let shown = agenda?.references ?? []
+        return offers.filter { offer in offer.feature != .overlaps || !offer.items.contains(where: shown.contains) }
+    }
 
     func offers(_ data: ThingData) -> [Offer] { preparations.map { calendar.offer($0, in: OfferContext()) } }
     var reminders: [Notice] { Notices.reminders(preparations) }
@@ -32,6 +42,52 @@ final class CalendarInterface: ThingInterface {
         guard let briefing else { return }
         today = briefing.today
         preparations = briefing.preparations
+    }
+
+    /// What is on this iPhone first, and Google's part when it replies.
+    func readAgenda(_ data: ThingData) async {
+        let start = Calendar.current.startOfDay(for: .now), end = Calendar.current.date(byAdding: .day, value: Agenda.daysAhead, to: start)!
+        // Long trips that began earlier are still on.
+        let own = await data.items(SearchFilter(sources: [.nativeCalendar], after: start.addingTimeInterval(-30 * 86_400), before: end))
+        agenda = Agenda(own + (liveAhead?.events ?? []))
+        if (liveAhead?.read ?? .distantPast) < .now.addingTimeInterval(-300) {
+            liveAhead = (await events(data, from: start, to: end, keeping: liveAhead?.events ?? []), .now)
+            tasks = await openTasks(data)
+        }
+        guard !Task.isCancelled else { return }
+        agenda = Agenda(own + (liveAhead?.events ?? []))
+    }
+
+    private func openTasks(_ data: ThingData) async -> [Resource] {
+        var found: [Resource] = []
+        for account in data.accounts(.googleTasks) {
+            do {
+                found += try await account.source.search("", after: nil, before: nil, limit: 50).map(\.resource).filter { data.isConnected($0.reference) }
+                data.note(nil, .googleTasks, account: account.account)
+            } catch {
+                data.note(error.localizedDescription, .googleTasks, account: account.account)
+                found += tasks.filter { $0.reference.account == account.account }
+            }
+        }
+        data.remember(found)
+        return found
+    }
+
+    /// Everything on every calendar in the days in which another time is looked for, and
+    /// whether all of them could be read.
+    func busy(_ data: ThingData, around event: Resource) async -> (events: [Resource], isComplete: Bool) {
+        guard let start = event.created.map(Calendar.current.startOfDay) else { return ([], true) }
+        let end = Calendar.current.date(byAdding: .day, value: Schedule.daysAhead + 1, to: start)!
+        let own = await data.items(SearchFilter(sources: [.nativeCalendar], after: start.addingTimeInterval(-30 * 86_400), before: end))
+        var isComplete = true, live: [Resource] = []
+        for account in data.accounts(.googleCalendar) {
+            guard let source = account.source as? GoogleCalendarSource, let found = try? await source.events(from: start, to: end) else {
+                isComplete = false
+                continue
+            }
+            live += found
+        }
+        return (own + live, isComplete)
     }
 
     private func readLive(_ data: ThingData) async {
@@ -61,13 +117,19 @@ final class CalendarInterface: ThingInterface {
     }
 
     func accessEnded(_ sources: Set<SourceKind>, account: String) {
+        if sources.contains(.googleTasks) { tasks.removeAll { $0.reference.account == account } }
         guard sources.contains(.googleCalendar) else { return }
         live = nil
+        liveAhead = nil
+        agenda = nil
         today.removeAll { $0.reference.source == .googleCalendar && $0.reference.account == account }
     }
 
     func forget() {
         live = nil
+        liveAhead = nil
+        agenda = nil
+        tasks = []
         today = []
         preparations = []
     }
@@ -75,6 +137,8 @@ final class CalendarInterface: ThingInterface {
     func element(_ context: ElementContext) -> AnyView? {
         switch context.place {
         case .home where !today.isEmpty: TodaySection(events: today).erased
+        case .page: AgendaSection(calendar: self, data: context.data).erased
+        case .review: context.draft.flatMap { $0.wrappedValue.call.tool == .updateEvent ? MoveReview(calendar: self, context: context, draft: $0).erased : nil }
         case .detail: context.offer.flatMap(preparation).map { PreparationPage(preparation: $0, data: context.data).erased }
         default: nil
         }

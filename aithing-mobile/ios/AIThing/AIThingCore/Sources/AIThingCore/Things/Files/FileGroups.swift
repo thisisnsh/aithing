@@ -90,11 +90,13 @@ public struct FileMoves: Equatable, Sendable {
 
     public enum Problem: Error, Equatable, LocalizedError {
         case nothingToMove
+        case sameNameAsNow
         case sameName(String)
 
         public var errorDescription: String? {
             switch self {
-            case .nothingToMove: "Those files are already there."
+            case .nothingToMove: "That’s where it is now."
+            case .sameNameAsNow: "That’s its name now."
             case .sameName(let name): "Two of the files are named “\(name)”."
             }
         }

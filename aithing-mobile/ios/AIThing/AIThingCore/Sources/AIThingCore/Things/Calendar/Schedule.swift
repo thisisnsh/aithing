@@ -77,6 +77,19 @@ public enum Schedule {
         public let end: Date
         /// What ends right before it.
         public let after: String?
+
+        /// "3:00 to 4:00 PM" on the day the event is on, "Tuesday at 2:00 PM" on another.
+        public func title(for event: Resource, now: Date = .now, calendar: Calendar = .current) -> String {
+            if let day = event.created, calendar.isDate(day, inSameDayAs: start) { return Schedule.hours(start, end) }
+            let day = OfferContext(now: now).day(start, calendar: calendar)
+            return "\(day.prefix(1).uppercased() + day.dropFirst()) at \(start.formatted(date: .omitted, time: .shortened))"
+        }
+    }
+
+    /// "1:30 to 2:30 PM"
+    public static func hours(_ start: Date, _ end: Date) -> String {
+        (start..<max(start, end)).formatted(date: .omitted, time: .shortened)
+            .replacingOccurrences(of: "\\s*–\\s*", with: " to ", options: .regularExpression)
     }
 
     /// How far ahead `freeTimes` looks.

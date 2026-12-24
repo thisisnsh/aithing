@@ -60,12 +60,17 @@ struct PhotosConnector: Connector {
             try await pass.library.vectors(source: .photos, space: space)
         } else { [ResourceReference: [Float]]() }
         let candidates = await Task.detached { Organizer.possibleCopies(photos, vectors: vectors) }.value
-        for photo in candidates where photo.contentHash == nil {
+        for photo in candidates where photo.contentHash == nil || photo.details["bytes"] == nil {
             try pass.checkpoint()
             guard let asset = PhotoSource.assets([photo.reference.identifier]).first,
-                  let hash = await PhotoSource.contentHash(asset) else { continue }
-            try await pass.library.setContentHash(hash, for: photo.reference)
+                  let original = await PhotoSource.contentHash(asset) else { continue }
+            try await pass.library.setContentHash(original.hash, bytes: original.bytes, for: photo.reference)
         }
+    }
+
+    func existing(_ items: [ResourceReference]) -> [ResourceReference] {
+        let there = Set(PhotoSource.assets(items.map(\.identifier)).map(\.localIdentifier))
+        return items.filter { there.contains($0.identifier) }
     }
 
     // MARK: Changing

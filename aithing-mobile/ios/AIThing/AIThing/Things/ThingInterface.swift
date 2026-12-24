@@ -17,7 +17,7 @@ enum ThingPlace {
     /// A page for one offer, such as getting ready for an event.
     case detail
     /// The body of a review. It edits the draft, and nothing more: the shell draws the button
-    /// and does what was approved.
+    /// and does what was approved. Without a draft there is only something to look at.
     case review
     /// The card for an item below an answer.
     case source
@@ -49,6 +49,8 @@ protocol ThingInterface {
     /// The user erased everything.
     func forget()
     func element(_ context: ElementContext) -> AnyView?
+    /// Another page of this Thing, opened with `Route.part`.
+    func part(_ name: String, _ data: ThingData) -> AnyView?
 }
 
 extension ThingInterface {
@@ -61,6 +63,7 @@ extension ThingInterface {
     func leftForeground() {}
     func forget() {}
     func element(_ context: ElementContext) -> AnyView? { nil }
+    func part(_ name: String, _ data: ThingData) -> AnyView? { nil }
 }
 
 /// What an element is about.

@@ -10,6 +10,8 @@ enum PreviewData {
         return model
     }()
 
+    static func data(_ thing: ThingID) -> ThingData { ThingData(model.services!, thing: thing) }
+
     private static let day = Calendar.current.startOfDay(for: .now).addingTimeInterval(86_400)
 
     static func event(_ title: String, _ from: Double, _ to: Double, _ details: [String: String] = [:]) -> Resource {

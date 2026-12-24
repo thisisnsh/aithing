@@ -6,6 +6,7 @@ struct ShellView: View {
     @Environment(AppModel.self) private var model
     @State private var router: Router
     @Namespace private var zoom
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(services: Services) { _router = State(initialValue: Router(services: services)) }
 
@@ -25,7 +26,7 @@ struct ShellView: View {
         }
         .animation(.smooth, value: router.toast?.id)
         .sheet(item: $router.review) { ReviewSheet(request: $0) }
-        .sheet(item: $router.item) { OriginalView(item: $0) }
+        .sheet(item: $router.item) { OriginalView(item: $0).zoomed(from: $0.reference, in: zoom, reduceMotion: reduceMotion || model.connector($0.reference.source)?.picture(of: $0.reference, side: 1) == nil) }
         .onChange(of: router.review == nil && router.item == nil) { model.isReviewing = !$1 }
         .task(id: model.destination) {
             guard let destination = model.destination else { return }
@@ -38,6 +39,7 @@ struct ShellView: View {
 }
 
 private struct RouteView: View {
+    @Environment(Services.self) private var services
     let route: Route
 
     var body: some View {
@@ -46,6 +48,7 @@ private struct RouteView: View {
         case .offer(let offer): OfferPage(offer: offer)
         case .dismissed: DismissedPage()
         case .thing(let id): if let thing = Things.registry.contract(id) { ThingPage(thing: thing) }
+        case .part(let id, let name): Things.interface(id)?.part(name, ThingData(services, thing: id))
         case .ownThing(let id): CustomThingView(id: id)
         case .editor(let thing): CustomThingEditor(thing: thing)
         case .chat, .chats: AskView()

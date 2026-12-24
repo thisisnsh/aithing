@@ -61,9 +61,10 @@ extension Library {
             [.text(reference.source.rawValue), .text(reference.account), .text(reference.identifier)])
     }
 
-    public func setContentHash(_ hash: String, for reference: ResourceReference) throws {
+    /// `bytes` is how large the original turned out to be.
+    public func setContentHash(_ hash: String, bytes: Int64, for reference: ResourceReference) throws {
         try db.execute(
-            "UPDATE resources SET content_hash = ? WHERE source = ? AND account = ? AND identifier = ?",
-            [.text(hash), .text(reference.source.rawValue), .text(reference.account), .text(reference.identifier)])
+            "UPDATE resources SET content_hash = ?, details = json_set(details, '$.bytes', ?) WHERE source = ? AND account = ? AND identifier = ?",
+            [.text(hash), .text(String(bytes)), .text(reference.source.rawValue), .text(reference.account), .text(reference.identifier)])
     }
 }

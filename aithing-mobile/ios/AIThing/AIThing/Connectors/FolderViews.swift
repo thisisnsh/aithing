@@ -19,7 +19,7 @@ struct FoldersGroup: View {
             GroupTitle("Folders")
             CardGroup {
                 ForEach(model.folders) { entry in
-                    FolderRow(name: entry.folder.name, isReachable: entry.isReachable, id: entry.id, again: { connecting = .files }) { removing = entry }
+                    FolderRow(name: entry.folder.name, isReachable: entry.isReachable, place: entry.place, id: entry.id, again: { connecting = .files }) { removing = entry }
                 }
                 Button { connecting = .files } label: { LinkRow(title: "Add Folder", symbol: "plus", isStrong: true, hasChevron: false) }.buttonStyle(.row)
             }
@@ -39,21 +39,70 @@ private struct FolderRow: View {
     @Environment(Services.self) private var services
     let name: String
     let isReachable: Bool
+    /// "iCloud Drive", if it is known.
+    let place: String?
     let id: AuthorizedFolder.ID
     let again: () -> Void
     let remove: () -> Void
     @State private var count: Int?
 
     var body: some View {
-        ItemRow(title: name, detail: isReachable ? count.map { $0 == 1 ? "1 file" : "\($0.formatted()) files" } : "It can’t be opened. Add it again.") {
-            HStack(spacing: 0) {
-                if !isReachable { Button("Add", action: again).buttonStyle(.soft) }
-                Menu("Options for \(name)", systemImage: "ellipsis") { Button("Remove", systemImage: "minus.circle", role: .destructive, action: remove) }
-                    .labelStyle(.iconOnly).frame(width: 44, height: 44).contentShape(.rect)
+        Group {
+            if isReachable {
+                NavigationLink { FolderPage(id: id, name: name, count: count, remove: remove) } label: {
+                    ItemRow(title: name, detail: [place, count.map { $0 == 1 ? "1 file" : "\($0.formatted()) files" }].compactMap(\.self).joined(separator: ", ")) { Chevron() }
+                }
+                .buttonStyle(.row)
+            } else {
+                ItemRow(title: name, detail: "It can’t be opened. Add it again.") {
+                    HStack(spacing: 8) {
+                        Button("Add", action: again).buttonStyle(.soft)
+                        Button("Remove", action: remove).buttonStyle(.soft)
+                    }
+                }
+                .problem()
             }
         }
-        .problem(!isReachable)
+        .contextMenu { Button("Remove", systemImage: "minus.circle", role: .destructive, action: remove) }
         .task(id: services.indexer.lastFinished) { count = try? await services.library.count(source: .files, account: id.uuidString) }
+    }
+}
+
+extension FolderAccess.Entry {
+    /// Where the system keeps the folder. Other apps' folders have no name to show.
+    var place: String? {
+        guard let path = url?.path(percentEncoded: false) else { return nil }
+        if path.contains("/Mobile Documents/") { return "iCloud Drive" }
+        return path.contains("/File Provider Storage/") ? "On this iPhone" : nil
+    }
+}
+
+/// The files in one folder that AI Thing knows, newest first.
+private struct FolderPage: View {
+    @Environment(Services.self) private var services
+    @Environment(\.dismiss) private var dismiss
+    let id: AuthorizedFolder.ID
+    let name: String
+    let count: Int?
+    let remove: () -> Void
+    @State private var files: [ResourceReference]?
+    private static let shown = 200
+
+    var body: some View {
+        Page(title: name, detail: count.map { $0 > Self.shown ? "The \(Self.shown) newest of \($0.formatted()) files" : $0 == 1 ? "1 file" : "\($0.formatted()) files" }) {
+            VStack(alignment: .leading, spacing: 0) {
+                if let files {
+                    if files.isEmpty { EmptyNote(symbol: "folder", title: "Nothing has been read yet", detail: "Pull down on Home to look again.") }
+                    else { ItemList(references: files) }
+                } else { LoadingRow("Loading") }
+            }
+            .task {
+                let all = (try? await services.library.resources(SearchFilter(sources: [.files]))) ?? []
+                files = Array(all.filter { $0.reference.account == id.uuidString }.sorted { ($0.modified ?? .distantPast) > ($1.modified ?? .distantPast) }
+                    .prefix(Self.shown).map(\.reference))
+            }
+        }
+        .toolbar { Menu("Options", systemImage: "ellipsis") { Button("Remove Folder", systemImage: "minus.circle", role: .destructive) { dismiss(); remove() } } }
     }
 }
 

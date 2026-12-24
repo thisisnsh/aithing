@@ -22,7 +22,17 @@ struct Page<Content: View, Bottom: View>: View {
         .foregroundStyle(.ink)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaBar(edge: .bottom) {
-            VStack(spacing: 10) { bottom }.padding(.horizontal, 20).padding(.vertical, 8)
+            Group(subviews: bottom) { parts in
+                if !parts.isEmpty {
+                    VStack(spacing: 10) { ForEach(parts) { $0 } }.padding(.horizontal, 20).padding(.vertical, 8)
+                        .background {
+                            // Content fades out behind the button and the words above it.
+                            Rectangle().fill(.screen)
+                                .mask { LinearGradient(colors: [.clear, .black.opacity(0.92)], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.3)) }
+                                .padding(.top, -28).ignoresSafeArea().allowsHitTesting(false)
+                        }
+                }
+            }
         }
         .themed()
         .navigationTitle(title)

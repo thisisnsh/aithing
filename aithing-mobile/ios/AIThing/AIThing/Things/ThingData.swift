@@ -32,6 +32,17 @@ struct ThingData {
         return (try? await services.library.resources(filter, newestFirst: newestFirst, limit: limit)) ?? []
     }
 
+    /// Items that a review is about, without those deleted in another app since.
+    func existing(_ items: [ResourceReference]) -> [ResourceReference] {
+        var there: Set<ResourceReference> = []
+        for (source, some) in Dictionary(grouping: items, by: \.source) { there.formUnion(services.app.connector(source)?.existing(some) ?? some) }
+        return items.filter(there.contains)
+    }
+
+    /// Where an item could be moved to.
+    func places(for item: ResourceReference) async -> [String] { await services.app.connector(item.source)?.places(for: item) ?? [] }
+    var folderCount: Int { services.app.folders.count }
+
     func text(of item: ResourceReference, limit: Int) async -> String {
         canRead(item.source) ? (try? await services.library.text(of: item, limit: limit)) ?? "" : ""
     }

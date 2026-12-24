@@ -93,21 +93,22 @@ enum PhotoSource {
             [IndexedChunk(text: String(([text] + names).joined(separator: "\n").prefix(8_000)))])
     }
 
-    /// SHA-256 of the original, or nil if it isn't on this iPhone.
-    static func contentHash(_ asset: PHAsset) async -> String? {
+    /// SHA-256 and size of the original, or nil if it isn't on this iPhone.
+    static func contentHash(_ asset: PHAsset) async -> (hash: String, bytes: Int64)? {
         let resources = PHAssetResource.assetResources(for: asset)
         guard let original = resources.first(where: { $0.type == .photo || $0.type == .video }) else { return nil }
         let options = PHAssetResourceRequestOptions()
         options.isNetworkAccessAllowed = false
-        final class Hasher: @unchecked Sendable { var value = SHA256() }
+        final class Hasher: @unchecked Sendable { var value = SHA256(), bytes: Int64 = 0 }
         let hasher = Hasher()
         return await withCheckedContinuation { continuation in
             // PhotoKit delivers the parts in order, one at a time, before completing.
             PHAssetResourceManager.default().requestData(for: original, options: options) {
                 hasher.value.update(data: $0)
+                hasher.bytes += Int64($0.count)
             } completionHandler: { error in
                 continuation.resume(returning: error == nil
-                    ? hasher.value.finalize().map { String(format: "%02x", $0) }.joined() : nil)
+                    ? (hasher.value.finalize().map { String(format: "%02x", $0) }.joined(), hasher.bytes) : nil)
             }
         }
     }

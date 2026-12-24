@@ -30,7 +30,7 @@ extension Resource {
         guard Calendar.current.isDate(start, inSameDayAs: ends) else {
             return "\(start.formatted(date: .omitted, time: .shortened)) to \(ends.formatted(date: .abbreviated, time: .shortened))"
         }
-        return (start..<ends).formatted(date: .omitted, time: .shortened).replacingOccurrences(of: " – ", with: " to ").replacingOccurrences(of: "–", with: " to ")
+        return Schedule.hours(start, ends)
     }
 }
 
