@@ -60,7 +60,7 @@ Use these names the same way in code, docs and the app.
 | No server, analytics or crash reports of our own | The app can then promise that the developer receives nothing | Owner |
 | Every connection is optional | Search and suggestions work offline, and even without a language model | Owner |
 | Code contributions aren't accepted | A policy for this project. It doesn't limit anyone's rights under the GPLv3 | Owner |
-| No Health, Voice or other new Things for now. Finance comes next | One thing at a time. Finance will use features of other Things, have no connector of its own, and do its math in code, not in a model | Owner |
+| Notes, Music and Finance are the next Things. No Health, Voice or others for now | Notes and songs are items no other Thing owns. Finance will use features of other Things, have no connector of its own, and do its math in code, not in a model | Owner |
 | iPhone only, iOS 26 or later | Liquid Glass, continued background tasks and enough memory for models | Builder |
 
 ## Privacy and changes
@@ -88,7 +88,9 @@ Use these names the same way in code, docs and the app.
 | Read-only, everywhere | It's all the app needs, and it limits the damage of a mistake | Owner |
 | No index, no embeddings. Answers go after 30 days or on disconnecting | Google's terms limit what may be kept | Outside |
 | Google content never goes to another model, even if the user agrees | Google's terms | Outside |
-| Anything from Google runs only by hand | Google's terms cover tasks the user starts | Outside |
+| Mail may be checked automatically if the user turns that on. Not built yet | Google's terms allow "active, user-authorized tasks". That a switch counts as one is our reading, so ask Google before a release | Owner |
+| From those checks, only small facts are kept, such as a place and dates, with a link to the email | They stay on the iPhone, go after 30 days unless refreshed, and are deleted on disconnecting | Owner |
+| Everything else from Google runs only by hand | Only Mail was decided | Builder |
 | No separate Google Thing | There was one. Its services moved to the Things they belong to | Owner |
 | Several accounts, all searched at once | Many people have two. One that fails is named, and the rest still count | Owner |
 | The repository has no client ID | A public one needs Google's verification first | Outside |
@@ -117,6 +119,7 @@ Use these names the same way in code, docs and the app.
 | Every readable source is searched | Small models pick sources badly | Builder |
 | Dates, sums, overlaps and free times are worked out in code | Models get them wrong | Builder |
 | Plain English cue words back up the model | They catch what small models miss. The cost: some features work only in English | Builder |
+| Code decides what happens next. The model on the iPhone reads messy text, settles unclear matches and writes summaries | Code is reliable and works in the background. Small models pick badly and can obey planted text | Owner |
 | Suggestions need no language model | They are fast, can be checked, and work in the background | Builder |
 | A dismissed suggestion stays away. After four in a row, that kind stops | The app shouldn't nag | Builder |
 | SQLite, with vectors compared one by one | About 1 KB per item. It's fast enough for one person's library, so no vector database | Builder |
@@ -127,6 +130,7 @@ The cutoffs for similarity, blur and albums were set with a few pictures and nev
 
 | Decision | Why | Who |
 | --- | --- | --- |
+| While the app is open, it refreshes every 30 to 60 seconds, and at once when the user asks. Not built yet | What is on Home should be current | Owner |
 | Embeddings need the app open, or an analysis the user started that iOS continues | They need the GPU, and iOS allows that in the background only on some iPhones | Outside |
 | Users aren't asked to keep the app running | Items without an embedding are still found by their words. It only helps during the first analysis | Builder |
 | No widget | It can't run models or keep the app alive | Outside |
@@ -165,6 +169,7 @@ These come from the owner.
 - **Commit each part on its own**, with a short subject and a few bullets saying what and why.
 - **Finish the whole list.** Don't stop at a milestone to ask for testing. The owner tests by hand once, at the end, with [TESTING.md](TESTING.md).
 - **No UI tests.** Write unit tests for logic, compile the app, and look at it in the simulator.
+- **Keep this file current.** A new or changed decision goes in here right away, so it is always the latest.
 - **Report honestly.** Say what you couldn't check, and where you moved away from a request and why.
 - **Don't remove features** while redesigning. If something has no place, choose one and say so.
 - **Never invent** test results, credentials or measurements. Sample data is made up, never real.
