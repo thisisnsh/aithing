@@ -146,8 +146,14 @@ struct NotesSetup: View {
             GroupTitle("Only one note")
             Note("In any app, share a text and choose AI Thing.")
         } bottom: {
-            if let link = AppLinks.notesShortcut { Button("Add the Shortcut") { openURL(link) }.buttonStyle(.main) } else {
-                Button("Open Shortcuts") { openURL(URL(string: "shortcuts://create-shortcut")!) }.buttonStyle(.main)
+            if let link = AppLinks.notesShortcut { Button("Add the Shortcut") {
+                Usage.tap("add_shortcut", on: "notes_setup")
+                openURL(link)
+            }.buttonStyle(.main) } else {
+                Button("Open Shortcuts") {
+                    Usage.tap("open_shortcuts", on: "notes_setup")
+                    openURL(URL(string: "shortcuts://create-shortcut")!)
+                }.buttonStyle(.main)
             }
         }
     }

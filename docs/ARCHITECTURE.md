@@ -104,6 +104,10 @@ A `CustomThing` is saved data: up to six features of other Things, instructions,
 - **Suggested changes:** after an answer, a model on the iPhone is asked about one kind of change at a time. `Engine` then builds each change from items that were really found. An event needs a date that is written in the material. Every change goes through the usual approval.
 - **Descriptions:** a model on the iPhone fills in a new Thing. Schedules, sources and changes that are said plainly in English are taken from the words, because small models miss them. The user edits the result, and `validate()` has the last word.
 
+## Analytics
+
+`UsageEvent` in the core is the list of everything that is counted. Its parameters are numbers and `UsageWord`s, and a `UsageWord` can be made only from words in the code or from names that ship with the app. `Usage` in the app is the only place that talks to Firebase. `AppModel.update` counts settings and `Router` counts screens, so new ones need nothing else. `RatingPrompt` decides when to ask for a rating. See [ANALYTICS.md](ANALYTICS.md).
+
 ## Tips
 
 `TipPage` lists the tips of each screen. `tipSpot(_:)` marks a control and `tips(_:)` shows the unseen tips whose control is on screen. `AppSettings.seenTips` remembers each one with its revision, so raising the revision shows it again.

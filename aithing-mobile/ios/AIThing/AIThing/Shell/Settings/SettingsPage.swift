@@ -6,6 +6,7 @@ struct SettingsPage: View {
     @Environment(AppModel.self) private var model
     @Environment(Services.self) private var services
     @Environment(Router.self) private var router
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         Page(title: "Settings") {
@@ -22,12 +23,24 @@ struct SettingsPage: View {
             }
             .padding(.top, 24)
             CardGroup {
+                link("Send feedback", nil, .feedback(.feedback))
+                link("Report a problem", nil, .feedback(.problem))
+                link("Request a feature", nil, .feedback(.idea))
+                if let rate = AppLinks.rate {
+                    Button {
+                        Usage.tap("rate", on: "settings")
+                        openURL(rate)
+                    } label: { LinkRow(title: "Rate AI Thing", hasChevron: false) }.buttonStyle(.row)
+                }
+            }
+            .padding(.top, 24)
+            CardGroup {
                 Button {
+                    Usage.tap("replay_tips", on: "settings")
                     model.update { $0.seenTips = [] }
                     router.path = []
                 } label: { LinkRow(title: "Replay tips", hasChevron: false) }.buttonStyle(.row).accessibilityHint("Goes to Home and shows them again")
                 Link(destination: AppLinks.privacyPolicy) { LinkRow(title: "Privacy policy", hasChevron: false) }
-                Link(destination: AppLinks.help) { LinkRow(title: "Help", hasChevron: false) }
                 Link(destination: AppLinks.source) { LinkRow(title: "Source code", hasChevron: false) }
                 link("Acknowledgments", nil, .acknowledgments)
             }
@@ -104,6 +117,7 @@ struct AcknowledgmentsPage: View {
         ("MLX Swift LM", "MIT License", "https://github.com/ml-explore/mlx-swift-lm"),
         ("Swift Transformers", "Apache License 2.0", "https://github.com/huggingface/swift-transformers"),
         ("Swift Jinja", "Apache License 2.0", "https://github.com/huggingface/swift-jinja"),
+        ("Firebase for Apple platforms", "Apache License 2.0", "https://github.com/firebase/firebase-ios-sdk"),
         ("XGrammar", "Apache License 2.0", "https://github.com/mlc-ai/xgrammar"),
     ]
 

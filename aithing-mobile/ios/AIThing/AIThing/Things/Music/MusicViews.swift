@@ -82,7 +82,10 @@ struct SongPage: View {
         Page(title: song.title, detail: [song.artist, song.album].filter { !$0.isEmpty }.joined(separator: ", "), picture: Cover(identifier: song.id, side: 120).erased) {
             VStack(alignment: .leading, spacing: 10) {
                 Button("Play in Music") { play() }.buttonStyle(.main)
-                if let link = song.spotify { Button("Open in Spotify") { openURL(link) }.buttonStyle(.soft) }
+                if let link = song.spotify { Button("Open in Spotify") {
+                    Usage.tap("spotify", on: "song")
+                    openURL(link)
+                }.buttonStyle(.soft) }
                 if let problem { Text(problem).font(.subheadline).foregroundStyle(.warning) }
             }
             .padding(.vertical, 12)
@@ -94,6 +97,7 @@ struct SongPage: View {
     }
 
     private func play() {
+        Usage.tap("play", on: "song")
         Task {
             do {
                 guard let song = try await MusicConnector.songs([song.id]).first else { return problem = "This song isn’t in your library anymore." }
@@ -113,6 +117,7 @@ struct PlaylistPage: View {
     var body: some View {
         Page(title: playlist.title, detail: "A playlist in Music") {
             Button("Play in Music") {
+                Usage.tap("play", on: "playlist")
                 Task {
                     do {
                         guard let found = try await MusicConnector.playlist(playlist.reference.identifier) else { return problem = "This playlist isn’t in your library anymore." }

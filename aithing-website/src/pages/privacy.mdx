@@ -9,9 +9,9 @@ Last updated: December 24, 2026
 ## In short
 
 - There is no account, no sign-in and no payment.
-- AI Thing has no server. The developer receives nothing from the app: no data, no usage statistics, no crash reports.
+- AI Thing has no server. The developer never receives your data. The app counts which features are used and reports crashes, without anything of yours in it, and you can [turn that off](#how-the-app-is-used).
 - Your photos, files, events and contacts are read and searched on your iPhone.
-- Something leaves your iPhone only when you connect a service or send a message to one. This page lists each case.
+- Something of yours leaves your iPhone only when you connect a service or send a message to one. This page lists each case.
 
 ## What the app reads
 
@@ -52,6 +52,21 @@ AI Thing never changes your photos, files or calendar without showing you the ex
 ### Model downloads
 
 Models come from [Hugging Face](https://huggingface.co/privacy). It sees your IP address and which files you download, like any website. Nothing about you or your items is sent.
+
+### How the app is used
+
+To learn which features are useful and what breaks, AI Thing uses Google Analytics for Firebase and Firebase Crashlytics. Google processes this for the developer.
+
+- **What is sent:** which screens and features you use, which Things are on, how long something took, whether it worked, rough sizes such as “21 to 100”, the kind of an error, and crash reports. Also your iPhone model, iOS version, language, a rough region from your IP address, and a random ID for this installation.
+- **What is never sent:** your questions and answers, names, titles, addresses, photos, files, events, notes, songs, or anything from your Google account.
+- **What it isn’t used for:** ads, or following you across other apps. The app doesn’t read the ad ID.
+- **Turning it off:** **Settings > Privacy and data > Share how you use the app**. It stops at once, and the ID is reset. Nothing is sent before you tap **Get Started**.
+
+See [Google’s privacy policy](https://policies.google.com/privacy) and [how Firebase handles data](https://firebase.google.com/support/privacy).
+
+### Feedback
+
+If you send feedback, report a problem or request a feature, the app writes an email with your text, the app version, iPhone model and iOS version. You see it all, and you send it yourself.
 
 ### Google
 
@@ -95,7 +110,7 @@ The [old pages about the Mac app](/og/) are different: some show videos, which l
 
 ## Children
 
-AI Thing isn't directed at children under 13. It collects no information from anyone.
+AI Thing isn't directed at children under 13. It doesn’t knowingly collect information from them.
 
 ## Changes to this policy
 

@@ -16,6 +16,8 @@ final class ChatModel {
 
     private(set) var conversation: Conversation
     private(set) var activity: Activity?
+    /// What the user thinks of answers. Not saved.
+    private(set) var ratings: [ChatMessage.ID: Bool] = [:]
     /// Accounts that couldn't be read for an answer, if there are several. Not saved.
     private(set) var missingAccounts: [ChatMessage.ID: [String]] = [:]
     /// Items the user chose to include. They stay with the conversation until removed,
@@ -99,7 +101,7 @@ final class ChatModel {
             let (item, photo) = try await PhotoAttachment.make(data, identifier: identifier)
             photos[item.id] = photo
             attachments.append(item)
-        } catch { services.app.alert = "That photo couldn’t be attached. \(error.localizedDescription)" }
+        } catch { services.app.fail("That photo couldn’t be attached.", error) }
     }
 
     /// The model for this question. "Automatic" uses one that can look at a photo.
@@ -107,6 +109,27 @@ final class ChatModel {
         guard conversation.model == nil, included.contains(where: { $0.image != nil }),
               local?.descriptor.capabilities.contains(.vision) != true else { return local }
         return services.localModel(.vision) ?? local
+    }
+
+    // MARK: Counting
+
+    /// What answers here, without the name of a server or of a model the user brought.
+    private var usageModel: UsageWord {
+        if let remote { return remote.provider.kind == .chatGPT ? "chatgpt" : "server" }
+        return UsageWord(local?.descriptor.id)
+    }
+
+    func rate(_ id: ChatMessage.ID, isGood: Bool, reason: UsageWord? = nil) {
+        ratings[id] = isGood
+        Usage.log(.answerRated(isGood: isGood, reason: reason, model: usageModel))
+        if isGood { services.app.wentWell() }
+    }
+
+    private func count(_ reply: ChatMessage, _ start: Date, wasStopped: Bool) {
+        let isEmpty = reply.evidence.isEmpty && remote == nil && (local == nil || reply.text.isEmpty)
+        Usage.log(.answerFinished(
+            wasStopped ? "stopped" : reply.failure != nil ? "failed" : isEmpty ? "nothing_found" : "answered", model: usageModel,
+            seconds: Int(Date.now.timeIntervalSince(start)), sources: reply.evidence.count, changes: reply.changes?.count ?? 0))
     }
 
     // MARK: Sending
@@ -124,7 +147,7 @@ final class ChatModel {
         if review == nil, !isPreparingThing { text = "" }
     }
 
-    func send(_ text: String) {
+    func send(_ text: String, isExample: Bool = false) {
         let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, activity == nil, !cannotSendPhotos else { return }
         if let command = ThingCommand(question, things: services.customThings), run(command, question) { return }
@@ -139,7 +162,12 @@ final class ChatModel {
         let included = attachments
         let consent = consent
         activity = .thinking
+        let start = Date.now
+        Usage.log(.questionAsked(
+            model: usageModel, place: environment == .onDevice ? "iphone" : "elsewhere", attachments: included.count, isFollowUp: !history.isEmpty, isExample: isExample,
+            usesWeb: usesWebSearch))
         task = Task {
+            var wasStopped = false
             var reply = ChatMessage(role: .assistant, text: "")
             do {
                 var message = ChatMessage(role: .user, text: question)
@@ -157,10 +185,13 @@ final class ChatModel {
                     try await askLocal(question, history, included, &reply)
                 }
             } catch is CancellationError {
+                wasStopped = true
                 if reply.text.isEmpty { reply.failure = "Stopped." }
             } catch {
                 reply.failure = error.localizedDescription
+                Usage.log(.problem("answer", UsageWord(error)))
             }
+            count(reply, start, wasStopped: wasStopped)
             finish(reply)
         }
     }
@@ -234,7 +265,7 @@ final class ChatModel {
                 try await store(ChatMessage(role: .user, text: question))
                 conversation.messages.append(message)
                 try await services.library.save(message, in: conversation.id)
-            } catch { services.app.alert = "The conversation couldn’t be saved. \(error.localizedDescription)" }
+            } catch { services.app.fail("The conversation couldn’t be saved.", error) }
         }
     }
 

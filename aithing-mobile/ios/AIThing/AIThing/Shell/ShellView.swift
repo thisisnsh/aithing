@@ -1,4 +1,5 @@
 import AIThingCore
+import StoreKit
 import SwiftUI
 
 /// The app after the first launch: Home, the menu behind it, and every page and review.
@@ -6,6 +7,7 @@ struct ShellView: View {
     @Environment(AppModel.self) private var model
     @State private var router: Router
     @Namespace private var zoom
+    @Environment(\.requestReview) private var requestReview
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(services: Services) { _router = State(initialValue: Router(services: services)) }
@@ -32,6 +34,12 @@ struct ShellView: View {
             guard let destination = model.destination else { return }
             await router.open(destination)
             model.destination = nil
+        }
+        .task(id: model.asksForRating && router.isClear) {
+            // Lets the message about the change be read first.
+            guard model.asksForRating, router.isClear, (try? await Task.sleep(for: .seconds(2))) != nil else { return }
+            model.asksForRating = false
+            requestReview()
         }
         .environment(\.zoom, zoom)
         .environment(router)
@@ -64,6 +72,7 @@ private struct RouteView: View {
         case .activity: ActivityPage()
         case .privacy: PrivacyPage()
         case .acknowledgments: AcknowledgmentsPage()
+        case .feedback(let kind): FeedbackPage(kind: kind)
         }
     }
 }

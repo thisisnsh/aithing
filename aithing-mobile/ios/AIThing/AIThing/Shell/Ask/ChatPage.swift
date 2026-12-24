@@ -37,7 +37,8 @@ private struct ChatContent: View {
                         ForEach(chat.messages) { message in
                             MessageView(
                                 message: message, isWriting: message.id == chat.messages.last?.id && chat.activity != nil,
-                                missingAccounts: chat.missingAccounts[message.id] ?? []) { chat.settle($0, in: message.id) }
+                                missingAccounts: chat.missingAccounts[message.id] ?? [], rating: chat.ratings[message.id],
+                                rate: { chat.rate(message.id, isGood: $0, reason: $1) }) { chat.settle($0, in: message.id) }
                         }
                         if let activity = chat.activity, activity != .writing { LoadingRow("\(label(activity))") }
                     }
@@ -91,7 +92,7 @@ private struct NewChat: View {
                 Button("Choose a Thing") { router.openMenu() }.buttonStyle(.soft).padding(.top, 14)
             } else {
                 ForEach(examples, id: \.self) { example in
-                    Button { chat.send(example) } label: {
+                    Button { chat.send(example, isExample: true) } label: {
                         HStack(spacing: 13) {
                             Text(example).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                             Image(systemName: "arrow.up").foregroundStyle(.secondaryText).accessibilityHidden(true)
@@ -160,7 +161,7 @@ struct ChatsPage: View {
 
     private func delete(_ chat: Conversation) {
         Task {
-            do { try await services.library.deleteConversation(chat.id) } catch { return services.app.alert = "The chat couldn’t be deleted. \(error.localizedDescription)" }
+            do { try await services.library.deleteConversation(chat.id) } catch { return services.app.fail("The chat couldn’t be deleted.", error) }
             withAnimation { chats?.removeAll { $0.id == chat.id } }
             if router.chat.conversation.id == chat.id { router.newChat(nil) }
         }

@@ -71,9 +71,18 @@ struct Composer: View {
 
     private var attachMenu: some View {
         Menu("Attach", systemImage: "plus") {
-            Button("Photo Library", systemImage: "photo") { isPickingPhotos = true }
-            if CameraView.isAvailable { Button("Take Photo", systemImage: "camera") { isTakingPhoto = true } }
-            Button("File", systemImage: "folder") { isPickingFile = true }
+            Button("Photo Library", systemImage: "photo") {
+                Usage.tap("attach_photo", on: "ask")
+                isPickingPhotos = true
+            }
+            if CameraView.isAvailable { Button("Take Photo", systemImage: "camera") {
+                Usage.tap("take_photo", on: "ask")
+                isTakingPhoto = true
+            } }
+            Button("File", systemImage: "folder") {
+                Usage.tap("attach_file", on: "ask")
+                isPickingFile = true
+            }
             let things = services.customThings.filter(\.isEnabled)
             if !things.isEmpty, chat.remote == nil {
                 Menu("Run a Thing", systemImage: "square.stack.3d.up") {
@@ -138,7 +147,7 @@ struct Composer: View {
             do {
                 guard let data = try await item.loadTransferable(type: Data.self) else { throw PhotoAttachment.Problem.unreadable }
                 await chat.attach(photo: data, identifier: item.itemIdentifier)
-            } catch { model.alert = "That photo couldn’t be attached. \(error.localizedDescription)" }
+            } catch { model.fail("That photo couldn’t be attached.", error) }
         }
     }
 
@@ -152,7 +161,7 @@ struct Composer: View {
                 guard !text.allSatisfy(\.isWhitespace) else { throw ExtractionError.unreadable }
                 chat.attachments.append(ContextItem(content: .attachment, derivedFrom: [], text: "\(url.lastPathComponent)\n\(text.prefix(20_000))"))
             } catch CocoaError.userCancelled {
-            } catch { model.alert = "That file couldn’t be attached. \(error.localizedDescription)" }
+            } catch { model.fail("That file couldn’t be attached.", error) }
         }
     }
 }

@@ -33,7 +33,16 @@ struct PrivacyPage: View {
             }
             .padding(.top, 20)
             Note("Leave AI Thing in the app switcher. If you swipe it away, iOS stops the checks until you open it again.")
-            ReadingGroup(indexer: services.indexer, check: { services.analyze(.requested) })
+            CardGroup {
+                SwitchRow(title: "Share how you use the app", detail: "Helps to see what is useful and what breaks", isOn: Binding(
+                    get: { model.settings.sharesUsage }, set: { value in model.update { $0.sharesUsage = value } }))
+            }
+            .padding(.top, 20)
+            Note("Sends which features are used, how long things take, and crash reports to Google Analytics. Never your questions, answers, names, photos, files or anything else in them.")
+            ReadingGroup(indexer: services.indexer) {
+                Usage.tap("check_now", on: "privacy")
+                services.analyze(.requested)
+            }
             stored
         }
         .task(id: services.indexer.lastFinished) { storage = await services.library.storageBytes() }
@@ -103,13 +112,15 @@ struct PrivacyPage: View {
     }
 
     private func deleteChats() {
+        Usage.log(.dataDeleted("chats"))
         Task {
-            do { try await services.library.deleteAllConversations() } catch { return model.alert = "The chats couldn’t be deleted. \(error.localizedDescription)" }
+            do { try await services.library.deleteAllConversations() } catch { return model.fail("The chats couldn’t be deleted.", error) }
             router.newChat(nil)
         }
     }
 
     private func rebuild() {
+        Usage.tap("rebuild_index", on: "privacy")
         Task {
             services.indexer.stop()
             await services.indexer.waitUntilStopped()

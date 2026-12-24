@@ -29,6 +29,7 @@ struct ReadNotesIntent: AppIntent {
         let incoming = notes.indices.map { NoteStore.Incoming(notes[$0], created: created?[$0], modified: modified?[$0]) }
         let store = model.notes, isAll = isAll
         let change = try await Task.detached { try store.take(incoming, isAll: isAll) }.value
+        Usage.log(.notesReceived(new: change.added, total: change.total))
         model.notesChanged()
         let news = [(change.added, "new"), (change.changed, "changed"), (change.removed, "gone")].filter { $0.0 > 0 }.map { "\($0.0) \($0.1)" }
         return .result(dialog: "AI Thing has \(change.total) notes\(news.isEmpty ? ", nothing new" : ": \(news.joined(separator: ", "))").")

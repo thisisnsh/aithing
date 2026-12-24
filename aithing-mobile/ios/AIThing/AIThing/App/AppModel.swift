@@ -16,6 +16,8 @@ final class AppModel {
     private(set) var isActive = false
     /// A failure to tell the user about. Cleared when they dismiss it.
     var alert: String?
+    /// Set when it's a good moment to ask for a rating. Cleared once iOS was asked.
+    var asksForRating = false
     /// Set while a sheet shows failures itself.
     var isReviewing = false
     /// Where a notification leads. Cleared once it's open.
@@ -40,7 +42,10 @@ final class AppModel {
         MusicConnector(),
     ]
 
-    static let shared = AppModel(directory: URL.applicationSupportDirectory.appending(path: "AIThing"))
+    private static let place = URL.applicationSupportDirectory.appending(path: "AIThing")
+    static let shared = AppModel(directory: place)
+    /// Previews have a model of their own, which must not count anything.
+    private var isPreview: Bool { directory != Self.place }
 
     init(directory: URL) {
         self.directory = directory
@@ -64,6 +69,7 @@ final class AppModel {
             services = try services ?? Services(app: self, directory: directory)
             update { $0.moveGoogleServices(connected: (services?.googleAccounts ?? []).reduce(into: []) { $0.formUnion($1.sources) }, things: Things.registry) }
             refreshAuthorizations()
+            if !isPreview { Usage.shared.follow(settings) }
         } catch {
             services = nil
         }
@@ -79,6 +85,7 @@ final class AppModel {
             refreshAuthorizations()
         }
         services?.indexer.isEmbeddingPaused = false
+        Usage.shared.appOpened()
         keepRefreshing()
         Task {
             await Notifications.removePlanned()
@@ -87,7 +94,17 @@ final class AppModel {
             services?.analyze(.automatic)
             services?.lookFurther()
             await services?.refreshHome()
+            services?.countDay()
         }
+    }
+
+    /// Something went well, which is when a rating is welcome.
+    func wentWell() {
+        var asks = false
+        update { asks = $0.rating.wentWell() }
+        guard asks else { return }
+        asksForRating = true
+        Usage.log(.ratingAsked(moments: settings.rating.moments))
     }
 
     /// Between two looks for something new while the app is open.
@@ -129,6 +146,7 @@ final class AppModel {
 
     func leftForeground() {
         isActive = false
+        Usage.shared.appLeft()
         becameInactive()
         for interface in Things.interfaces { interface.leftForeground() }
         Task {
@@ -146,17 +164,18 @@ final class AppModel {
 
     /// Deletes copies of notes. Nil deletes all of them.
     func deleteNotes(_ identifiers: [String]?) {
+        Usage.log(.dataDeleted(identifiers == nil ? "all_notes" : "note"))
         do {
             if let identifiers { for id in identifiers { try notes.remove(id) } } else {
                 try notes.removeAll()
                 Inbox.removeAll()
             }
-        } catch { alert = "The copy couldn’t be deleted. \(error.localizedDescription)" }
+        } catch { fail("The copy couldn’t be deleted.", error) }
         Task {
             if let library = services?.library {
                 let left = Set(notes.identifiers())
                 let gone = ((try? await library.references(source: .notes)) ?? []).filter { !left.contains($0.identifier) }
-                do { try await library.remove(gone) } catch { alert = "The copy couldn’t be removed from search. \(error.localizedDescription)" }
+                do { try await library.remove(gone) } catch { fail("The copy couldn’t be removed from search.", error) }
             }
             notesChanged()
             await services?.decided()
@@ -227,6 +246,7 @@ final class AppModel {
     func advanceOnboarding() {
         update { $0.advanceOnboarding() }
         guard settings.hasCompletedOnboarding else { return }
+        Usage.log(.welcomeFinished(things: settings.enabledThings.count, models: services?.models.installed.count ?? 0))
         services?.analyze(.automatic, startedByUser: true)
         Task { await services?.refreshHome() }
     }
@@ -234,7 +254,9 @@ final class AppModel {
     func requestAccess(to source: SourceKind) async {
         guard let connector = connector(source) else { return }
         update { $0.pausedSources.remove(source) }
-        authorizations[source] = await connector.request()
+        let answer = await connector.request()
+        authorizations[source] = answer
+        Usage.log(.accessAnswered(UsageWord(source), UsageWord(answer)))
         scopeChanged()
     }
 
@@ -261,9 +283,14 @@ final class AppModel {
         guard updated != settings else { return }
         do {
             try settingsStore.save(updated)
+            let old = settings
             settings = updated
+            if !isPreview {
+                Usage.shared.follow(updated)
+                for event in UsageEvent.changes(from: old, to: updated) { Usage.log(event) }
+            }
         } catch {
-            alert = "Your change couldn’t be saved. \(error.localizedDescription)"
+            fail("Your change couldn’t be saved.", error)
         }
     }
 
@@ -282,6 +309,12 @@ final class AppModel {
             if isHidden { $0.hiddenCalendars.insert(calendar) } else { $0.hiddenCalendars.remove(calendar) }
         }
         services?.analyze(.automatic)
+    }
+
+    /// Tells the user what went wrong, and counts the kind of error.
+    func fail(_ text: String, _ error: any Error, in file: StaticString = #fileID) {
+        alert = "\(text) \(error.localizedDescription)"
+        Usage.log(.problem(UsageWord(stringLiteral: file), UsageWord(error)))
     }
 
     // MARK: Providers
@@ -317,11 +350,12 @@ final class AppModel {
             try saveFolders(folders.filter { folder in !replaced.contains { $0.id == folder.id } } + entry)
             for old in replaced { forget(old.id) }
             update { $0.pausedSources.remove(.files) }
+            Usage.log(.connected("folder", isOn: true))
             refreshAuthorizations()
             scopeChanged()
         } catch CocoaError.userCancelled {
         } catch {
-            alert = "That folder couldn’t be added. \(error.localizedDescription)"
+            fail("That folder couldn’t be added.", error)
         }
     }
 
@@ -329,9 +363,10 @@ final class AppModel {
         do {
             try saveFolders(folders.filter { $0.id != id })
             forget(id)
+            Usage.log(.connected("folder", isOn: false))
             scopeChanged()
         } catch {
-            alert = "That folder couldn’t be removed. \(error.localizedDescription)"
+            fail("That folder couldn’t be removed.", error)
         }
     }
 
@@ -353,6 +388,10 @@ final class AppModel {
     /// Removes everything AI Thing has stored, including models and keys. System
     /// permissions stay as they are, because only the user can change those.
     func eraseAll() async {
+        Usage.log(.dataDeleted("everything"))
+        Usage.shared.forget()
+        // Someone who said no to statistics doesn't say yes by erasing.
+        let sharesUsage = settings.sharesUsage
         do {
             try notes.removeAll()
             Inbox.removeAll()
@@ -361,9 +400,11 @@ final class AppModel {
             folders = []
             try settingsStore.erase()
             settings = AppSettings()
+            settings.sharesUsage = sharesUsage
             try settingsStore.save(settings)
+            if !isPreview { Usage.shared.follow(settings) }
         } catch {
-            alert = "Some data couldn’t be erased. \(error.localizedDescription)"
+            fail("Some data couldn’t be erased.", error)
         }
         refreshAuthorizations()
     }

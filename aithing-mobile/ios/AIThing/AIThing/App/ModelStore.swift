@@ -75,6 +75,7 @@ final class ModelStore {
             return
         }
         downloads[model.id] = .running(0)
+        Usage.log(.model(UsageWord(model.id), "started"))
         Task {
             await transfers.start(model)
             await update(model.id)
@@ -85,6 +86,7 @@ final class ModelStore {
         guard let model = CatalogModel.all.first(where: { $0.id == id }) else { return }
         Task {
             await transfers.pause(id)
+            Usage.log(.model(UsageWord(id), "paused"))
             downloads[id] = .paused(transfers.progress(of: model))
         }
     }
@@ -114,6 +116,7 @@ final class ModelStore {
         if let problem = transfers.takeProblem(id) {
             await transfers.pause(id)
             downloads[id] = .failed(problem)
+            Usage.log(.model(UsageWord(id), "failed"))
         } else if transfers.isComplete(model) {
             await finish(model)
         } else if downloads[id] != nil {
@@ -136,6 +139,8 @@ final class ModelStore {
         } catch {
             await transfers.discard(model.id)
             downloads[model.id] = .failed(error.localizedDescription)
+            Usage.log(.model(UsageWord(model.id), "failed"))
+            Usage.log(.problem("model_check", UsageWord(error)))
         }
     }
 
@@ -147,6 +152,7 @@ final class ModelStore {
         }
         try FileManager.default.moveItem(at: folder, to: destination)
         refresh()
+        Usage.log(.model(UsageWord(record.id), "installed"))
         onInstalled?()
     }
 
@@ -178,6 +184,7 @@ final class ModelStore {
     func remove(_ id: ModelID) async throws {
         await runtime.unload()
         try FileManager.default.removeItem(at: directory(id))
+        Usage.log(.model(UsageWord(id), "removed"))
         refresh()
     }
 

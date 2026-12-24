@@ -21,6 +21,7 @@ struct FinancePage: View {
     }
 
     private func putAway(_ payment: Ledger.Payment) {
+        Usage.tap("put_away_payment", on: "finance")
         Task {
             for clue in payment.clues { await data.putAway(clue) }
             await data.changed()
@@ -63,7 +64,7 @@ struct FinanceSections: View {
                 GroupTitle("Receipts")
                 CardGroup {
                     MoneyRow(title: month.start.formatted(.dateTime.month(.wide)), detail: month.receipts.count == 1 ? "1 receipt" : "\(month.receipts.count) receipts", amounts: month.total)
-                    Button(action: showReceipts) { LinkRow(title: "All receipts", value: ledger.receipts.count.formatted()) }.buttonStyle(.row)
+                    Button { Usage.tap("all_receipts", on: "finance"); showReceipts() } label: { LinkRow(title: "All receipts", value: ledger.receipts.count.formatted()) }.buttonStyle(.row)
                 }
             }
             Note("Added up on this iPhone from what Files, Photos and Mail found in the last 90 days. Something can be missing or wrong, so check before you pay. AI Thing can’t see your bank account.")

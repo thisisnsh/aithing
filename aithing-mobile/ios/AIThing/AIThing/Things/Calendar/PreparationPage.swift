@@ -40,6 +40,7 @@ struct PreparationPage: View {
     }
 
     private func summarize() {
+        Usage.tap("write_summary", on: "get_ready")
         guard let model = data.model(.chat) else { return }
         summary = ""
         problem = nil

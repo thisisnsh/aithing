@@ -15,6 +15,7 @@ enum Notifications {
         let trigger = notice.date.map {
             UNCalendarNotificationTrigger(dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: $0), repeats: false)
         }
+        await Usage.log(.notification(isPlanned ? "planned" : "sent"))
         try? await UNUserNotificationCenter.current().add(
             UNNotificationRequest(identifier: (isPlanned ? planned : "") + UUID().uuidString, content: content, trigger: trigger))
     }

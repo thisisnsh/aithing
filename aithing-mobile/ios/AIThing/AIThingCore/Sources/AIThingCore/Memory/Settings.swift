@@ -22,6 +22,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var usesPersonalization = true
     public var notifies = false
     public var analyzesInBackground = true
+    /// Whether the developer may see how the app is used. Never what is in it.
+    public var sharesUsage = true
+    public var rating = RatingPrompt()
     /// Nil keeps history until it is deleted by hand.
     public var historyDays: Int?
     /// Calendars the user left out.
@@ -35,7 +38,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case hasCompletedOnboarding, onboardingStep, seenTips, appearance, themeID = "theme", enabledThings, pausedSources, watchedSources, autonomy, usesPersonalization
-        case notifies, analyzesInBackground, historyDays, hiddenCalendars, assignments, providers, googleClientID, installationID
+        case notifies, analyzesInBackground, historyDays, hiddenCalendars, assignments, providers, googleClientID, installationID, sharesUsage, rating
     }
 
     public init() {}
@@ -58,6 +61,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         usesPersonalization = value(.usesPersonalization, missing: true, damaged: false)
         notifies = value(.notifies, missing: false, damaged: false)
         analyzesInBackground = value(.analyzesInBackground, missing: true, damaged: false)
+        sharesUsage = value(.sharesUsage, missing: true, damaged: false)
+        rating = value(.rating, missing: RatingPrompt(), damaged: RatingPrompt())
         historyDays = value(.historyDays, missing: nil, damaged: nil)
         hiddenCalendars = value(.hiddenCalendars, missing: [], damaged: [])
         assignments = value(.assignments, missing: [:], damaged: [:])

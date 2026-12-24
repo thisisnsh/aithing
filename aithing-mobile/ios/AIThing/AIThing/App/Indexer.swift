@@ -59,6 +59,9 @@ final class Indexer {
     /// Asked for while a pass was running or stopping.
     private var next: (reason: Reason, startedByUser: Bool, sources: @MainActor () -> Set<SourceKind>)?
 
+    /// Failures that were counted since launch.
+    private var counted: Set<String> = []
+
     /// The order of `connectors` is the order of the work.
     init(library: Library, models: ModelStore, connectors: [any Connector]) {
         self.library = library
@@ -105,13 +108,18 @@ final class Indexer {
     private func run(_ reason: Reason, _ sources: Set<SourceKind>) async {
         failures = []
         pauseReason = nil
+        let start = Date.now
         var didChange = false
         do {
             let used = connectors.filter { sources.contains($0.source) }
             for connector in used {
                 looking = connector.source
                 if reason != .refresh { progress = Progress(source: connector.source) }
-                didChange = try await connector.read(pass(reason, connector.source)) || didChange
+                do { didChange = try await connector.read(pass(reason, connector.source)) || didChange } catch {
+                    if error is CancellationError || error is OutOfTime || error is Pause { throw error }
+                    // One that can't be read doesn't keep the others from being read.
+                    failed(connector.source, error)
+                }
             }
             if reason != .background, reason != .brief { didChange = try await embed(reason, used) || didChange }
             if reason != .brief, reason != .refresh || didChange {
@@ -125,10 +133,20 @@ final class Indexer {
         } catch let pause as Pause {
             pauseReason = pause.message
         } catch {
-            failures.append(Failure(source: progress?.source ?? .files, message: error.localizedDescription))
+            failed(progress?.source ?? .files, error)
         }
         await refreshCounts()
+        // Quiet looks happen every minute, so they count only if there was something.
+        if reason != .refresh || didChange {
+            Usage.log(.reading(reason.usage, seconds: Int(Date.now.timeIntervalSince(start)), didChange: didChange, failures: failures.count, isPaused: pauseReason != nil))
+        }
         await onFinished?(didChange, reason)
+    }
+
+    private func failed(_ source: SourceKind, _ error: any Error) {
+        failures.append(Failure(source: source, message: error.localizedDescription))
+        // One that lasts would come up every minute.
+        if counted.insert("\(source) \(UsageWord(error).text)").inserted { Usage.log(.problem("reading", UsageWord(error))) }
     }
 
     private func pass(_ reason: Reason, _ source: SourceKind) -> ReadingPass {
@@ -202,5 +220,17 @@ final class Indexer {
         var problems = 0
         for connector in connectors { problems += (try? await connector.unreadable(library)) ?? 0 }
         unreadable = problems
+    }
+}
+
+extension Indexer.Reason {
+    var usage: UsageWord {
+        switch self {
+        case .requested: "requested"
+        case .automatic: "automatic"
+        case .refresh: "refresh"
+        case .background: "background"
+        case .brief: "brief"
+        }
     }
 }

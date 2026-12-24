@@ -65,7 +65,7 @@ struct WelcomeStep: View {
         var link = AttributedString("Privacy policy")
         link.link = AppLinks.privacyPolicy
         link.underlineStyle = .single
-        return "No sign-in. Your data stays on this iPhone unless you choose to share it. " + link
+        return "No sign-in. Your data stays on this iPhone unless you choose to share it. The app counts which features are used, never what’s in them. You can turn that off in Settings. " + link
     }
 
     private func fact(_ text: LocalizedStringKey, _ symbol: String) -> some View {

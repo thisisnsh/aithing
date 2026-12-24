@@ -101,7 +101,7 @@ struct GoogleGroup: View {
                 if !isConfirmed {
                     model.alert = "Disconnected here, but Google didn’t confirm it. You can also remove AI Thing at myaccount.google.com/connections."
                 }
-            } catch { model.alert = "\(ending.name) couldn’t be disconnected. \(error.localizedDescription)" }
+            } catch { model.fail("\(ending.name) couldn’t be disconnected.", error) }
         }
     }
 }
@@ -169,7 +169,7 @@ struct GoogleConnectView: View {
             GroupTitle("Good to know")
             CardGroup {
                 point("When", "When you ask a question, run a Thing that searches Google, check your mail, or look at an item from it.", "clock")
-                point("What Google receives", "The search, which can include words from your conversation. AI Thing’s developer receives nothing.", "arrow.up.right")
+                point("What Google receives", "The search, which can include words from your conversation. AI Thing’s developer never sees any of it.", "arrow.up.right")
                 point("Who reads the results", "Only the model on this iPhone. They’re never sent to ChatGPT or a server you added, and never used to train a model.", "iphone")
                 point("What is kept", "No copy or index. Answers stay in your conversations for up to 30 days, and are deleted when you disconnect.", "tray")
                 point("Be careful", "A message, file or invitation can contain text meant to mislead an AI. AI Thing leaves out what it recognizes, but can’t catch everything. Check important answers.", "exclamationmark.shield")

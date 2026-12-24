@@ -84,7 +84,7 @@ struct ModelsPage: View {
         Task {
             defer { isWorking = false }
             do { try await services.models.importModel(from: try result.get()) } catch CocoaError.userCancelled {
-            } catch { model.alert = "That model couldn’t be imported. \(error.localizedDescription)" }
+            } catch { model.fail("That model couldn’t be imported.", error) }
         }
     }
 }

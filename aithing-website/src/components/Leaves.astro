@@ -6,13 +6,14 @@ const guests = [
   { id: 'your server', name: 'Add your own server', gets: 'What you type to it, and attachments you’ve looked over first. Who runs the server? Maybe you.' },
 ];
 ---
-<div class="leaves panel" id="what-leaves">
-  <div class="sum"><p class="small sub">Who gets something right now</p><p class="who" aria-live="polite">Nobody</p></div>
+<div class="leaves panel some" id="what-leaves">
+  <div class="sum"><p class="small sub">Who gets something right now</p><p class="who" aria-live="polite">Google Analytics</p></div>
   <ul>
     <li><div><b>Download a model</b><span class="sub">Hugging Face, which hosts the file, sees which one you want and your IP address, like any website. Once.</span></div></li>
     {guests.map((g) => <li><label><span><b>{g.name}</b><span class="sub">{g.gets}</span></span><input type="checkbox" role="switch" data-who={g.id} /><i aria-hidden="true"></i></label></li>)}
+    <li><label><span><b>Usage statistics</b><span class="sub">Google Analytics counts which features are used and what breaks, for us. Nothing you have or write is in it. On until you turn it off.</span></span><input type="checkbox" role="switch" data-who="Google Analytics" checked /><i aria-hidden="true"></i></label></li>
   </ul>
-  <p class="small sub">We’re not on the list, because we don’t get anything. The <a href="/privacy/">privacy policy</a> says it in full.</p>
+  <p class="small sub">We see the statistics, and nothing of yours. The <a href="/privacy/">privacy policy</a> says it in full.</p>
 </div>
 <script>
   document.querySelectorAll('.leaves').forEach((box) => box.addEventListener('change', () => {

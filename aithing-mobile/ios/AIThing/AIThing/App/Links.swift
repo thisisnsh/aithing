@@ -58,14 +58,26 @@ final class Links {
     // MARK: Deciding
 
     /// Takes a clue out of a group, and keeps it out.
-    func separate(_ clue: Clue, from group: LinkedGroup) async { await choose(group.pairs(with: clue), false) }
+    func separate(_ clue: Clue, from group: LinkedGroup) async {
+        Usage.log(.linkDecided("separate", isSure: group.isSure))
+        await choose(group.pairs(with: clue), false)
+    }
 
     /// The user is sure about a group that the app isn't sure about.
-    func join(_ group: LinkedGroup) async { await choose(group.links.map(\.pair), true) }
+    func join(_ group: LinkedGroup) async {
+        Usage.log(.linkDecided("join", isSure: group.isSure))
+        await choose(group.links.map(\.pair), true)
+    }
 
-    func add(_ guess: LinkedGroup.Guess) async { await choose([guess.link.pair], true) }
+    func add(_ guess: LinkedGroup.Guess) async {
+        Usage.log(.linkDecided("add", isSure: false))
+        await choose([guess.link.pair], true)
+    }
 
-    func reject(_ guess: LinkedGroup.Guess, from group: LinkedGroup) async { await choose(group.clues.map { CluePair($0.id, guess.id) }, false) }
+    func reject(_ guess: LinkedGroup.Guess, from group: LinkedGroup) async {
+        Usage.log(.linkDecided("reject", isSure: false))
+        await choose(group.clues.map { CluePair($0.id, guess.id) }, false)
+    }
 
     private func choose(_ pairs: [CluePair], _ belongsTogether: Bool) async {
         try? await library.choose(Dictionary(pairs.map { ($0, ClueChoice(belongsTogether: belongsTogether, isByUser: true)) }, uniquingKeysWith: { first, _ in first }))

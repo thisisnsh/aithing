@@ -10,6 +10,8 @@
 		6E9FFE7083C1B0ABB27A294C /* AIThingCore in Frameworks */ = {isa = PBXBuildFile; productRef = 42C1501EB155E81CEB25C45E /* AIThingCore */; };
 		A1A1A1A1A1A1A1A1A1A1A101 /* AIThingRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = A1A1A1A1A1A1A1A1A1A1A102 /* AIThingRuntime */; };
 		B2B2B2B2B2B2B2B2B2B2B201 /* AIThingShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B2B2B2B2B2B2B2B2B2B2B202 /* AIThingShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C3C3C3C3C3C3C3C3C3C3C301 /* FirebaseAnalyticsCore in Frameworks */ = {isa = PBXBuildFile; productRef = C3C3C3C3C3C3C3C3C3C3C303 /* FirebaseAnalyticsCore */; };
+		C3C3C3C3C3C3C3C3C3C3C302 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = C3C3C3C3C3C3C3C3C3C3C304 /* FirebaseCrashlytics */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -72,6 +74,8 @@
 			files = (
 				6E9FFE7083C1B0ABB27A294C /* AIThingCore in Frameworks */,
 				A1A1A1A1A1A1A1A1A1A1A101 /* AIThingRuntime in Frameworks */,
+				C3C3C3C3C3C3C3C3C3C3C301 /* FirebaseAnalyticsCore in Frameworks */,
+				C3C3C3C3C3C3C3C3C3C3C302 /* FirebaseCrashlytics in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -118,6 +122,7 @@
 				4DE44299246FAB6721103FF8 /* Resources */,
 				84B91DBA1AAA1D6D4F5FFB5E /* Frameworks */,
 				B2B2B2B2B2B2B2B2B2B2B205 /* Embed Foundation Extensions */,
+				C3C3C3C3C3C3C3C3C3C3C306 /* Crashlytics Symbols */,
 			);
 			buildRules = (
 			);
@@ -131,6 +136,8 @@
 			packageProductDependencies = (
 				42C1501EB155E81CEB25C45E /* AIThingCore */,
 				A1A1A1A1A1A1A1A1A1A1A102 /* AIThingRuntime */,
+				C3C3C3C3C3C3C3C3C3C3C303 /* FirebaseAnalyticsCore */,
+				C3C3C3C3C3C3C3C3C3C3C304 /* FirebaseCrashlytics */,
 			);
 			productName = AIThing;
 			productReference = 4740C376D6E327B01EA56314 /* AIThing.app */;
@@ -181,6 +188,7 @@
 			packageReferences = (
 				5F0E9104493B085612B436BD /* XCLocalSwiftPackageReference "AIThingCore" */,
 				A1A1A1A1A1A1A1A1A1A1A104 /* XCLocalSwiftPackageReference "AIThingRuntime" */,
+				C3C3C3C3C3C3C3C3C3C3C305 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 3DEB2C538B81FF1A0917019B /* Products */;
@@ -202,6 +210,29 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		C3C3C3C3C3C3C3C3C3C3C306 /* Crashlytics Symbols */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
+			);
+			name = "Crashlytics Symbols";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Only releases with the real configuration send symbols.\n[ \"$CONFIGURATION\" = Release ] || exit 0\nCONFIG=\"$SRCROOT/AIThing/Resources/GoogleService-Info.plist\"\n[ -f \"$CONFIG\" ] || exit 0\ngrep -q \":000000000000:\" \"$CONFIG\" && exit 0\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		7306E5BF67B8E2B8C6E9F9B7 /* Sources */ = {
@@ -495,6 +526,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		C3C3C3C3C3C3C3C3C3C3C305 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 12.19.2;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		A1A1A1A1A1A1A1A1A1A1A102 /* AIThingRuntime */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -503,6 +545,16 @@
 		42C1501EB155E81CEB25C45E /* AIThingCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = AIThingCore;
+		};
+		C3C3C3C3C3C3C3C3C3C3C303 /* FirebaseAnalyticsCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C3C3C3C3C3C3C3C3C3C3C305 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalyticsCore;
+		};
+		C3C3C3C3C3C3C3C3C3C3C304 /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = C3C3C3C3C3C3C3C3C3C3C305 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

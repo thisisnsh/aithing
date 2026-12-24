@@ -19,6 +19,7 @@ enum Route: Hashable {
     /// Someone it made a guess about.
     case person(Memory)
     case settings, models, speed, connections, knowledge, activity, dismissed, privacy, acknowledgments
+    case feedback(FeedbackKind)
 }
 
 /// Where the user is. Things ask it to open something, and never each other.
@@ -26,14 +27,17 @@ enum Route: Hashable {
 final class Router {
     var path: [Route] = [] {
         // Home asks something new. An answer that is on its way goes on.
-        didSet { if path.isEmpty, !chat.isEmpty { newChat(chat.conversation.model) } }
+        didSet {
+            if path != oldValue { Usage.log(path.last?.usage ?? .screen("home")) }
+            if path.isEmpty, !chat.isEmpty { newChat(chat.conversation.model) }
+        }
     }
-    var isMenuOpen = false
+    var isMenuOpen = false { didSet { if isMenuOpen, !oldValue { Usage.log(.screen("menu")) } } }
     var toast: Toast?
     /// A change to approve, or something to look through.
     var review: ReviewRequest?
     /// An item shown as the app that owns it would.
-    var item: Resource?
+    var item: Resource? { didSet { if let item, item != oldValue { Usage.log(.itemOpened(UsageWord(item.reference.source))) } } }
     /// The chat on screen, or the one that starts with the next question.
     private(set) var chat: ChatModel
     /// Chats that were left while an answer was still being written.
@@ -47,6 +51,17 @@ final class Router {
 
     /// Nothing covers the page, so a tip can point at it.
     var isClear: Bool { !isMenuOpen && review == nil && item == nil }
+
+    /// Where something was opened from.
+    var origin: UsageEvent.Origin {
+        switch path.last {
+        case nil: .home
+        case .suggestions: .all
+        case .chat: .chat
+        case .link, .links: .link
+        default: .thing
+        }
+    }
 
     func push(_ route: Route) { path.append(route) }
 
@@ -65,6 +80,7 @@ final class Router {
     // MARK: Offers
 
     func open(_ offer: Offer) {
+        Usage.log(.offer(.opened, offer, in: Things.registry))
         switch offer.opens {
         case .review: review = ReviewRequest(offer)
         case .page: push(services.links.group(for: offer).map { .link($0.id) } ?? .offer(offer))

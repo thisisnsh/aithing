@@ -92,6 +92,7 @@ final class Services {
 
     /// The user pulled down.
     func refreshNow() {
+        Usage.log(.refreshed)
         analyze(.requested)
         lookFurther()
     }
@@ -124,7 +125,7 @@ final class Services {
         if isOn { return lookFurther() }
         stopLookingFurther()
         await further?.value
-        do { try await library.forgetClues(from: source) } catch { app.alert = "Some notes from \(source.name) couldn’t be deleted. \(error.localizedDescription)" }
+        do { try await library.forgetClues(from: source) } catch { app.fail("Some notes from \(source.name) couldn’t be deleted.", error) }
         await cluesChanged()
         await refreshHome()
     }
@@ -181,7 +182,7 @@ final class Services {
                     try await library.replacePending(try await module.suggestions(from: context), of: module.kinds)
                 }
             } catch is CancellationError { return } catch {
-                app.alert = "Suggestions for \(thing.name) couldn’t be updated. \(error.localizedDescription)"
+                app.fail("Suggestions for \(thing.name) couldn’t be updated.", error)
             }
         }
         guard !isBrief else { return }
@@ -246,13 +247,27 @@ final class Services {
         return ThingRegistry.rank(saved, with: others).filter { !hiddenOffers.contains($0.id) }
     }
 
+    /// What is there today, and what is turned on.
+    func countDay() {
+        Usage.shared.update(UsageProfile(
+            settings: app.settings, things: Things.registry, hasModel: !models.languages.isEmpty, hasGoogle: !googleAccounts.isEmpty,
+            hasChatGPT: chatGPTAccount != nil, memory: ProcessInfo.processInfo.physicalMemory))
+        Usage.shared.day {
+            .day(
+                things: app.settings.enabledThings.count, ownThings: customThings.count, items: indexer.counts.values.reduce(0) { $0 + $1.items }, offers: allOffers.count,
+                links: links.groups.count, models: models.installed.count, accounts: googleAccounts.count)
+        }
+    }
+
     func dismiss(_ offer: Offer) async {
+        Usage.log(.offer(.dismissed, offer, in: Things.registry))
         if offer.suggestions.isEmpty { hiddenOffers.insert(offer.id) }
         await decide(Dictionary(uniqueKeysWithValues: offer.suggestions.map { ($0.id, .dismissed) }))
     }
 
     /// Brings back what the user turned down.
     func restore(_ offer: Offer) async {
+        Usage.log(.offer(.broughtBack, offer, in: Things.registry))
         hiddenOffers.remove(offer.id)
         await decide(Dictionary(uniqueKeysWithValues: offer.suggestions.map { ($0.id, .pending) }))
     }
@@ -265,7 +280,7 @@ final class Services {
 
     func decide(_ decisions: [Suggestion.ID: Suggestion.Status]) async {
         guard !decisions.isEmpty else { return }
-        do { try await library.decide(decisions) } catch { app.alert = "Your choice couldn’t be saved. \(error.localizedDescription)" }
+        do { try await library.decide(decisions) } catch { app.fail("Your choice couldn’t be saved.", error) }
         await refreshOffers()
     }
 
@@ -278,10 +293,14 @@ final class Services {
         do {
             let proposal = try await actions.proposal(for: draft)
             let outcome = try await actions.approve(proposal, draft: draft, autonomy: app.settings.autonomy, scope: app.scope, isUndo: true)
+            Usage.log(.changeMade(UsageWord(draft.call.tool, in: Things.registry), outcome: outcome.outcome.usage, items: draft.targets.count, isEdited: false, origin: .undo))
             try? await library.settleUndo(draft)
             analyze(.automatic)
             return Toast(text: outcome.message, symbol: outcome.outcome == .succeeded ? "checkmark" : "exclamationmark.triangle")
-        } catch { return Toast(text: "Couldn’t undo. \(error.localizedDescription)", symbol: "exclamationmark.triangle") }
+        } catch {
+            Usage.log(.problem("undo", UsageWord(error)))
+            return Toast(text: "Couldn’t undo. \(error.localizedDescription)", symbol: "exclamationmark.triangle")
+        }
     }
 
     /// A change to start from for an event that the user wants to move. Nil if it's gone.
@@ -350,6 +369,7 @@ final class Services {
         app.saveProvider(Provider(
             id: ChatGPT.providerID, kind: .chatGPT, name: "ChatGPT", baseURL: URL(string: "https://api.openai.com/v1")!,
             environment: .cloud, isEnabled: true, models: models))
+        Usage.log(.connected("chatgpt", isOn: true))
     }
 
     /// Returns false if OpenAI couldn't confirm that the session ended.
@@ -357,6 +377,7 @@ final class Services {
         let isConfirmed = try await chatGPT.disconnect()
         chatGPTAccount = nil
         app.removeProvider(ChatGPT.providerID)
+        Usage.log(.connected("chatgpt", isOn: false))
         return isConfirmed
     }
 
@@ -412,10 +433,12 @@ final class Services {
         let before = googleAccounts, now = google.accounts
         guard now != before else { return }
         googleAccounts = now
+        for account in now { for source in account.sources.subtracting(before.first { $0.email == account.email }?.sources ?? []) { Usage.log(.connected(UsageWord(source), isOn: true)) } }
         var hasEnded = false
         for account in before {
             let ended = account.sources.subtracting(now.first { $0.email == account.email }?.sources ?? [])
             guard !ended.isEmpty else { continue }
+            for source in ended { Usage.log(.connected(UsageWord(source), isOn: false)) }
             // What is being read from it right now must not be noted afterward.
             if !hasEnded {
                 stopLookingFurther()
@@ -428,7 +451,7 @@ final class Services {
             do {
                 try await library.forgetAnswers(from: ended, account: account.email)
                 try await library.forgetClues(from: ended, account: account.email)
-            } catch { app.alert = "Some answers based on Google couldn’t be deleted. \(error.localizedDescription)" }
+            } catch { app.fail("Some answers based on Google couldn’t be deleted.", error) }
         }
         if hasEnded { await cluesChanged() }
         if hasEnded { customThings = (try? await library.customThings()) ?? customThings }
@@ -478,11 +501,19 @@ final class Services {
     func save(_ thing: CustomThing) async throws {
         try thing.validate(things: Things.registry)
         try await library.save(thing)
+        let trigger: UsageWord = switch thing.trigger {
+        case .manual: "manual"
+        case .sourceChange: "source_change"
+        case .daily: "daily"
+        }
+        Usage.log(.ownThingSaved(
+            isNew: !customThings.contains { $0.id == thing.id }, features: thing.features.count, trigger: trigger, place: thing.environment == .onDevice ? "iphone" : "elsewhere"))
         customThings = try await library.customThings()
     }
 
     func delete(_ thing: CustomThing) async throws {
         try await library.deleteCustomThing(thing.id)
+        Usage.log(.dataDeleted("own_thing"))
         customThings = try await library.customThings()
     }
 
@@ -501,8 +532,9 @@ final class Services {
 
     /// Runs with a model on this iPhone. Returns nil if it is running already.
     @discardableResult
-    func run(_ thing: CustomThing) async -> CustomThing.Run? {
+    func run(_ thing: CustomThing, byHand: Bool = true) async -> CustomThing.Run? {
         guard runningThings.insert(thing.id).inserted else { return nil }
+        let start = Date.now
         defer { runningThings.remove(thing.id) }
         var updated = thing
         do {
@@ -522,11 +554,16 @@ final class Services {
         } catch {
             updated.lastRun = CustomThing.Run(text: "", evidence: [], failure: error.localizedDescription)
         }
+        count(updated.lastRun, byHand, start)
         // Without a model, as in the background, unchanged results keep their written answer.
         let latest = customThings.first { $0.id == thing.id }?.lastRun
         if !app.isActive, updated.lastRun?.failure == nil, updated.lastRun?.evidence == latest?.evidence { return latest }
         await keep(updated.lastRun, of: thing.id)
         return updated.lastRun
+    }
+
+    private func count(_ run: CustomThing.Run?, _ byHand: Bool, _ start: Date) {
+        Usage.log(.ownThingRun(byHand: byHand, isFine: run?.failure == nil, results: run?.evidence.count ?? 0, seconds: Int(Date.now.timeIntervalSince(start))))
     }
 
     /// The user may have edited or deleted the Thing while it ran.
@@ -570,7 +607,7 @@ final class Services {
     func run(_ run: RemoteRun, sending items: [ContextItem]) async -> CustomThing.Run? {
         guard runningThings.insert(run.thing.id).inserted else { return nil }
         defer { runningThings.remove(run.thing.id) }
-        let result: CustomThing.Run
+        let result: CustomThing.Run, start = Date.now
         do {
             guard let choice = run.thing.model.flatMap(remote), choice.provider.destination == run.request.provider.destination else {
                 throw ThingProblem.modelMissing
@@ -583,6 +620,7 @@ final class Services {
         } catch {
             result = CustomThing.Run(text: "", evidence: [], failure: "\(run.request.provider.name): \(error.localizedDescription)")
         }
+        count(result, true, start)
         await keep(result, of: run.thing.id)
         return result
     }
@@ -606,7 +644,7 @@ final class Services {
             case .sourceChange: didChange
             case .daily: (thing.lastRun?.date ?? .distantPast) < .now.addingTimeInterval(-20 * 3_600)
             }
-            if isDue { await run(thing) }
+            if isDue { await run(thing, byHand: false) }
         }
     }
 

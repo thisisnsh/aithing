@@ -78,6 +78,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     /// The user tapped a notification.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let target = Notifications.target(of: response.notification)
-        await MainActor.run { AppModel.shared.destination = target }
+        await MainActor.run {
+            Usage.log(.notification("opened"))
+            AppModel.shared.destination = target
+        }
     }
 }

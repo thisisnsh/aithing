@@ -31,6 +31,9 @@ struct HomeView: View {
             }
         } bottom: { Composer(chat: router.chat) { router.push(.chat) } }
         .refreshable { services.refreshNow() }
+        .onChange(of: ShownOffers(ids: offers.prefix(Self.shown).map(\.id), isVisible: router.isClear && router.path.isEmpty && model.isActive), initial: true) {
+            if $1.isVisible { Usage.shared.shows(Array(offers.prefix(Self.shown))) }
+        }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 // A bar turns a plain symbol into its own button and drops the marker, so this is a stack.
@@ -43,6 +46,11 @@ struct HomeView: View {
             ToolbarItem(placement: .topBarTrailing) { Button("New Chat", systemImage: "square.and.pencil") { router.showNewChat() } }
         }
         .tips(.home, isAvailable: router.isClear && router.path.isEmpty)
+    }
+
+    private struct ShownOffers: Equatable {
+        let ids: [String]
+        let isVisible: Bool
     }
 
     /// The way to what didn't make it onto Home. Links that aren't certain are only there.

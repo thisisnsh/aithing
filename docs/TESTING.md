@@ -163,7 +163,10 @@ What to try on an iPhone before a release. Unit tests cover the logic behind mos
 - [ ] **14.4** Turn off **Personalize**. Answers no longer use those facts.
 - [ ] **14.5** **Export My Data** and open the file. It has your facts, chats and Things, and nothing from Google.
 - [ ] **14.6** Set **Keep chats for** to 7 days. Older chats and older entries in **Activity** are gone.
-- [ ] **14.7** Read the [privacy policy](../aithing-website/src/pages/privacy.mdx) next to the app. Each sentence is true.
+- [ ] **14.7** With the real `GoogleService-Info.plist`, use the app for a few minutes with **DebugView** open. Events arrive, and none holds anything of yours.
+- [ ] **14.8** Turn off **Share how you use the app**. Nothing arrives anymore.
+- [ ] **14.9** **Settings > Request a feature** opens an email with your text.
+- [ ] **14.10** Read the [privacy policy](../aithing-website/src/pages/privacy.mdx) next to the app. Each sentence is true.
 
 ## 15. Look and accessibility
 

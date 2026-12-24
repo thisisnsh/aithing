@@ -4,12 +4,17 @@ import SwiftUI
 /// The question in a bubble, or the answer with its sources, what to do about it, and where
 /// it looked.
 struct MessageView: View {
+    @Environment(AppModel.self) private var model
     @Environment(Services.self) private var services
     @Environment(Router.self) private var router
     let message: ChatMessage
     var isWriting = false
     /// Accounts that couldn't be read, if there are several.
     var missingAccounts: [String] = []
+    /// Whether the user called it good.
+    var rating: Bool?
+    /// Nil where an answer can't be rated.
+    var rate: ((Bool, UsageWord?) -> Void)?
     /// A change was made, so it isn't offered again.
     var settle: (CustomThing.Change) -> Void = { _ in }
 
@@ -55,6 +60,7 @@ struct MessageView: View {
                         button: changes == 0 ? "Open" : "Review") { router.push(.ownThing(thing.id)) }
                 }
                 if let line { Text(line).font(.footnote).foregroundStyle(.secondaryText).fixedSize(horizontal: false, vertical: true) }
+                if let rate, !message.text.isEmpty, message.failure == nil, model.settings.sharesUsage { RatingButtons(rating: rating, rate: rate).padding(.top, -8) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -85,6 +91,30 @@ struct MessageView: View {
             parts.append(message.evidence.isEmpty ? "Answers can be wrong." : "Answers can be wrong, so check the sources.")
         }
         return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+}
+
+/// Good or bad. Only that is counted, never the question or the answer.
+private struct RatingButtons: View {
+    let rating: Bool?
+    let rate: (Bool, UsageWord?) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button("Good answer", systemImage: rating == true ? "hand.thumbsup.fill" : "hand.thumbsup") { rate(true, nil) }
+                .frame(width: 44, height: 44).contentShape(.rect).accessibilityAddTraits(rating == true ? .isSelected : [])
+            Menu("Bad answer", systemImage: rating == false ? "hand.thumbsdown.fill" : "hand.thumbsdown") {
+                Button("It’s wrong") { rate(false, "wrong") }
+                Button("It missed something") { rate(false, "missed") }
+                Button("Not what I asked") { rate(false, "off_topic") }
+                Button("Too slow") { rate(false, "slow") }
+                Button("Something else") { rate(false, "other") }
+            }
+            .frame(width: 44, height: 44).contentShape(.rect).accessibilityAddTraits(rating == false ? .isSelected : [])
+            if rating != nil { Text("Thanks").font(.footnote).padding(.leading, 6) }
+        }
+        .labelStyle(.iconOnly).font(.subheadline).foregroundStyle(.secondaryText).buttonStyle(.plain)
+        .padding(.leading, -12).disabled(rating != nil)
     }
 }
 

@@ -27,7 +27,7 @@ The new AI Thing is a different app with the same idea behind it: AI should help
 
 ## What’s gone
 
-There is no account. The Mac app asked you to sign in and counted a few things about its use. The iPhone app has no sign-in, no server and no analytics.
+There is no account. The Mac app asked you to sign in. The iPhone app has no sign-in and no server. It counts which features are used, never what is in them, and you can turn that off.
 
 ## Where it stands
 

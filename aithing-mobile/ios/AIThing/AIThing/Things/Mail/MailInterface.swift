@@ -156,7 +156,10 @@ final class MailInterface: ThingInterface {
         }
         case .page where context.data.canRead(.gmail): MailPage(mail: self, data: context.data).erased
         case .action where context.data.canRead(.gmail):
-            Button(findings == nil ? "Check Mail" : "Check Again") { Task { await self.check(context.data) } }
+            Button(findings == nil ? "Check Mail" : "Check Again") {
+                Usage.tap("check_mail", on: "home")
+                Task { await self.check(context.data) }
+            }
                 .buttonStyle(.main).disabled(progress != nil).erased
         default: nil
         }

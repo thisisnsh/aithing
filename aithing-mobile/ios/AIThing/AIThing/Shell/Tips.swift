@@ -122,7 +122,10 @@ private struct TipsModifier: ViewModifier {
                         GeometryReader { geometry in
                             TipOverlay(queue: $queue, tip: queue.current, targets: targets, canvas: canvas, room: geometry.size)
                         }
-                        .task(id: queue.current.id) { model.update { $0.seenTips.insert(queue.current.key) } }
+                        .task(id: queue.current.id) {
+                            Usage.log(.tipSeen(page.usage))
+                            model.update { $0.seenTips.insert(queue.current.key) }
+                        }
                     }
                 }
                 // Controls in the bar count too.

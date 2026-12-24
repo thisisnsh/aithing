@@ -47,6 +47,9 @@ struct ReviewSheet: View {
     /// Set if only part of it worked.
     @State private var partial: ActionRunner.Outcome?
     @State private var isWorking = false
+    @State private var opened = Date.now
+    /// Whether the change was made, at least in part.
+    @State private var isMade = false
 
     init(request: ReviewRequest) {
         self.request = request
@@ -85,6 +88,15 @@ struct ReviewSheet: View {
         }
         .tips(.change, isAvailable: proposal != nil && partial == nil && !isWorking)
         .task(id: draft) { await preview() }
+        .onAppear {
+            guard let draft else { return Usage.log(.screen("look")) }
+            Usage.log(.reviewOpened(UsageWord(draft.call.tool, in: Things.registry), items: draft.targets.count, from: router.origin))
+        }
+        .onDisappear {
+            guard let draft, !isMade else { return }
+            Usage.log(.reviewLeft(
+                UsageWord(draft.call.tool, in: Things.registry), seconds: Int(Date.now.timeIntervalSince(opened)), isEdited: draft != request.draft, hadProblem: problem != nil))
+        }
         .appAlert()
     }
 
@@ -149,6 +161,9 @@ struct ReviewSheet: View {
             do {
                 let outcome = try await services.actions.approve(proposal, draft: draft, autonomy: model.settings.autonomy, scope: model.scope)
                 services.analyze(.automatic)
+                isMade = true
+                Usage.log(.changeMade(
+                    UsageWord(draft.call.tool, in: Things.registry), outcome: outcome.outcome.usage, items: draft.targets.count, isEdited: draft != request.draft, origin: router.origin))
                 // What failed stays on screen until the user has seen it.
                 guard outcome.outcome == .succeeded else {
                     partial = outcome
@@ -157,11 +172,15 @@ struct ReviewSheet: View {
                 if let offer = request.offer { await services.settle(offer, by: draft) }
                 await request.onDone?()
                 router.toast = Toast(text: outcome.message, undo: outcome.undo.map(undoing))
+                model.wentWell()
                 dismiss()
             } catch ActionRefusal.changedSinceApproval, ActionRefusal.expired {
                 await preview()
                 problem = problem ?? "This changed while you were looking at it. Check it again."
-            } catch { problem = error.localizedDescription }
+            } catch {
+                problem = error.localizedDescription
+                Usage.log(.problem("change", UsageWord(error)))
+            }
         }
     }
 

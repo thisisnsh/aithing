@@ -59,7 +59,8 @@ Use these names the same way in code, docs and the app.
 | --- | --- | --- |
 | Free, open source, GPLv3 | It's the point of the app. ChatGPT plan use also depends on it | Owner |
 | No accounts, sign-in, profiles, payments or credits | There is nothing to sign in to. Signing in to Google or ChatGPT is only a connection | Owner |
-| No server, analytics or crash reports of our own | The app can then promise that the developer receives nothing | Owner |
+| No server of our own | Nobody can lose or sell what they never had | Owner |
+| Google Analytics counts how the app is used, and Crashlytics how it breaks | To know which features are useful, which aren't, and what people want. Before December 24, 2026 there were none | Owner |
 | Every connection is optional | Search and suggestions work offline, and even without a language model | Owner |
 | Code contributions aren't accepted | A policy for this project. It doesn't limit anyone's rights under the GPLv3 | Owner |
 | Notes, Music and Finance were added. No Health, Voice or others for now | Notes and songs are items no other Thing owns. Finance has no connector of its own, and does its math in code, not in a model | Owner |
@@ -82,6 +83,21 @@ Use these names the same way in code, docs and the app.
 | Contacts are never offered to a connected model | They are other people's data. The user can still attach one | Owner |
 | Notifications hold no names or content | They show on the Lock Screen | Builder |
 
+## Analytics and feedback
+
+What is counted, and which question it answers, is in [ANALYTICS.md](ANALYTICS.md).
+
+| Decision | Why | Who |
+| --- | --- | --- |
+| Everything people do has an event | A question that comes up later can still be answered | Owner |
+| Nothing people have or write is ever in one. The types make it impossible | It's the promise of the app | Builder |
+| On at first, said on the first screen, with a switch in **Privacy and data** | Few people turn something like this on, and then it answers nothing. Whether the EU needs a yes first is open | Builder |
+| Turning it off stops it at once and forgets the ID | A switch should undo what it did | Builder |
+| No ad ID, no ads, no Google signals | It's about the app, not about people | Builder |
+| The real configuration isn't in the repository, and without it nothing is sent | Copies of the app by others shouldn't count as ours | Builder |
+| Feedback, problems and ideas are emails that the user sends themselves | There is no server, and they see all of it | Builder |
+| The rating is asked for after 6 changes or good answers, then after every 20 more, and never twice in 30 days | After something went well, and rarely | Builder |
+
 ## Google
 
 | Decision | Why | Who |
@@ -97,6 +113,8 @@ Use these names the same way in code, docs and the app.
 | No separate Google Thing | There was one. Its services moved to the Things they belong to | Owner |
 | Several accounts, all searched at once | Many people have two. One that fails is named, and the rest still count | Owner |
 | The repository has no client ID | A public one needs Google's verification first | Outside |
+
+Statistics never hold anything from Google content, only that a service is connected or was used.
 
 ## Things and features
 
