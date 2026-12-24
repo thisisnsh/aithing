@@ -1,10 +1,11 @@
 ---
+import Apple from './Apple.astro';
 import Pixels from './Pixels.astro';
 import { site } from '../lib/site';
 ---
 <section class="end">
   <div class="art"><Pixels name="heart" cols={112} rows={54} /></div>
-  <div class="frost words"><h2>Meet <em>yours.</em></h2><p>Free, open source, no sign-in. It’s in testing, so for now you build it yourself with Xcode.</p><div class="actions"><a class="button" href="/download/">Download</a><a class="button quiet" href={site.repo}>GitHub</a></div></div>
+  <div class="frost words"><h2>Meet <em>yours.</em></h2><p>Free, open source, no sign-in. It’s coming to your iPhone soon, and the code is already on GitHub.</p><div class="actions"><button class="button" popovertarget="soon" aria-haspopup="dialog"><Apple />Download for iOS</button><a class="button quiet" href={site.repo}>GitHub</a></div></div>
 </section>
 <style>
   .end { position: relative; width: min(1400px, 100% - 32px); margin: var(--gap) auto 0; display: grid }

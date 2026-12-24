@@ -1,4 +1,5 @@
 ---
+import Apple from '../components/Apple.astro';
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Mind from '../components/Mind.astro';
@@ -25,7 +26,7 @@ const data = [
     <h1>Private super intelligence <span>on your phone, for you.</span></h1>
     <p class="lead sub">It knows your photos, files, plans, mail and people, and puts them to work for you. It works for nobody else, and keeps what it knows to itself.</p>
   </div>
-  <Mind><div class="glass dockbar"><a class="button" href="/download/">Download</a><a class="button clear" href={site.repo}><svg viewBox="0 0 16 16" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.18-.89-1.18-.73-.5.05-.49.05-.49.81.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.67.07-.52.28-.87.5-1.07-1.77-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.01.08-2.11 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.91.08 2.11.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0z" /></svg>GitHub</a></div></Mind>
+  <Mind><div class="glass dockbar"><button class="button" popovertarget="soon" aria-haspopup="dialog"><Apple />Download for iOS</button><a class="button clear" href={site.repo}><svg viewBox="0 0 16 16" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.18-.89-1.18-.73-.5.05-.49.05-.49.81.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.67.07-.52.28-.87.5-1.07-1.77-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.01.08-2.11 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.91.08 2.11.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0z" /></svg>GitHub</a></div></Mind>
   <p class="wrap proof">Free. Open source. No sign-in. No server. Works offline.</p>
 
   <section class="wrap ask"><div class="stack center head"><h2>Go on, <em>ask it something.</em></h2></div><Stage /></section>
@@ -93,6 +94,7 @@ const data = [
   h1 { font-size: clamp(36px, 6.3vw, 90px); line-height: 1.07; letter-spacing: -.03em; text-wrap: balance } h1 span { color: var(--p3); display: block } .hero .lead { max-width: 31em }
   .dockbar { display: flex; gap: 6px; padding: 8px; border-radius: 36px } .dockbar .clear { background: none; color: var(--ink) } .dockbar .clear:hover { transform: none; color: var(--link) }
   .dockbar svg { margin-right: 10px }
+  @media (max-width: 430px) { .dockbar .button { padding: 0 17px } } @media (max-width: 350px) { .dockbar .button { padding: 0 12px; font-size: 15px } .dockbar { gap: 0 } }
   /* What's good about it, in as few words as possible */
   .proof { padding-top: 12px; text-align: center; font-size: clamp(13.4px, 3.7vw, 22px); font-weight: 500; letter-spacing: -.01em; padding-inline: 12px } @media (min-width: 360px) { .proof { white-space: nowrap } }
   .ask { padding-top: clamp(110px, 13vw, 190px) } .ask .head { margin-bottom: clamp(20px, 2.4vw, 32px) }

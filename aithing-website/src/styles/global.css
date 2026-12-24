@@ -16,7 +16,7 @@
 }
 
 * { box-sizing: border-box }
-html { scroll-behavior: smooth; scroll-padding-top: 120px; -webkit-text-size-adjust: 100% }
+html { scroll-behavior: smooth; scroll-padding-top: 120px; -webkit-text-size-adjust: 100%; overflow-x: clip }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 19px/1.6 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', system-ui, sans-serif; letter-spacing: -.003em; overflow-x: clip }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0 }
 h1, h2, h3 { text-wrap: balance; font-weight: 700; word-spacing: .04em }
@@ -51,9 +51,6 @@ img { max-width: 100%; height: auto; display: block }
 :focus-visible { outline: 2px solid var(--act); outline-offset: 3px; border-radius: 6px }
 ::selection { background: var(--mark) }
 
-/* The bar at the very top of every page */
-.notice { position: relative; z-index: 21; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 24px; font-size: 15px; font-weight: 500; line-height: 1.35; letter-spacing: 0; text-align: center; background: var(--act); color: var(--on-act); transition: background .25s, color .25s } .notice:hover { background: var(--p3); color: var(--on-p) }
-
 .wrap { max-width: calc(var(--wide) + 48px); margin-inline: auto; padding-inline: 24px }
 .section { padding-top: var(--gap) }
 .stack { display: flex; flex-direction: column; gap: 24px; align-items: flex-start }
@@ -64,7 +61,7 @@ img { max-width: 100%; height: auto; display: block }
 .small { font-size: 15px; line-height: 1.45; letter-spacing: 0 }
 .bold { font-weight: 600 }
 .glass { background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); box-shadow: inset 0 0 0 .6px var(--edge), 0 6px 24px rgba(0, 0, 0, .11) }
-.button { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border-radius: 26px; font-weight: 600; font-size: 17px; text-decoration: none; background: var(--act); color: var(--on-act); transition: transform .3s cubic-bezier(.3, 1.4, .5, 1) }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border-radius: 26px; border: 0; cursor: pointer; font-family: inherit; letter-spacing: inherit; line-height: inherit; font-weight: 600; font-size: 17px; white-space: nowrap; text-decoration: none; background: var(--act); color: var(--on-act); transition: transform .3s cubic-bezier(.3, 1.4, .5, 1) }
 .button:hover { transform: scale(1.03); text-decoration: none }
 .button.quiet { background: color-mix(in srgb, var(--fill) 70%, transparent); color: var(--ink); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px) }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px }

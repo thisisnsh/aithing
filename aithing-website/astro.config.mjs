@@ -21,6 +21,8 @@ export default defineConfig({
   redirects: {
     ...Object.fromEntries(old.map((path) => [`/${path}`, `${archive}/${path}.mdx`])),
     '/quickstart': `${archive}/getstarted.mdx`,
+    // It had the steps for building the app, which are in the README.
+    '/download': '/',
     // The iPhone app opens this address.
     '/privacy-ios': '/privacy/',
   },

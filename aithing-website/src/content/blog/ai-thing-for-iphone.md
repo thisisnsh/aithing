@@ -31,6 +31,6 @@ There is no account. The Mac app asked you to sign in. The iPhone app has no sig
 
 ## Where it stands
 
-The app is built and in testing. It isn’t on the App Store yet. If you have a Mac with Xcode, you can [build it and run it on your iPhone today](/download/). Some parts have had less real use than others, and the [status page](https://github.com/thisisnsh/aithing/blob/main/docs/REQUIREMENTS.md) says which.
+The app is built and in testing. It isn’t on the App Store yet. If you have a Mac with Xcode, you can [build it and run it on your iPhone today](https://github.com/thisisnsh/aithing#build-it). Some parts have had less real use than others, and the [status page](https://github.com/thisisnsh/aithing/blob/main/docs/REQUIREMENTS.md) says which.
 
 If you used the Mac app, [its pages are on GitHub](https://github.com/thisisnsh/aithing/tree/main/aithing-og/aithing-website).

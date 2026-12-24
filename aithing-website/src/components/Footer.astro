@@ -1,30 +1,39 @@
 ---
 import { getCollection } from 'astro:content';
 import { site } from '../lib/site';
-import Mark from './Mark.astro';
 const features = (await getCollection('features')).sort((a, b) => a.data.order - b.data.order);
 const uses = (await getCollection('uses')).sort((a, b) => a.data.order - b.data.order);
 ---
-<footer class="wrap">
-  <div class="top">
+<footer>
+  <canvas aria-hidden="true"></canvas>
+  <div class="wrap top">
     <div class="about">
-      <a href="/" aria-label="AI Thing, home"><Mark size={46} /></a>
-      <p class="sub small">Private super intelligence<br />on your phone, for you.</p>
+      <a class="logo" href="/" aria-label="AI Thing, home"></a>
+      <p>Private super intelligence <em>on your phone, for you.</em></p>
     </div>
     <nav aria-label="Features"><h2>Features</h2>{features.map((f) => <a href={`/features/${f.id}/`}>{f.data.name}</a>)}</nav>
     <nav aria-label="Uses"><h2>Uses</h2>{uses.map((f) => <a href={`/use-cases/${f.id}/`}>{f.data.name}</a>)}</nav>
     <nav aria-label="Learn"><h2>Learn</h2><a href="/private-super-intelligence/">Why</a><a href="/how-it-works/">Technology</a><a href="/models/">Models</a><a href="/learn/">Lessons</a><a href="/learn/#glossary">Glossary</a><a href="/blog/">Blog</a></nav>
-    <nav aria-label="Project"><h2>Project</h2><a href="/download/">Download</a><a href="/about/">About</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href={site.repo}>GitHub</a></nav>
+    <nav aria-label="Project"><h2>Project</h2><a href="/about/">About</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href={site.repo}>GitHub</a></nav>
   </div>
 </footer>
+<script>
+  import { start } from '../lib/beat';
+  document.querySelectorAll<HTMLElement>('footer:has(.logo)').forEach((f) => start(f.querySelector('canvas')!, f, f.querySelector('.logo')!));
+</script>
 <style>
-  footer { margin-top: var(--gap); padding-bottom: 40px }
-  .top { padding-top: 24px; display: grid; grid-template-columns: minmax(210px, 1.6fr) repeat(4, minmax(120px, 1fr)); gap: 56px 24px }
-  .about { display: grid; gap: 18px; justify-items: start; align-content: start }
+  footer { position: relative; overflow: hidden; margin-top: calc(var(--gap) - 110px); padding: 150px 0 110px; touch-action: pan-y }
+  /* The beat runs through the whole footer, behind the links. lib/beat.ts draws the logo where .logo is. */
+  canvas { position: absolute; top: 0; left: 0; pointer-events: none; -webkit-mask: linear-gradient(transparent, #000 130px); mask: linear-gradient(transparent, #000 130px) }
+  .top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, max-content); gap: 56px }
+  .about { display: grid; gap: 26px; align-content: start; padding-right: 32px }
+  .logo { display: block; width: 100%; max-width: 240px; aspect-ratio: 739 / 417 }
+  p { font-size: 22px; line-height: 1.3; letter-spacing: -.014em; font-weight: 600; max-width: 13em } em { display: block; font-weight: 400; color: var(--p3) }
   nav { display: grid; align-content: start; gap: 2px; font-size: 17px }
   nav a { padding: 6px 0; justify-self: start; position: relative; transition: transform .25s steps(4), color .2s }
   nav a::before { content: ''; position: absolute; left: -16px; top: 50%; width: 8px; height: 8px; margin-top: -4px; background: var(--p3); opacity: 0 }
   nav a:hover { transform: translateX(16px); color: var(--link) } nav a:hover::before { opacity: 1 }
   h2 { font-size: 15px; letter-spacing: -.008em; font-weight: 500; color: var(--sub); padding-bottom: 6px; line-height: 1.4 }
-  @media (max-width: 900px) { .top { grid-template-columns: 1fr 1fr } .about { grid-column: 1 / -1 } }
+  @media (max-width: 1080px) { .top { grid-template-columns: repeat(4, auto) } .about { grid-column: 1 / -1; padding: 0 0 20px } }
+  @media (max-width: 700px) { .top { grid-template-columns: 1fr 1fr; column-gap: 24px } footer { padding-bottom: 72px } }
 </style>

@@ -53,4 +53,4 @@ Probably not for this alone. Search by meaning needs less memory than writing, a
 
 If you’re buying one anyway and care about local AI, more memory will do more for you than a slightly faster chip. It decides which models you can run at all, and [its speed decides how fast they write](/blog/why-local-ai-speed-is-about-memory/).
 
-AI Thing itself needs iOS 26. [What else you need](/download/).
+AI Thing itself needs iOS 26. [What you need to build it today](https://github.com/thisisnsh/aithing#build-it).
