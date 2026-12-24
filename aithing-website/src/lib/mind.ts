@@ -155,7 +155,6 @@ export function start(canvas: HTMLCanvasElement) {
   document.documentElement.addEventListener('pointerleave', () => { near = false; });
   canvas.parentElement!.addEventListener('pointerdown', (e) => { place(e); if (!calm.matches) { rings.push({ x: px, y: py, t: 0 }); stir(9, 1); } });
   const again = () => { if (calm.matches) draw(4000); };
-  addEventListener('theme', () => { readColors(); again(); });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); again(); });
   new ResizeObserver(() => { fit(); draw(calm.matches ? 4000 : performance.now()); }).observe(canvas.parentElement!);
   new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting; if (seen && !was) requestAnimationFrame(step); }).observe(canvas);

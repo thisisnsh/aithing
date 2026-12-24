@@ -9,7 +9,7 @@ next: [what-is-on-device-ai, on-device-ai-vs-cloud-ai, small-model-big-library]
 
 AI Thing began in 2025 as a small notch on the edge of a Mac screen. You brought your own API keys, connected agents such as Google Workspace or GitHub, and gave it work to do.
 
-The new AI Thing is a different app with the same idea behind it: AI should help with your things without needing a copy of them. It runs on iPhone, and so does its model. We call the idea [private superintelligence](/private-superintelligence/).
+The new AI Thing is a different app with the same idea behind it: AI should help with your things without needing a copy of them. It runs on iPhone, and so does its model. We call the idea [private super intelligence](/private-super-intelligence/).
 
 ## What changed
 

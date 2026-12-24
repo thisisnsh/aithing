@@ -12,6 +12,8 @@ const thing = z.object({
   order: z.number(),
   art,
   title: z.string(),
+  /** The part of the title that's set lighter and in color. */
+  stress: z.string(),
   seoTitle: z.string().max(60),
   description: z.string().min(70).max(165),
   summary: z.string(),

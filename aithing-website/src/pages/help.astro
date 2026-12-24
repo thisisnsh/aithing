@@ -26,14 +26,14 @@ const groups = [
 const strip = (s: string) => s.replace(/<[^>]+>/g, '');
 const data = [{ '@type': 'FAQPage', mainEntity: groups.flatMap((g) => g.items).map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: strip(a) } })) }];
 ---
-<Page page="help" name="Help" band={false} data={data} heading="How can we help?" lead="Short answers to common questions. If yours isn’t here, write to us.">
+<Page page="help" name="Help" band={false} data={data} heading="How can we help?" lean="help?" lead="Short answers to the questions people ask most. If yours isn’t here, write to us, and we’ll add the ones that keep coming up.">
   <div class="wrap">
     {groups.map((g) => <section><h2>{g.name}</h2><Faq items={g.items} /></section>)}
     <section class="contact"><h2>Still stuck?</h2><p>Email <a href={`mailto:${site.email}`}>{site.email}</a>, or <a href={`${site.repo}/issues/new`}>open an issue on GitHub</a>. Please don’t include personal photos, files or passwords.</p></section>
   </div>
 </Page>
 <style>
-  section { display: grid; gap: 24px; padding-top: 64px } h2 { font-size: clamp(28px, 3vw, 36px) }
+  section { display: grid; gap: 24px; padding-top: 64px } h2 { font-size: var(--t-m) }
   @media (min-width: 900px) { section:not(.contact) { grid-template-columns: 1fr 2.2fr; gap: 48px } }
-  .contact p { font-size: 21px; max-width: 34em }
+  .contact p { font-size: 22px; max-width: 34em }
 </style>

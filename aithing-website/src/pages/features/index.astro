@@ -9,11 +9,11 @@ import { pages } from '../../lib/site';
 const sort = (l) => l.sort((a, b) => a.data.order - b.data.order);
 const features = sort(await getCollection('features')), uses = sort(await getCollection('uses'));
 ---
-<Base title={pages.features.title} description={pages.features.description} card="features" crumbs={[{ name: 'What it does', path: '/features/' }]}>
-  <Hero heading="It knows your things. Here’s what it does with them." lead="Every part starts switched off. Turn on the ones you want, and each one asks before it looks at anything." />
+<Base title={pages.features.title} description={pages.features.description} card="features" crumbs={[{ name: 'Features', path: '/features/' }]}>
+  <Hero heading="It knows your things. Here’s what it does with them." lean="Here’s what it does with them." lead="Every part starts switched off. Turn on the ones you want, and each one asks before it looks at anything." />
   <div class="wrap list"><ThingList items={features} base="/features/" /></div>
-  <section class="wrap section"><div class="stack center gap"><h2>Try it on a messy phone</h2></div><Stage /></section>
-  <section class="wrap section"><div class="stack center gap"><h2>Good for ordinary Tuesdays</h2><p class="lead sub">The same seven parts, seen from the situations they’re for.</p></div><ThingList items={uses} base="/use-cases/" heading="h3" /></section>
+  <section class="wrap section"><div class="stack center gap"><h2>Try it on <em>a messy phone</em></h2></div><Stage /></section>
+  <section class="wrap section"><div class="stack center gap"><h2>Good for <em>ordinary Tuesdays</em></h2><p class="lead sub">The same seven features, seen from the other side: the trip, the broken dishwasher, the meeting that starts in two minutes.</p></div><ThingList items={uses} base="/use-cases/" heading="h3" /></section>
   <GetIt />
 </Base>
 <style>.list { padding-top: clamp(72px, 8vw, 120px) } .gap { margin-bottom: clamp(36px, 5vw, 72px) }</style>

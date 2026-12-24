@@ -92,5 +92,4 @@ document.querySelectorAll<HTMLCanvasElement>('canvas.pixels').forEach((canvas) =
 /** Shows another picture of the same size on a canvas. */
 export function redraw(canvas: HTMLCanvasElement, p: string) { const picture = pictures.get(canvas); if (picture) { picture.change(p); } else canvas.dataset.p = p; }
 const repaint = () => { readTones(); pictures.forEach((p) => p.draw()); };
-addEventListener('theme', repaint);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repaint);

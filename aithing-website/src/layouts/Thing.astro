@@ -19,11 +19,11 @@ const next = all[(all.findIndex((x) => x.id === entry.id) + 1) % all.length];
 const data = [{ '@type': 'FAQPage', mainEntity: t.faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, '') } })) }];
 ---
 <Base title={t.seoTitle} description={t.description} card={`${entry.collection}-${entry.id}`} data={data} crumbs={[hub, { name: t.name, path }]}>
-  <Hero heading={t.title} lead={t.lead} art={t.art}><p slot="above" class="crumb"><a class="row sub" href={hub.path}>{hub.name}</a><b>{t.name}</b></p></Hero>
-  <section class="wrap section first"><h2 class="skip">See it work</h2><Stage pick={t.cases} label="Pick a question" /></section>
+  <Hero heading={t.title} lean={t.stress} lead={t.lead} art={t.art}><p slot="above" class="crumb"><a class="row sub" href={hub.path}>{hub.name}</a><b>{t.name}</b></p></Hero>
+  <section class="wrap section first"><h2 class="skip">See it work</h2><Stage pick={t.cases} /></section>
 
   <section class="wrap section tries">
-    <h2 class="small sub">Things to ask</h2>
+    <h2 class="label">Things to ask</h2>
     <ul>{t.tries.map((q) => <li><span class="soft">“{q}”</span></li>)}</ul>
   </section>
 
@@ -52,13 +52,13 @@ const data = [{ '@type': 'FAQPage', mainEntity: t.faq.map(({ q, a }) => ({ '@typ
 <style>
   .crumb { display: inline-flex; gap: 14px; font-size: 17px } .crumb b { font-weight: 600; color: var(--link) }
   .first { padding-top: clamp(72px, 8vw, 120px) } .gap { margin-bottom: clamp(44px, 5vw, 72px) }
-  .tries { text-align: center } .tries h2 { font-size: 17px; font-weight: 500; letter-spacing: 0; padding-bottom: 26px } .tries ul { list-style: none; padding: 0; display: grid; gap: clamp(12px, 1.6vw, 22px) }
-  .tries li { font-size: clamp(27px, 4.1vw, 56px); line-height: 1.2; letter-spacing: -.028em; font-weight: 600; text-wrap: balance } .soft { cursor: default }
-  .points { display: grid; gap: 72px clamp(56px, 8vw, 120px) } .points h3 { font-size: clamp(26px, 2.7vw, 36px); line-height: 1.18; letter-spacing: -.024em; padding-bottom: 16px } .points p { max-width: 29em }
+  .tries { text-align: center } .tries h2 { padding-bottom: 30px; word-spacing: 0 } .tries ul { list-style: none; padding: 0; display: grid; gap: clamp(12px, 1.6vw, 22px) }
+  .tries li { font-size: clamp(25px, 3.3vw, 44px); line-height: 1.28; letter-spacing: -.014em; font-weight: 400; text-wrap: balance } .soft { cursor: default }
+  .points { display: grid; gap: 72px clamp(56px, 8vw, 120px) } .points h3 { font-size: var(--t-m); line-height: 1.18; letter-spacing: -.018em; padding-bottom: 16px } .points p { max-width: 29em }
   @media (min-width: 760px) { .points { grid-template-columns: 1fr 1fr } }
-  .stays { border-radius: 48px; padding: clamp(36px, 6.5vw, 96px); display: grid; gap: 28px 72px } .stays p { font-size: clamp(21px, 2.1vw, 28px); line-height: 1.45; letter-spacing: -.014em; font-weight: 600 } .stays .small { font-size: 17px; padding-top: 28px; letter-spacing: 0 }
+  .stays { border-radius: 48px; padding: clamp(36px, 6.5vw, 96px); display: grid; gap: 28px 72px } .stays p { font-size: var(--t-m); line-height: 1.45; letter-spacing: -.008em; font-weight: 500 } .stays .small { font-size: 17px; padding-top: 28px; letter-spacing: 0 }
   @media (min-width: 860px) { .stays { grid-template-columns: 1fr 1.6fr } }
-  .two { display: grid; gap: 88px } .two h2 { font-size: clamp(30px, 3.2vw, 42px); padding-bottom: 32px } @media (min-width: 900px) { .two { grid-template-columns: 1.5fr 1fr; gap: clamp(64px, 7vw, 104px) } }
+  .two { display: grid; gap: 88px } .two h2 { font-size: var(--t-l); padding-bottom: 32px } @media (min-width: 900px) { .two { grid-template-columns: 1.5fr 1fr; gap: clamp(64px, 7vw, 104px) } }
   .limits { padding-left: 1.2em; display: grid; gap: 20px; color: var(--sub) } .limits li::marker { color: var(--p3) }
   .posts { display: grid; gap: 56px clamp(24px, 3vw, 44px); grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)) }
   .next { padding-top: 72px; font-size: 22px; text-align: center }

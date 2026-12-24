@@ -10,7 +10,7 @@ const { items, base, heading: H = 'h2' } = Astro.props;
 <style>
   .list { display: grid; gap: clamp(56px, 6vw, 88px) clamp(24px, 3vw, 44px); grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)) }
   .card { display: block } .top { position: relative } .art { aspect-ratio: 4 / 3; border-radius: 40px 40px 0 0 }
-  .words { position: relative; margin-top: -34px; padding-inline: 10px; display: grid; gap: 8px } :is(h2, h3) { font-size: clamp(26px, 2.5vw, 34px); line-height: 1.15; letter-spacing: -.024em; transition: color .2s; animation: none } p { font-size: 19px; line-height: 1.5; color: var(--sub); max-width: 26em }
+  .words { position: relative; margin-top: -34px; padding-inline: 10px; display: grid; gap: 8px } :is(h2, h3) { font-size: var(--t-m); line-height: 1.15; letter-spacing: -.018em; transition: color .2s; animation: none } p { font-size: 19px; line-height: 1.5; color: var(--sub); max-width: 26em }
   .card :global(.mist) { transition: transform .6s cubic-bezier(.3, 1, .4, 1) } .card:hover :global(.mist) { transform: translateY(14%) } .card:hover :is(h2, h3) { color: var(--link) }
   .top { overflow: clip }
   @media (min-width: 1000px) { .list { grid-template-columns: repeat(6, 1fr) } .card { grid-column: span 2 } .list:has(> :nth-child(7)) .card:nth-child(-n + 4) { grid-column: span 3 } .list:has(> :nth-child(7)) .card:nth-child(-n + 4) .art { aspect-ratio: 16 / 11 } }

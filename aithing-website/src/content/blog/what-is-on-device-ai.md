@@ -42,4 +42,4 @@ So don’t think of it as a smaller ChatGPT. It’s a different job. One knows e
 
 Turn on airplane mode, make sure Wi-Fi is off as well, and ask it something. If it answers, it’s on the device. If it says it can’t connect, it isn’t, whatever the website says.
 
-There’s a middle ground too: apps that do small things on the phone and send the hard ones out. That can be perfectly fine, as long as they tell you which is which. [Here are more questions to ask](/private-superintelligence/).
+There’s a middle ground too: apps that do small things on the phone and send the hard ones out. That can be perfectly fine, as long as they tell you which is which. [Here are more questions to ask](/private-super-intelligence/).

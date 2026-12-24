@@ -4,12 +4,12 @@ import Base from './Base.astro';
 import Hero from '../components/Hero.astro';
 import GetIt from '../components/GetIt.astro';
 import { pages } from '../lib/site';
-interface Props { page: keyof typeof pages; heading: string; lead: string; name: string; data?: object[]; band?: boolean; picture?: boolean }
-const { page, heading, lead, name, data, band = true, picture = true } = Astro.props;
+interface Props { page: keyof typeof pages; heading: string; lean?: string; lead: string; name: string; data?: object[]; band?: boolean; picture?: boolean }
+const { page, heading, lean, lead, name, data, band = true, picture = true } = Astro.props;
 const p = pages[page];
 ---
 <Base title={p.title} description={p.description} card={page} data={data} crumbs={[{ name, path: p.path }]}>
-  <Hero heading={heading} lead={lead} art={picture ? p.art : undefined}><slot name="top" /></Hero>
+  <Hero heading={heading} lean={lean} lead={lead} art={picture ? p.art : undefined}><slot name="top" /></Hero>
   <slot />
   {band && <GetIt />}
 </Base>

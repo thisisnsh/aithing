@@ -1,0 +1,12 @@
+---
+// The logo with a heartbeat, under the footer. See lib/beat.ts.
+---
+<div class="beat" aria-hidden="true"><canvas></canvas></div>
+<script>
+  import { start } from '../lib/beat';
+  document.querySelectorAll<HTMLCanvasElement>('.beat canvas').forEach(start);
+</script>
+<style>
+  .beat { height: clamp(300px, 46vw, 640px); overflow: hidden; touch-action: pan-y; -webkit-mask: linear-gradient(transparent, #000 16%); mask: linear-gradient(transparent, #000 16%) }
+  canvas { display: block }
+</style>

@@ -5,4 +5,4 @@ export async function getStaticPaths() {
   return (await getCollection('uses')).map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 }
 ---
-<Thing entry={Astro.props.entry} hub={{ name: 'Good for', path: '/use-cases/' }} />
+<Thing entry={Astro.props.entry} hub={{ name: 'Uses', path: '/use-cases/' }} />

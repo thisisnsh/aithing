@@ -14,7 +14,7 @@ const rows = [
 </script>
 <style>
   .air { padding: 18px clamp(24px, 3vw, 40px) 26px }
-  label { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 18px 0; cursor: pointer; font-size: 22px; letter-spacing: -.017em; position: relative } label b { display: block } .state { font-size: 16px; letter-spacing: 0 }
+  label { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 18px 0; cursor: pointer; font-size: 22px; letter-spacing: -.008em; position: relative } label b { display: block } .state { font-size: 17px; letter-spacing: 0 }
   input { position: absolute; opacity: 0; width: 72px; height: 44px; right: 0 }
   i { flex: none; width: 72px; height: 44px; border-radius: 22px; background: var(--p1); position: relative; transition: background .3s } i::after { content: ''; position: absolute; inset: 4px auto 4px 4px; width: 36px; border-radius: 18px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); transition: transform .35s cubic-bezier(.3, 1.4, .5, 1) }
   input:checked + i { background: var(--p3) } input:checked + i::after { transform: translateX(28px) } input:focus-visible + i { outline: 2px solid var(--ink); outline-offset: 3px }

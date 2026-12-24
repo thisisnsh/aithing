@@ -45,4 +45,4 @@ These questions also need less brilliance than you’d think. “When does the l
 
 The model runs on your iPhone, and works in airplane mode. There’s no account. The code is [open](https://github.com/thisisnsh/aithing). If you connect Google, ChatGPT or your own server, [this list](/how-it-works/#what-leaves) shows what each one gets.
 
-You can still use a big model when you want one. It just can’t go looking through your things. We call the whole idea [private superintelligence](/private-superintelligence/): an AI that’s brilliant about one person, and works only for them.
+You can still use a big model when you want one. It just can’t go looking through your things. We call the whole idea [private super intelligence](/private-super-intelligence/): an AI that’s brilliant about one person, and works only for them.

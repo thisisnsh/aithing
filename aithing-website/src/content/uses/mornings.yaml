@@ -2,10 +2,11 @@ name: Mornings
 order: 6
 art: sunrise
 title: Your day, before it starts happening to you.
+stress: before it starts happening to you.
 seoTitle: A private daily briefing on your iPhone, with AI
 description: Today’s plans, what collides, whose birthday is coming and what’s waiting for a yes. A daily overview made on your iPhone, with nothing sent anywhere.
 summary: What’s on, what clashes, and what’s waiting for you.
-lead: Open it with your coffee. Today’s plans, the two that collide, a birthday next week and three small things it would like to tidy up. Then put the phone away.
+lead: Open it with your coffee. Today’s plans, the two that collide, and who’s waiting for you. Then put the phone away.
 cases: [monday, reply]
 tries: [What’s on today?, What’s next week like?, Who’s still waiting for me?, Whose birthday is next?, When can I go for a run?]
 points:

@@ -2,10 +2,11 @@ name: Make your own
 order: 7
 art: make
 title: Explain a chore once.
+stress: once.
 seoTitle: Build your own private AI tools on iPhone, no code
 description: Describe a chore in a sentence and get a small AI tool that does it with your photos, files and calendar. No code, and it runs on your iPhone.
 summary: Turn a chore into a button, by describing it.
-lead: Write what you want in a sentence. AI Thing turns it into a small tool of your own, which we call a Thing, and runs it whenever you like.
+lead: Write what you want in a sentence. AI Thing turns it into a small tool of your own, and runs it whenever you like.
 cases: [receipts, piles, lisbon]
 tries: [Collect my receipts and warranties, Every photo of a whiteboard with a summary, This week’s events and the files for them, Everything about Lisbon in one place]
 points:

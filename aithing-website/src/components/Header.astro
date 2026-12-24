@@ -1,6 +1,6 @@
 ---
 import Mark from './Mark.astro';
-const links = [['Why private', '/private-superintelligence/'], ['What it does', '/features/'], ['How it works', '/how-it-works/'], ['Models', '/models/'], ['Learn', '/learn/']];
+const links = [['Why', '/private-super-intelligence/'], ['Features', '/features/'], ['Technology', '/how-it-works/'], ['Models', '/models/'], ['Learn', '/learn/']];
 const here = Astro.url.pathname;
 const isHere = (path: string) => here.startsWith(path) || (path === '/learn/' && here.startsWith('/blog/')) || (path === '/features/' && here.startsWith('/use-cases/'));
 ---
@@ -10,13 +10,13 @@ const isHere = (path: string) => here.startsWith(path) || (path === '/learn/' &&
     <nav class="glass wide" aria-label="Main">
       <i class="drop" aria-hidden="true"></i>
       {links.map(([name, path]) => <a href={path} aria-current={isHere(path) ? 'page' : undefined}>{name}</a>)}
-      <a class="get" href="/download/">Get the app</a>
+      <a class="get" href="/download/">Download</a>
     </nav>
     <details class="narrow">
       <summary class="glass" aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8.5h16M4 15.500h10"/></svg></summary>
       <nav class="glass" aria-label="Main">
         {links.map(([name, path]) => <a href={path} aria-current={isHere(path) ? 'page' : undefined}>{name}</a>)}
-        <a class="get" href="/download/">Get the app</a>
+        <a class="get" href="/download/">Download</a>
       </nav>
     </details>
   </div>
@@ -35,13 +35,13 @@ const isHere = (path: string) => here.startsWith(path) || (path === '/learn/' &&
   addEventListener('click', (e) => { if (menu?.open && !menu.contains(e.target as Node)) menu.open = false; });
 </script>
 <style>
-  header { position: sticky; top: 16px; z-index: 20; height: 0 }
+  header { position: sticky; top: 16px; z-index: 20; height: 0; margin-top: 16px }
   /* The page goes out of focus as it slides under the bar. */
   header::before { content: ''; position: fixed; inset: 0 0 auto; height: 128px; pointer-events: none; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); background: linear-gradient(color-mix(in srgb, var(--bg) 55%, transparent), transparent); -webkit-mask: linear-gradient(#000 40%, transparent); mask: linear-gradient(#000 40%, transparent) }
   .wrap { position: relative; display: flex; justify-content: space-between; align-items: flex-start }
   .home, .wide { height: 56px; border-radius: 28px; display: flex; align-items: center; text-decoration: none }
-  .home { padding: 0 20px; gap: 10px; font-weight: 700; font-size: 18px }
-  .wide { position: relative; padding: 0 6px; font-size: 15.5px; font-weight: 500 }
+  .home { padding: 0 20px; gap: 10px; font-weight: 700; font-size: 19px }
+  .wide { position: relative; padding: 0 6px; font-size: 17px; font-weight: 500 }
   .wide a { position: relative; padding: 10px 16px; border-radius: 22px }
   .drop { position: absolute; left: 0; top: 6px; height: 44px; border-radius: 22px; background: color-mix(in srgb, var(--p1) 70%, transparent); opacity: 0; transition: transform .45s cubic-bezier(.3, 1.25, .4, 1), width .45s cubic-bezier(.3, 1.25, .4, 1), opacity .25s }
   .narrow a[aria-current] { color: var(--link); font-weight: 600 }
@@ -51,7 +51,7 @@ const isHere = (path: string) => here.startsWith(path) || (path === '/learn/' &&
   summary { list-style: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; cursor: pointer }
   summary::-webkit-details-marker { display: none }
   .narrow nav { position: absolute; right: 0; top: 62px; width: 250px; border-radius: 30px; padding: 12px; display: grid; background: color-mix(in srgb, var(--bg) 72%, transparent); -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8) }
-  .narrow nav a { padding: 13px 18px; font-size: 18px }
+  .narrow nav a { padding: 13px 18px; font-size: 19px }
   .narrow .get { border-radius: 22px; text-align: center; margin-top: 8px }
   @media (max-width: 860px) { .wide { display: none } .narrow { display: block } }
 </style>

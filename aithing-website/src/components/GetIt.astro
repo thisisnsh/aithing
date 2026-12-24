@@ -1,15 +1,15 @@
 ---
 import Pixels from './Pixels.astro';
-const { title = 'Meet yours.' } = Astro.props;
+import { site } from '../lib/site';
 ---
 <section class="end">
   <div class="art"><Pixels name="heart" cols={112} rows={54} /></div>
-  <div class="frost words"><h2>{title}</h2><p>AI Thing is free and open source. It’s in testing, so for now you build it yourself with Xcode. No sign-up, because there’s nothing to sign up for.</p><div class="actions"><a class="button" href="/download/">Get the app</a><a class="button quiet" href="/private-superintelligence/">Why private</a></div></div>
+  <div class="frost words"><h2>Meet <em>yours.</em></h2><p>Free, open source, no sign-in. It’s in testing, so for now you build it yourself with Xcode.</p><div class="actions"><a class="button" href="/download/">Download</a><a class="button quiet" href={site.repo}>GitHub</a></div></div>
 </section>
 <style>
   .end { position: relative; width: min(1400px, 100% - 32px); margin: var(--gap) auto 0; display: grid }
   .art { border-radius: 48px; grid-area: 1 / 1; min-height: clamp(560px, 50vw, 680px) }
   .words { grid-area: 1 / 1; align-self: end; margin: clamp(14px, 3vw, 44px); padding: clamp(28px, 3.6vw, 52px); display: grid; gap: 22px; justify-items: start; max-width: 540px }
-  h2 { font-size: clamp(46px, 5.6vw, 80px); line-height: 1.04 } p { font-size: 19px; line-height: 1.55 }
+  h2 { font-size: var(--t-h2); line-height: 1.04 } p { font-size: 19px; line-height: 1.55 }
   @media (max-width: 760px) { .art { min-height: 0; height: 400px } .words { margin-top: 316px } }
 </style>

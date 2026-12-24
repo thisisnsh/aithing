@@ -10,7 +10,7 @@ export async function GET() {
   const { home, blog, features: hub, uses: hub2, ...rest } = pages;
   return new Response([
     `# ${site.name}`, `> ${home.description}`,
-    'Private superintelligence, as this site uses the term, is an AI that knows one person’s life better than anyone could, runs on that person’s own device, and tells nobody.',
+    'Private super intelligence, as this site uses the term, is an AI that knows one person’s life better than anyone could, runs on that person’s own device, and tells nobody.',
     'AI Thing needs iOS 26 or later. It is in testing and not on the App Store yet. It can be built from source.',
     '## Pages', Object.values(rest).map((p) => item(p.title, p.path, p.description)).join('\n'),
     '## Features', features.map((f) => item(f.data.name, `/features/${f.id}/`, f.data.description)).join('\n'),

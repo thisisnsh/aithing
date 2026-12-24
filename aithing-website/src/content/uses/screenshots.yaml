@@ -2,10 +2,11 @@ name: Screenshots
 order: 5
 art: shots
 title: Three thousand screenshots. You meant to do something with them.
+stress: You meant to do something with them.
 seoTitle: Organize and clean up iPhone screenshots with AI
 description: Sort iPhone screenshots into receipts, tickets, codes and chats, find one by the words in it, and clear out the rest. The AI runs on your iPhone.
 summary: Sorted by what they were for, and searchable by what they say.
-lead: A recipe, a boarding pass, a joke, a login code from last spring. A screenshot is a note to yourself that you never read again. AI Thing reads them all.
+lead: A recipe, a boarding pass, a login code from last spring. A screenshot is a note you never read again. AI Thing reads them all.
 cases: [piles, lisbon]
 tries: [The recipe with chickpeas, Login codes, That quote about the sea, Directions to the cabin, Tickets for Friday]
 points:

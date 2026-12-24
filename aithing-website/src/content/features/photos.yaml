@@ -2,10 +2,11 @@ name: Photos
 order: 1
 art: mountain
 title: You remember the photo. It knows where it is.
+stress: It knows where it is.
 seoTitle: Find and clean up iPhone photos with private AI
 description: Describe a picture and find it. Clear out duplicates, near-misses, blurry shots and old screenshots. Private AI for your photos that runs on your iPhone.
 summary: Find any picture by describing it, and clear out the copies.
-lead: Describe it the way you’d tell a friend, and there it is. Then let it line up the copies, the near-misses and the blurry ones, until what’s left is the library you meant to have.
+lead: Describe it the way you’d tell a friend, and there it is. Then clear out the copies, the near-misses and the blurry ones.
 cases: [boat, mountain, piles]
 tries: [The dog asleep on the stairs, Whiteboard from the planning meeting, That menu in Rome, Red bicycle by a canal, My parking spot at the airport]
 points:

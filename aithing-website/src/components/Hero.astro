@@ -2,10 +2,11 @@
 // The top of every page but the first: a centered title, and a wide picture that melts into the page.
 import Pixels from './Pixels.astro';
 import Mist from './Mist.astro';
-interface Props { heading: string; lead?: string; art?: string }
-const { heading, lead, art } = Astro.props;
+import { stress } from '../lib/words';
+interface Props { heading: string; lean?: string; lead?: string; art?: string }
+const { heading, lean, lead, art } = Astro.props;
 ---
-<header class="wrap"><slot name="above" /><h1>{heading}</h1>{lead && <p class="lead sub">{lead}</p>}<slot /></header>
+<header class="wrap"><slot name="above" /><h1 set:html={stress(heading, lean)} />{lead && <p class="lead sub">{lead}</p>}<slot /></header>
 {art && <div class="view"><div class="art"><Pixels name={art} cols={132} rows={46} /></div><Mist /></div>}
 <style>
   header { padding-top: clamp(140px, 14vw, 208px); display: grid; gap: 26px; justify-items: center; text-align: center }

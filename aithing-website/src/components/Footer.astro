@@ -4,47 +4,27 @@ import { site } from '../lib/site';
 import Mark from './Mark.astro';
 const features = (await getCollection('features')).sort((a, b) => a.data.order - b.data.order);
 const uses = (await getCollection('uses')).sort((a, b) => a.data.order - b.data.order);
-const themes = [['paper', 'Paper', '#ffffff', '#ff4a1c'], ['dusk', 'Dusk', '#f3e9ea', '#d0406f'], ['ocean', 'Ocean', '#e5eef5', '#1a7fd4'], ['forest', 'Forest', '#e8eee1', '#5aa632']];
 ---
 <footer class="wrap">
   <div class="top">
     <div class="about">
       <a href="/" aria-label="AI Thing, home"><Mark size={46} /></a>
-      <p class="sub small">Private superintelligence.<br />All yours.</p>
-      <fieldset>
-        <legend class="small sub">Color, as in the app</legend>
-        {themes.map(([id, name, a, b]) => <button type="button" data-set={id} aria-label={name} title={name} style={`background: linear-gradient(135deg, ${a} 50%, ${b} 50%)`} />)}
-      </fieldset>
+      <p class="sub small">Private super intelligence<br />on your phone, for you.</p>
     </div>
-    <nav aria-label="What it does"><h2>What it does</h2>{features.map((f) => <a href={`/features/${f.id}/`}>{f.data.name}</a>)}</nav>
-    <nav aria-label="Good for"><h2>Good for</h2>{uses.map((f) => <a href={`/use-cases/${f.id}/`}>{f.data.name}</a>)}</nav>
-    <nav aria-label="Understand it"><h2>Understand it</h2><a href="/private-superintelligence/">Why private</a><a href="/how-it-works/">How it works</a><a href="/models/">Models</a><a href="/learn/">Learn</a><a href="/learn/#glossary">Glossary</a><a href="/blog/">Blog</a></nav>
-    <nav aria-label="Project"><h2>Project</h2><a href="/download/">Get the app</a><a href="/about/">About</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href={site.repo}>GitHub</a><a href="/og/">AI Thing for Mac</a></nav>
+    <nav aria-label="Features"><h2>Features</h2>{features.map((f) => <a href={`/features/${f.id}/`}>{f.data.name}</a>)}</nav>
+    <nav aria-label="Uses"><h2>Uses</h2>{uses.map((f) => <a href={`/use-cases/${f.id}/`}>{f.data.name}</a>)}</nav>
+    <nav aria-label="Learn"><h2>Learn</h2><a href="/private-super-intelligence/">Why</a><a href="/how-it-works/">Technology</a><a href="/models/">Models</a><a href="/learn/">Lessons</a><a href="/learn/#glossary">Glossary</a><a href="/blog/">Blog</a></nav>
+    <nav aria-label="Project"><h2>Project</h2><a href="/download/">Download</a><a href="/about/">About</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href={site.repo}>GitHub</a><a href="/og/">AI Thing for Mac</a></nav>
   </div>
 </footer>
-<script>
-  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-set]');
-  const show = () => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === (document.documentElement.dataset.theme ?? 'paper'))));
-  buttons.forEach((b) => b.addEventListener('click', () => {
-    document.documentElement.dataset.theme = b.dataset.set;
-    try { localStorage.setItem('theme', b.dataset.set!); } catch {}
-    show();
-    dispatchEvent(new Event('theme'));
-  }));
-  show();
-</script>
 <style>
-  footer { margin-top: var(--gap); padding-bottom: 96px }
+  footer { margin-top: var(--gap); padding-bottom: 40px }
   .top { padding-top: 24px; display: grid; grid-template-columns: minmax(210px, 1.6fr) repeat(4, minmax(120px, 1fr)); gap: 56px 24px }
   .about { display: grid; gap: 18px; justify-items: start; align-content: start }
-  nav { display: grid; align-content: start; gap: 2px; font-size: 16px }
+  nav { display: grid; align-content: start; gap: 2px; font-size: 17px }
   nav a { padding: 6px 0; justify-self: start; position: relative; transition: transform .25s steps(4), color .2s }
   nav a::before { content: ''; position: absolute; left: -16px; top: 50%; width: 8px; height: 8px; margin-top: -4px; background: var(--p3); opacity: 0 }
   nav a:hover { transform: translateX(16px); color: var(--link) } nav a:hover::before { opacity: 1 }
-  h2 { font-size: 15px; letter-spacing: -.01em; font-weight: 600; color: var(--sub); padding-bottom: 6px; line-height: 1.4 }
-  fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px }
-  legend { padding: 0 0 10px }
-  button { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); cursor: pointer; padding: 0 }
-  button[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 2px }
+  h2 { font-size: 15px; letter-spacing: -.008em; font-weight: 500; color: var(--sub); padding-bottom: 6px; line-height: 1.4 }
   @media (max-width: 900px) { .top { grid-template-columns: 1fr 1fr } .about { grid-column: 1 / -1 } }
 </style>

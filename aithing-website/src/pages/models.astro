@@ -18,9 +18,9 @@ const faq = [
 ];
 const data = [{ '@type': 'FAQPage', mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }];
 ---
-<Page page="models" name="Models" data={data} heading="A brain that fits in your pocket." lead="The intelligence in AI Thing is a file. You pick it, download it once, and it’s yours. When a better one comes along, you swap it and keep everything it knows about you.">
+<Page page="models" name="Models" data={data} heading="A brain that fits in your pocket." lean="in your pocket." lead="The intelligence in AI Thing is a file. You download it once, and it’s yours. When a better one comes along, you swap it.">
   <section class="wrap section">
-    <div class="stack head"><h2>Four files, drawn to scale</h2><p class="lead sub">Every square is 10 MB. The one to start with takes about as much room as ten minutes of 4K video at 30 frames per second.</p></div>
+    <div class="stack head"><h2>Four files, <em>drawn to scale</em></h2><p class="lead sub">Every square is 10 MB. The one to start with takes about as much room on your iPhone as ten minutes of 4K video.</p></div>
     <div class="scale">{models.map((m) => { const b = block(m.gb); return (
       <article><svg viewBox={`0 0 20 ${b.h}`} aria-hidden="true"><path d={b.d} /></svg><p class="bold job">{m.job}</p><h3>{m.name}</h3><p class="sub">{m.gb} GB, by {m.by}</p><p>{m.text}</p></article>
     ); })}</div>
@@ -28,7 +28,7 @@ const data = [{ '@type': 'FAQPage', mainEntity: faq.map(({ q, a }) => ({ '@type'
   </section>
 
   <section class="section"><div class="hot band"><div class="wrap guests">
-    <h2>Guests get the question. Never the keys.</h2>
+    <h2>Guests get the question. <em>Never the keys.</em></h2>
     <div class="cols">
       <p>A bigger model knows more about the world, and sometimes that’s what you need. You can bring one in, and it stays a guest. It sees what you type and what you attach, after you’ve looked it over.</p>
       <p>It can’t search your photos, open your files or read your mail. Content from Google never goes to it, even if you ask. And nothing switches behind your back: a conversation stays with the model you started it with.</p>
@@ -36,7 +36,7 @@ const data = [{ '@type': 'FAQPage', mainEntity: faq.map(({ q, a }) => ({ '@type'
   </div></div></section>
 
   <section class="wrap section">
-    <h2 class="gap">Which brain for which question?</h2>
+    <h2 class="gap">Which brain for <em>which question?</em></h2>
     <div class="which">
       <div><p class="bold accent">Yours, on the iPhone</p><ul><li>When does my lease end?</li><li>Which of these photos is sharp?</li><li>Who’s waiting for my reply?</li><li>What do I need for Friday?</li></ul><p class="sub">Anything about you. It’s the only one allowed to look, and it works offline.</p></div>
       <div><p class="bold accent">Your own computer</p><ul><li>Rewrite this contract in plain words</li><li>Go through these 40 pages with me</li><li>Something private, but hard</li></ul><p class="sub">Run <a href="/blog/ollama-on-iphone/">Ollama</a> or any server in the OpenAI format. Unencrypted connections are allowed only on your own network.</p></div>
@@ -49,9 +49,9 @@ const data = [{ '@type': 'FAQPage', mainEntity: faq.map(({ q, a }) => ({ '@type'
 </Page>
 <style>
   .head { margin-bottom: 52px } .gap { margin-bottom: 40px }
-  .scale { display: grid; gap: 48px 32px; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); align-items: end } article { display: grid; gap: 6px; grid-template-rows: subgrid; grid-row: span 5; row-gap: 6px } svg { width: 100%; max-width: 250px; fill: var(--p3); align-self: end; display: block; margin-bottom: 16px } article:first-child svg { fill: var(--p2) } h3 { font-size: 26px } .job { color: var(--sub) } .note { padding-top: 48px }
-  .guests { padding-block: clamp(76px, 9vw, 136px) } .guests h2 { font-size: clamp(44px, 7.6vw, 104px); line-height: 1.04; letter-spacing: -.037em; max-width: 9em } .cols { display: grid; gap: 20px 64px; font-size: 20px; padding-top: 48px; max-width: 980px } @media (min-width: 760px) { .cols { grid-template-columns: 1fr 1fr } }
-  .which { display: grid; gap: 56px 48px; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)) } .which ul { list-style: none; padding: 14px 0 18px } .which li { font-size: 24px; line-height: 1.2; letter-spacing: -.023em; font-weight: 600; padding: 13px 0; border-top: 1px solid var(--line) } .accent { font-size: 20px } .accent::before { content: ''; display: inline-block; width: 12px; height: 12px; background: var(--p3); margin-right: 10px }
+  .scale { display: grid; gap: 48px 32px; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); align-items: end } article { display: grid; gap: 6px; grid-template-rows: subgrid; grid-row: span 5; row-gap: 6px } svg { width: 100%; max-width: 250px; fill: var(--p3); align-self: end; display: block; margin-bottom: 16px } article:first-child svg { fill: var(--p2) } h3 { font-size: var(--t-m) } .job { color: var(--sub) } .note { padding-top: 48px }
+  .guests { padding-block: clamp(76px, 9vw, 136px) } .guests h2 { font-size: var(--t-xl); line-height: 1.04; letter-spacing: -.026em; max-width: 9em } .cols { display: grid; gap: 20px 64px; font-size: 19px; padding-top: 48px; max-width: 980px } @media (min-width: 760px) { .cols { grid-template-columns: 1fr 1fr } }
+  .which { display: grid; gap: 56px 48px; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)) } .which ul { list-style: none; padding: 14px 0 18px } .which li { font-size: var(--t-m); line-height: 1.2; letter-spacing: -.018em; font-weight: 400; padding: 13px 0; border-top: 1px solid var(--line) } .accent { font-size: 19px } .accent::before { content: ''; display: inline-block; width: 12px; height: 12px; background: var(--p3); margin-right: 10px }
   .pair { display: grid; gap: 28px } @media (min-width: 900px) { .pair { grid-template-columns: 1fr 1.8fr; gap: 64px } }
-  .deep { list-style: none; padding: 0; display: grid; gap: 24px; font-size: clamp(25px, 3.1vw, 40px); letter-spacing: -.026em; line-height: 1.25 }
+  .deep { list-style: none; padding: 0; display: grid; gap: 24px; font-size: var(--t-l); letter-spacing: -.018em; line-height: 1.25 }
 </style>

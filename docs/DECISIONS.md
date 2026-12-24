@@ -233,9 +233,11 @@ aithing.dev has the app's feel without copying its screens. These rules are for 
 | Large text arrives as loose pixels that settle while the words float up | The pictures already do it | Owner |
 | No color picker in the footer. The site has one accent | It distracted | Owner |
 | No italics. Headings are heavy, and the phrase you'd stress is lighter and in color. Typed words are regular, labels small and quiet | Contrast without slanted text | Owner |
-| The headline is “Private super intelligence for you. Running on your phone.” | It says what it is and where it runs | Owner |
-| Free, open source, no sign-in, no server and works offline stand under the first picture | They're worth showing off | Owner |
-| One word per item in the header, and subheadings of a line or two | Easier to scan | Owner |
+| The headline is “Private super intelligence on your phone, for you.” | It says what it is, where it runs and for whom | Owner |
+| Free, open source, no sign-in, no server and works offline stand in one plain line under the first picture | They're worth showing off, and bullets looked bad | Owner |
+| “In testing. Not on the App Store yet.” is a bar at the top of every page | Nobody should be misled by the Download button | Owner |
+| One word per item in the header. Subheadings fill at least two lines | Shorter ones looked too small | Owner |
+| On the stage, everything in an answer sits on one grid with shared edges, gaps and corners. Only the mess is a mess | It should look designed | Owner |
 | Every page ends with the logo in pixels, with a heartbeat | The owner asked for a pulsing logo under the footer | Owner |
 | The picture turns from a mind into a heart and a phone | It shows whose intelligence it is, and where it lives | Builder |
 

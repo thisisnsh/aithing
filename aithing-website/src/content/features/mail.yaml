@@ -2,10 +2,11 @@ name: Mail
 order: 4
 art: mail
 title: Two hundred emails. Two that need you.
+stress: Two that need you.
 seoTitle: Private AI for Gmail on iPhone, read only
 description: Find bookings, deadlines and people waiting for a reply in your Gmail. It’s read only, and the AI that reads your mail runs on your iPhone, not in a cloud.
 summary: Find the people waiting for you, and the dates that matter.
-lead: An inbox sorts by time. You care about who’s waiting and what’s due. Tap once, and AI Thing goes through the last 30 days and comes back with a short list.
+lead: An inbox sorts by time. You care about who’s waiting and what’s due. One tap turns the last 30 days into a short list.
 cases: [reply, lisbon]
 tries: [Who’s still waiting for me?, When does my hotel booking start?, What did the landlord ask for?, Did the school write back?, Order number for the lamp]
 points:

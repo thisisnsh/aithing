@@ -27,7 +27,7 @@ export const items: Item[] = [
   { id: 'dog', kind: 'photo', art: 'dog' },
   { id: 'm4', kind: 'photo', art: 'mountain', variant: 4 },
   { id: 'sam', kind: 'person', name: 'Sam' },
-  { id: 'rec1', kind: 'shot', title: 'Harbor Hardware', lines: ['Screws    8.40', 'Paint    31.90', 'Total    40.30'] },
+  { id: 'rec1', kind: 'shot', title: 'Hardware', lines: ['Screws    8.40', 'Paint    31.90', 'Total    40.30'] },
   { id: 'mLand', kind: 'mail', from: 'Landlord', text: 'Please confirm by the 5th' },
   { id: 'm5', kind: 'photo', art: 'mountain' },
   { id: 'hotel', kind: 'doc', name: 'booking.pdf', better: 'Hotel in Lisbon.pdf', title: 'Hotel Aurora', lines: ['January 9 to 14', 'Check-in from 3 PM', 'Breakfast included'], mark: 1 },

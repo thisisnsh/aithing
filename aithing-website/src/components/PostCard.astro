@@ -13,7 +13,7 @@ const { post, heading: H = 'h3', large = false } = Astro.props;
   a { display: grid; gap: 24px }
   .art { aspect-ratio: 3 / 2; border-radius: 34px }
   .words { display: grid; gap: 10px; padding-inline: 6px }
-  :is(h2, h3) { font-size: 24px; line-height: 1.26; letter-spacing: -.018em; transition: color .2s; animation: none } a:hover :is(h2, h3) { color: var(--link) }
-  .large :is(h2, h3) { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.14; letter-spacing: -.026em }
+  :is(h2, h3) { font-size: var(--t-m); line-height: 1.26; letter-spacing: -.008em; transition: color .2s; animation: none } a:hover :is(h2, h3) { color: var(--link) }
+  .large :is(h2, h3) { font-size: var(--t-l); line-height: 1.14; letter-spacing: -.018em }
   @media (min-width: 800px) { .large a { grid-template-columns: 1.3fr 1fr; gap: 64px; align-items: center } }
 </style>

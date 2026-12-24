@@ -2,10 +2,11 @@ name: Paperwork
 order: 4
 art: contract
 title: You signed it. It remembers what it said.
+stress: It remembers what it said.
 seoTitle: Ask questions about leases and contracts, privately
 description: Ask your lease, insurance or contract a question and get the answer with the page it came from. The AI reads your documents on your iPhone, not in a cloud.
 summary: Ask your lease a question, and get the page it’s on.
-lead: Leases, policies, contracts, that letter from the city. You keep them because you might need them, and dread the day you do. Ask instead of reading.
+lead: Leases, policies, contracts, that letter from the city. You keep them for the day you need them. On that day, ask instead of reading.
 cases: [lease, scans]
 tries: [When does my lease end?, How much notice do I have to give?, Does my insurance cover a stolen bike?, When does my passport expire?, What’s my customer number for the electricity?]
 points:

@@ -14,21 +14,21 @@ const data = [
   { '@type': 'DefinedTermSet', '@id': `${url}#glossary`, name: 'Glossary of on-device AI', url: `${url}#glossary`, hasDefinedTerm: glossary.map((g) => ({ '@type': 'DefinedTerm', name: g.term, description: g.text, url: `${url}#${g.id}` })) },
 ];
 ---
-<Page page="learn" name="Learn" data={data} heading="How does it even fit in there?" lead="A phone that reads, searches and answers without the internet sounds like a trick. It isn’t, and you don’t need any math to understand it. Seven lessons, two or three minutes each.">
+<Page page="learn" name="Learn" data={data} heading="How does it even fit in there?" lean="fit in there?" lead="A phone that reads, searches and answers without the internet sounds like a trick. Here’s how it’s done, in seven short lessons.">
   <section class="wrap section"><h2 class="skip">The lessons</h2>
     <ol class="lessons">{lessons.map((l) => <li><a class="row" href={`/blog/${l.id}/`}><span class="n" aria-hidden="true">{l.data.lesson}</span><div class="art"><Pixels name={l.data.art} cols={42} rows={28} /></div><div class="words"><h3>{l.data.title}</h3><p class="sub">{l.data.description}</p><p class="small sub">{minutes(l.body)} min</p></div></a></li>)}</ol>
   </section>
   <section class="wrap section"><h2 class="gap">Quick answers</h2><div class="posts">{answers.map((post) => <PostCard {post} />)}</div></section>
   <section class="wrap section" id="glossary">
-    <div class="stack gap"><h2>The words, in plain words</h2><p class="lead sub">Everything people say about AI on phones, translated.</p></div>
+    <div class="stack gap"><h2>The words, <em>in plain words</em></h2><p class="lead sub">Tokens, embeddings, quantization. Everything people say about AI on phones, translated into words you’d use at dinner.</p></div>
     <dl>{glossary.map((g) => <div id={g.id}><dt>{g.term}</dt><dd>{g.text}{g.link && <> <a href={g.link[1]}>{g.link[0]}</a></>}</dd></div>)}</dl>
   </section>
 </Page>
 <style>
   .gap { margin-bottom: clamp(40px, 5vw, 72px) }
   .lessons { list-style: none; padding: 0; display: grid; gap: clamp(48px, 5vw, 72px) } .lessons a { display: grid; gap: 22px 48px; align-items: center } .lessons .art { aspect-ratio: 3 / 2; border-radius: 28px }
-  .n { font-size: clamp(56px, 8vw, 108px); line-height: .8; font-weight: 700; letter-spacing: -.044em; color: var(--p3) } .words { display: grid; gap: 8px } .lessons h3 { font-size: clamp(25px, 2.9vw, 36px); line-height: 1.1; letter-spacing: -.024em }
+  .n { font-size: var(--t-xl); line-height: .8; font-weight: 700; letter-spacing: -.026em; color: var(--p3) } .words { display: grid; gap: 8px } .lessons h3 { font-size: var(--t-m); line-height: 1.1; letter-spacing: -.018em }
   @media (min-width: 760px) { .lessons a { grid-template-columns: 90px 300px 1fr } } @media (max-width: 759px) { .lessons a { grid-template-columns: 56px 1fr } .words { grid-column: 1 / -1 } }
   .posts { display: grid; gap: 72px clamp(24px, 3vw, 44px); grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)) }
-  dl { margin: 0; display: grid; gap: 44px 88px } dl div { scroll-margin-top: 110px } dl div:target { box-shadow: inset 6px 0 var(--p3); padding-left: 22px } dt { font-size: 21px; font-weight: 700; letter-spacing: -.017em } dd { color: var(--sub); font-size: 18px; padding-top: 6px } dd a { color: var(--ink) } @media (min-width: 860px) { dl { grid-template-columns: 1fr 1fr } }
+  dl { margin: 0; display: grid; gap: 44px 88px } dl div { scroll-margin-top: 110px } dl div:target { box-shadow: inset 6px 0 var(--p3); padding-left: 22px } dt { font-size: 22px; font-weight: 700; letter-spacing: -.008em } dd { color: var(--sub); font-size: 19px; padding-top: 6px } dd a { color: var(--ink) } @media (min-width: 860px) { dl { grid-template-columns: 1fr 1fr } }
 </style>

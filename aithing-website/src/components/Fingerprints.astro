@@ -34,14 +34,14 @@ const first = data.queries[0];
 <style>
   .prints { display: grid; gap: 20px }
   .asks { display: flex; flex-wrap: wrap; gap: 8px }
-  button { font: inherit; font-size: 16px; line-height: 1.25; text-align: left; border: 0; cursor: pointer; color: var(--ink); background: var(--fill); min-height: 46px; padding: 8px 18px; border-radius: 23px } button:hover { background: var(--p1) }
+  button { font: inherit; font-size: 17px; line-height: 1.25; text-align: left; border: 0; cursor: pointer; color: var(--ink); background: var(--fill); min-height: 46px; padding: 8px 18px; border-radius: 23px } button:hover { background: var(--p1) }
   button[aria-pressed=true] { background: var(--p3); color: var(--on-p); font-weight: 600 }
   .panel { padding: clamp(20px, 3vw, 36px); display: grid; gap: 24px }
   .you { display: grid; grid-template-columns: 112px 1fr; gap: 20px; align-items: center } .you .art { height: 112px; border-radius: 14px }
-  .typed { font-size: clamp(22px, 2.6vw, 32px); font-weight: 700; letter-spacing: -.022em; line-height: 1.15; padding: 2px 0 6px }
+  .typed { font-size: var(--t-m); font-weight: 700; letter-spacing: -.018em; line-height: 1.15; padding: 2px 0 6px }
   ol { list-style: none; padding: 0; display: grid; gap: 6px }
-  li { display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; background: var(--bg); border-radius: 18px; padding: 8px 16px 8px 8px; font-size: 16px; line-height: 1.35 } li .art { width: 44px; height: 44px; border-radius: 10px }
-  .what { min-width: 0 } .what b { display: block } .what .sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px }
+  li { display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; background: var(--bg); border-radius: 18px; padding: 8px 16px 8px 8px; font-size: 17px; line-height: 1.35 } li .art { width: 44px; height: 44px; border-radius: 10px }
+  .what { min-width: 0 } .what b { display: block } .what .sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px }
   .score { font-variant-numeric: tabular-nums; font-weight: 600 } .best { box-shadow: 0 0 0 2px var(--p3) } li:not(.best) { opacity: .72 }
   .said { min-height: 3em }
   @media (min-width: 900px) { .panel { grid-template-columns: 1fr 1.5fr; column-gap: 48px } .you { grid-template-columns: 1fr; align-content: center } .you .art { width: 192px; height: 192px } .said { grid-column: 1 / -1; min-height: 1.5em } }
