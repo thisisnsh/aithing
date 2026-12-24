@@ -9,7 +9,7 @@ struct HomeView: View {
     @State private var opened: Suggestion?
 
     private var enabled: [ThingContract] {
-        ThingContract.builtIn.filter(model.isEnabled)
+        Things.registry.contracts.filter(model.isEnabled)
     }
 
     var body: some View {
@@ -111,7 +111,7 @@ private struct NeedsAccessSection: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let waiting = ThingContract.builtIn.filter {
+        let waiting = Things.registry.contracts.filter {
             model.isEnabled($0) && [.needsAccess, .blocked].contains(model.status(of: $0))
         }
         if !waiting.isEmpty {

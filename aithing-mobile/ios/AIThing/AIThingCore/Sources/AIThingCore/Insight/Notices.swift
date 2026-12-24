@@ -31,7 +31,7 @@ public enum Notices {
 
     /// One notification for everything new. Nil if there's nothing worth it.
     /// `last` is when the previous one went out.
-    public static func digest(_ new: [Suggestion], last: Date?, now: Date = .now, calendar: Calendar = .current) -> Notice? {
+    public static func digest(_ new: [Suggestion], things: ThingRegistry, last: Date?, now: Date = .now, calendar: Calendar = .current) -> Notice? {
         let worth = new.filter { $0.confidence >= .likely }
         let urgent = worth.compactMap { suggestion in suggestion.due.map { (suggestion, $0) } }
             .filter { $0.1 > now && $0.1 < now.addingTimeInterval(36 * 3_600) }.min { $0.1 < $1.1 }
@@ -40,7 +40,7 @@ public enum Notices {
             if time < due {
                 let day = calendar.isDate(due, inSameDayAs: time) ? "today" : "tomorrow"
                 return Notice(
-                    title: suggestion.kind.thing.flatMap(ThingContract.named)?.name ?? "AI Thing",
+                    title: things.thing(for: suggestion.kind)?.name ?? "AI Thing",
                     body: "Something needs a look before \(due.formatted(date: .omitted, time: .shortened)) \(day).",
                     date: time > now ? time : nil, target: .suggestion(suggestion.id))
             }
@@ -49,11 +49,11 @@ public enum Notices {
         let time = awake(max(now, (last ?? .distantPast).addingTimeInterval(usualGap)), calendar)
         let open = worth.filter { $0.due.map { $0 > time } ?? true }
         guard let first = open.first else { return nil }
-        var things: [String] = []
-        for name in open.map({ $0.kind.thing.flatMap(ThingContract.named)?.name ?? "your Things" }) where !things.contains(name) { things.append(name) }
+        var names: [String] = []
+        for name in open.map({ things.thing(for: $0.kind)?.name ?? "your Things" }) where !names.contains(name) { names.append(name) }
         return Notice(
             title: "AI Thing",
-            body: "\(open.count == 1 ? "A new suggestion" : "\(open.count) new suggestions") for \(things.formatted(.list(type: .and))).",
+            body: "\(open.count == 1 ? "A new suggestion" : "\(open.count) new suggestions") for \(names.formatted(.list(type: .and))).",
             date: time > now ? time : nil, target: open.count == 1 ? .suggestion(first.id) : .home)
     }
 

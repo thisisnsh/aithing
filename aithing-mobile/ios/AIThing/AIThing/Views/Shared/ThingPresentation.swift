@@ -1,19 +1,6 @@
 import AIThingCore
 import SwiftUI
 
-extension ThingContract {
-    var symbol: String {
-        switch id {
-        case .photos: "photo.on.rectangle"
-        case .files: "folder"
-        case .calendar: "calendar"
-        case .mail: "envelope"
-        case .google: "person.crop.circle.badge.checkmark"
-        default: "square.dashed"
-        }
-    }
-}
-
 extension ThingStatus {
     var label: String {
         switch self {

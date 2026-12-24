@@ -11,7 +11,6 @@ final class Services {
     let models: ModelStore
     let indexer: Indexer
     let actions: ActionRunner
-    let calendar = CalendarSource()
     let chatGPT: ChatGPTSession
     private let signIn = ChatGPTSignIn()
     private(set) var chatGPTAccount: ChatGPT.Credentials?
@@ -42,14 +41,14 @@ final class Services {
     /// Suggestions are looked for once per launch and after something changed.
     @ObservationIgnored private var needsInsights = true
     @ObservationIgnored private var mailTask: Task<Void, any Error>?
-    @ObservationIgnored private var albumLabels: (space: EmbeddingSpace, vectors: [String: [Float]])?
+    @ObservationIgnored private var phraseVectors: (space: EmbeddingSpace, phrases: [String: String], vectors: [String: [Float]])?
 
     init(app: AppModel, directory: URL) throws {
         self.app = app
         library = try Library(url: directory.appending(path: "library.sqlite"))
         models = ModelStore(directory: directory.appending(path: "Models"), runtime: ModelRuntime())
-        indexer = Indexer(library: library, models: models, calendar: calendar)
-        actions = ActionRunner(library: library, calendar: calendar) { [unowned app] in app.folders.map(\.folder) }
+        indexer = Indexer(library: library, models: models, connectors: app.connectors)
+        actions = ActionRunner(library: library, connectors: app.connectors, tools: Things.registry.tools)
         let saved = Keychain.read(ChatGPT.providerID).flatMap {
             try? JSONDecoder().decode(ChatGPT.Credentials.self, from: $0)
         }
@@ -68,7 +67,7 @@ final class Services {
             .googleDrive: GoogleDriveSource(session: google), .googleTasks: GoogleTasksSource(session: google),
             .googleContacts: GoogleContactsSource(session: google),
         ]
-        engine = Engine(library: library, live: live)
+        engine = Engine(library: library, things: Things.registry, live: live)
         googleAccounts = Self.accounts(account)
         changed.action = { [weak self] in await self?.googleSessionChanged() }
         indexer.onFinished = { [weak self] didChange, reason in await self?.finishedAnalysis(didChange, reason) }
@@ -87,18 +86,17 @@ final class Services {
     /// `startedByUser` for something the user just did, such as turning on a Thing.
     func analyze(_ reason: Indexer.Reason, startedByUser: Bool = false) {
         guard !app.scope.readableSources.isEmpty else { return }
-        indexer.start(reason, startedByUser: startedByUser || reason == .requested) { [unowned app] in
-            Indexer.Input(
-                sources: app.scope.readableSources, folders: app.folders.filter(\.isReachable).map(\.folder),
-                hiddenCalendars: app.settings.hiddenCalendars, scope: app.scope)
-        }
+        indexer.start(reason, startedByUser: startedByUser || reason == .requested) { [unowned app] in app.scope.readableSources }
     }
+
+    /// What may be read or suggested has changed.
+    func scopeChanged() { needsInsights = true }
 
     private func finishedAnalysis(_ didChange: Bool, _ reason: Indexer.Reason) async {
         needsInsights = needsInsights || didChange
         if reason == .brief, !Task.isCancelled {
             // Working out everything takes longer than iOS gives here, so the rest waits.
-            if didChange { await refreshConflicts() }
+            if didChange { await refreshSuggestions(isBrief: true) }
             return await refreshHome()
         }
         // A stopped pass is picked up again later, and suggestions wait until then.
@@ -111,75 +109,40 @@ final class Services {
         await refreshHome()
     }
 
-    private func refreshConflicts() async {
-        guard app.scope.readableSources.contains(.nativeCalendar),
-              let events = try? await library.resources(SearchFilter(sources: [.nativeCalendar], after: .now)) else { return }
-        try? await library.replacePending(Schedule.conflictSuggestions(events), of: [.conflict])
-    }
-
-    private func refreshSuggestions() async {
-        do {
-            let sources = app.scope.readableSources
-            let photos = sources.contains(.photos) ? try await library.resources(SearchFilter(sources: [.photos])) : []
-            let files = sources.contains(.files) ? try await library.resources(SearchFilter(sources: [.files])) : []
-            let events = sources.contains(.nativeCalendar) ? try await library.resources(SearchFilter(sources: [.nativeCalendar])) : []
-            let vectors = if let space = models.embedder()?.space, !photos.isEmpty {
-                try await library.vectors(source: .photos, space: space)
-            } else { [ResourceReference: [Float]]() }
-
-            // Dates in old items are mostly in the past, so only recent ones are read.
-            let recent = Date.now.addingTimeInterval(-120 * 86_400)
-            let readable = (files + photos.filter { $0.kind == .screenshot }).filter { ($0.modified ?? $0.created ?? .distantPast) > recent }
-            var texts: [(Resource, String)] = []
-            for resource in readable.prefix(400) {
-                texts.append((resource, try await library.text(of: resource.reference, limit: 8_000)))
+    /// Asks every Thing that is on. One that fails doesn't take the others with it.
+    private func refreshSuggestions(isBrief: Bool = false) async {
+        let context = SuggestionContext(
+            library: library, scope: app.scope, space: models.embedder()?.space,
+            albums: { await Task.detached { PhotoSource.contentsOfAlbums() }.value },
+            embed: { [weak self] in await self?.vectors(for: $0) ?? [:] })
+        for thing in app.scope.activeThings {
+            guard let module = Things.registry.module(thing.id) else { continue }
+            do {
+                if isBrief {
+                    guard !module.urgentKinds.isEmpty else { continue }
+                    try await library.replacePending(try await module.urgentSuggestions(from: context), of: module.urgentKinds)
+                } else {
+                    try await library.replacePending(try await module.suggestions(from: context), of: module.kinds)
+                }
+            } catch is CancellationError { return } catch {
+                app.alert = "Suggestions for \(thing.name) couldn’t be updated. \(error.localizedDescription)"
             }
-            for file in files where Organizer.fileName(for: file, text: "Example text") != nil && !texts.contains(where: { $0.0.id == file.id }) {
-                texts.append((file, try await library.text(of: file.reference, limit: 1_000)))
-            }
-            let canAddEvents = sources.contains(.nativeCalendar)
-            let shots = photos.isEmpty ? [] : try await library.texts(of: .screenshot)
-            let labels = vectors.isEmpty ? [:] : await albumLabelVectors()
-            let fileVectors = if let space = models.embedder()?.space, !files.isEmpty {
-                try await library.vectors(source: .files, space: space)
-            } else { [ResourceReference: [Float]]() }
-            let found = await Task.detached { [texts] in
-                let albums = photos.isEmpty ? [] : PhotoSource.contentsOfAlbums()
-                let trips = Organizer.trips(photos, events: events, albums: albums)
-                // A photo from a trip isn't offered for a second album as well.
-                let onTrips = Set(trips.flatMap(\.evidence))
-                let atHome = photos.filter { !onTrips.contains($0.reference) }
-                return Organizer.duplicatePhotos(photos) + Organizer.similarPhotos(photos, vectors: vectors)
-                    + Organizer.blurryPhotos(photos) + trips
-                    + Organizer.eventAlbums(atHome, events: events, albums: albums)
-                    + Organizer.lookAlikeAlbums(atHome, vectors: vectors, labels: labels, albums: albums)
-                    + Organizer.albumAdditions(photos, albums: albums, vectors: vectors)
-                    + Organizer.screenshots(shots.map { ($0.resource, ScreenshotCategory(text: $0.text)) }, albums: albums)
-                    + Organizer.duplicateFiles(files) + Organizer.fileGroups(files, vectors: fileVectors)
-                    + texts.filter { $0.0.kind == .document }.compactMap { Organizer.fileName(for: $0.0, text: $0.1) }
-                    + (canAddEvents ? texts.flatMap { Organizer.events(in: $0.0, text: $0.1, existing: events) } : [])
-                    + Schedule.conflictSuggestions(events.filter { ($0.ends ?? .distantPast) > .now })
-            }.value
-            try await library.replacePending(found, of: Set(SuggestionKind.allCases).subtracting([.custom, .preparation]))
-            if app.settings.usesPersonalization {
-                try await library.inferPreferences()
-                try await library.inferPeople(scope: app.scope)
-            }
-        } catch {
-            app.alert = "Suggestions couldn’t be updated. \(error.localizedDescription)"
         }
+        guard !isBrief, app.settings.usesPersonalization else { return }
+        try? await library.inferPreferences(things: Things.registry)
+        try? await library.inferPeople(scope: app.scope)
     }
 
     /// Made once per launch, and only while the app is open, because it needs the GPU.
-    private func albumLabelVectors() async -> [String: [Float]] {
+    private func vectors(for phrases: [String: String]) async -> [String: [Float]] {
         guard app.isActive, let embedder = models.embedder(.background) else { return [:] }
-        if let albumLabels, albumLabels.space == embedder.space { return albumLabels.vectors }
+        if let phraseVectors, phraseVectors.space == embedder.space, phraseVectors.phrases == phrases { return phraseVectors.vectors }
         var vectors: [String: [Float]] = [:]
-        for (name, query) in AlbumLabel.queries {
+        for (name, query) in phrases {
             guard let vector = try? await embedder.embed(query: query) else { return [:] }
             vectors[name] = vector
         }
-        albumLabels = (embedder.space, vectors)
+        phraseVectors = (embedder.space, phrases, vectors)
         return vectors
     }
 
@@ -197,7 +160,7 @@ final class Services {
 
     /// A change to start from for an event that the user wants to move. Nil if it's gone.
     func moveDraft(for reference: ResourceReference) -> ActionDraft? {
-        guard reference.source == .nativeCalendar, let event = calendar.event(reference.identifier), event.calendar.allowsContentModifications,
+        guard reference.source == .nativeCalendar, let event = app.calendar.event(reference.identifier), event.calendar.allowsContentModifications,
               !event.isAllDay else { return nil }
         return .moveEvent(reference, start: event.startDate, end: event.endDate, span: event.hasRecurrenceRules ? .this : nil)
     }
@@ -391,7 +354,7 @@ final class Services {
                 ? Google.SignInError.clientNotAccepted : failures.first?.1 ?? Google.SignInError.accessNotGranted
         }
         for source in googleAccounts.keys { googleProblems[source] = nil }
-        app.update { $0.enableThings(for: Set(googleAccounts.keys)) }
+        app.update { $0.enableThings(for: Set(googleAccounts.keys), things: Things.registry) }
         app.googleChanged()
         return problems
     }
@@ -475,7 +438,7 @@ final class Services {
     // MARK: Custom Things
 
     func save(_ thing: CustomThing) async throws {
-        try thing.validate()
+        try thing.validate(things: Things.registry)
         try await library.save(thing)
         customThings = try await library.customThings()
     }
@@ -616,7 +579,7 @@ final class Services {
         for reminder in Notices.reminders(briefing?.preparations ?? []) { await Notifications.add(reminder, isPlanned: true) }
         var history = await noticeHistory()
         let new = history.new(suggestions)
-        guard let notice = Notices.digest(new, last: history.lastSent()) else { return }
+        guard let notice = Notices.digest(new, things: Things.registry, last: history.lastSent()) else { return }
         await Notifications.add(notice, isPlanned: notice.date != nil)
         history.planned(new, at: notice.date ?? .now)
         try? await library.setState(history, for: "notices")

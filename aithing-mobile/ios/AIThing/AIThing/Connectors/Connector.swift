@@ -1,0 +1,88 @@
+import AIThingCore
+import AIThingRuntime
+import Foundation
+
+/// Where data on this iPhone comes from: the permission for it, reading it, and changing it.
+/// Several Things can use the same one. What lives in an account is a `LiveSource` instead,
+/// which can only be searched.
+@MainActor
+protocol Connector {
+    var source: SourceKind { get }
+    func authorization() -> SourceAuthorization
+    /// Shows the system prompt if it hasn't been answered yet.
+    func request() async -> SourceAuthorization
+    /// Brings the index up to date. Returns whether anything changed.
+    func read(_ pass: ReadingPass) async throws -> Bool
+    /// Vectors for an item, one for each part of it. Nil if it can't be read.
+    func vectors(for item: Resource, _ embedder: LocalEmbedder, _ library: Library) async throws -> [[Float]]?
+    /// How many items to take at once while making vectors.
+    var batch: Int { get }
+    /// Work that needs everything else to be done first.
+    func finish(_ pass: ReadingPass, space: EmbeddingSpace?) async throws
+
+    /// Items that are there but couldn't be opened.
+    func unreadable(_ library: Library) async throws -> Int
+
+    /// Reads the source and says exactly what a change would do. Changes nothing.
+    func describe(_ draft: ActionDraft) async throws -> ChangeDescription
+    /// Makes a change that was approved and has just been described again.
+    func perform(_ proposal: ActionProposal, _ library: Library) async throws -> ActionRunner.Outcome
+}
+
+/// What a change would do to the source as it is now.
+struct ChangeDescription {
+    var call: ToolCall
+    var targets: [String]
+    let effect: String
+    let revision: String
+}
+
+/// One look through a source. The indexer decides when it has to stop.
+@MainActor
+struct ReadingPass {
+    let library: Library
+    let checkpoint: @MainActor () throws -> Void
+    let progress: @MainActor (_ done: Int, _ total: Int) async -> Void
+    /// Reports something that couldn't be read, without stopping the rest.
+    let problem: @MainActor (String) -> Void
+}
+
+extension Connector {
+    var batch: Int { 16 }
+
+    func vectors(for item: Resource, _ embedder: LocalEmbedder, _ library: Library) async throws -> [[Float]]? {
+        let texts = try await library.chunkTexts(of: item.reference)
+        var all: [[Float]] = []
+        for start in stride(from: 0, to: texts.count, by: 16) {
+            try Task.checkCancellation()
+            all += try await embedder.embed(documents: texts[start..<min(start + 16, texts.count)].map { (item.title, $0) })
+        }
+        return all
+    }
+
+    func finish(_ pass: ReadingPass, space: EmbeddingSpace?) async throws {}
+    func unreadable(_ library: Library) async throws -> Int { 0 }
+
+    func describe(_ draft: ActionDraft) async throws -> ChangeDescription {
+        throw ActionRefusal.invalid(.unknownTool(draft.call.tool))
+    }
+
+    func perform(_ proposal: ActionProposal, _ library: Library) async throws -> ActionRunner.Outcome {
+        throw ActionRefusal.invalid(.unknownTool(proposal.call.tool))
+    }
+}
+
+extension [String: ArgumentValue] {
+    func string(_ key: String) -> String {
+        if case .string(let value)? = self[key] { value } else { "" }
+    }
+
+    func strings(_ key: String) -> [String] {
+        if case .strings(let value)? = self[key] { value } else { [] }
+    }
+
+    func date(_ key: String) throws -> Date {
+        if case .date(let value)? = self[key] { return value }
+        throw CocoaError(.coderInvalidValue)
+    }
+}

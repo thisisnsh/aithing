@@ -1,19 +1,16 @@
 import Foundation
 
-public enum SuggestionKind: String, CaseIterable, Codable, Sendable {
-    case duplicatePhotos, similarPhotos, blurryPhotos, album, screenshots
-    case duplicateFiles, fileName, fileGroup
-    case conflict, newEvent, preparation, custom
+/// What a suggestion is about. Each Thing has its own kinds, and the database keeps them, so
+/// one from a Thing that is gone still loads.
+public struct SuggestionKind: RawRepresentable, Hashable, Codable, Sendable {
+    public let rawValue: String
 
-    /// The Thing it's listed under on Home. Nil for the user's own Things.
-    public var thing: ThingID? {
-        switch self {
-        case .duplicatePhotos, .similarPhotos, .blurryPhotos, .album, .screenshots: .photos
-        case .duplicateFiles, .fileName, .fileGroup: .files
-        case .conflict, .newEvent, .preparation: .calendar
-        case .custom: nil
-        }
+    public init(rawValue: String) {
+        self.rawValue = rawValue
     }
+
+    /// From one of the user's own Things.
+    public static let custom = SuggestionKind(rawValue: "custom")
 }
 
 public enum Confidence: Int, Codable, Sendable, Comparable {
@@ -83,17 +80,15 @@ public struct FeedbackProfile: Equatable, Sendable {
         dismissedInARow[kind] ?? 0 >= 4
     }
 
-    public func rank(_ suggestions: [Suggestion], now: Date = .now) -> [Suggestion] {
+    /// `importance` is how early a kind comes before anything is known about the user.
+    public func rank(
+        _ suggestions: [Suggestion], importance: (SuggestionKind) -> Double = { _ in 1 }, now: Date = .now
+    ) -> [Suggestion] {
         suggestions.filter { !isSuppressed($0.kind) }
             .map { suggestion -> (Suggestion, Double) in
-                let base = switch suggestion.kind {
-                case .conflict, .preparation: 2.0
-                case .newEvent, .custom: 1.5
-                default: 1.0
-                }
                 let days = max(0, now.timeIntervalSince(suggestion.created) / 86_400)
                 let certainty = 0.6 + 0.2 * Double(suggestion.confidence.rawValue)
-                return (suggestion, base * certainty * weight(suggestion.kind) / (1 + days / 14))
+                return (suggestion, importance(suggestion.kind) * certainty * weight(suggestion.kind) / (1 + days / 14))
             }
             .sorted { $0.1 > $1.1 }
             .map(\.0)
@@ -109,7 +104,7 @@ extension Library {
             let pending = try db.query(
                 "SELECT key, kind FROM suggestions WHERE status = 'pending'"
             ) { ($0.string(0), SuggestionKind(rawValue: $0.string(1))) }
-            for (key, kind) in pending where kind.map(kinds.contains) == true && !keys.contains(key) {
+            for (key, kind) in pending where kinds.contains(kind) && !keys.contains(key) {
                 try db.execute("DELETE FROM suggestions WHERE key = ?", [.text(key)])
             }
             for new in suggestions {
@@ -139,8 +134,12 @@ extension Library {
             try? JSONDecoder().decode(Suggestion.self, from: $0.data(0))
         }.compactMap(\.self)
         let readable = scope.readableSources
-        let visible = all.filter { $0.evidence.allSatisfy { readable.contains($0.source) } }
-        return (usesFeedback ? try feedback() : FeedbackProfile()).rank(visible)
+        let visible = all.filter { suggestion in
+            // One of a Thing that is off waits until it's on again.
+            (scope.things.thing(for: suggestion.kind).map { scope.enabledThings.contains($0.id) } ?? true)
+                && suggestion.evidence.allSatisfy { readable.contains($0.source) }
+        }
+        return (usesFeedback ? try feedback() : FeedbackProfile()).rank(visible, importance: scope.things.importance)
     }
 
     /// What the user turned down lately, newest first, so it can be brought back.
@@ -163,7 +162,7 @@ extension Library {
         _ = try db.query(
             "SELECT kind, status FROM suggestions WHERE status IN ('accepted', 'dismissed') ORDER BY decided"
         ) { row in
-            guard let kind = SuggestionKind(rawValue: row.string(0)) else { return }
+            let kind = SuggestionKind(rawValue: row.string(0))
             if row.string(1) == Suggestion.Status.accepted.rawValue {
                 profile.accepted[kind, default: 0] += 1
                 profile.dismissedInARow[kind] = 0

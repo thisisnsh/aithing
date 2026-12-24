@@ -56,19 +56,19 @@ private func filled() async throws -> Library {
 
 @Suite struct ThingRuleTests {
     @Test func aModelElsewhereNeedsAPersonAndNoGoogle() throws {
-        try thing([]) { $0.environment = .cloud }.validate()
-        #expect(throws: CustomThing.Problem.noSteps) { try thing([]).validate() }
+        try thing([]) { $0.environment = .cloud }.validate(things: appThings)
+        #expect(throws: CustomThing.Problem.noSteps) { try thing([]).validate(things: appThings) }
         for trigger in [CustomThing.Trigger.daily, .sourceChange] {
-            #expect(throws: CustomThing.Problem.needsPerson) { try thing { $0.environment = .selfHosted; $0.trigger = trigger }.validate() }
+            #expect(throws: CustomThing.Problem.needsPerson) { try thing { $0.environment = .selfHosted; $0.trigger = trigger }.validate(things: appThings) }
         }
         for source in SourceKind.google {
             #expect(throws: CustomThing.Problem.neverLeaves(source)) {
-                try thing([.init(source: source, query: "x")]) { $0.environment = .cloud }.validate()
+                try thing([.init(source: source, query: "x")]) { $0.environment = .cloud }.validate(things: appThings)
             }
         }
-        #expect(throws: CustomThing.Problem.needsSearch(.newAlbum, .photos)) { try thing { $0.proposals = [.newAlbum] }.validate() }
-        try thing { $0.proposals = [.addEvent, .renameFile, .moveFile] }.validate()
-        #expect(throws: CustomThing.Problem.unsupportedVersion) { try thing { $0.version = 3 }.validate() }
+        #expect(throws: CustomThing.Problem.needsSearch(.newAlbum, .photos)) { try thing { $0.proposals = [.newAlbum] }.validate(things: appThings) }
+        try thing { $0.proposals = [.addEvent, .renameFile, .moveFile] }.validate(things: appThings)
+        #expect(throws: CustomThing.Problem.unsupportedVersion) { try thing { $0.version = 3 }.validate(things: appThings) }
     }
 
     @Test func olderThingsStillOpen() async throws {
@@ -77,7 +77,7 @@ private func filled() async throws -> Library {
             "trigger":"daily","autonomy":"suggest","notifies":false,"isEnabled":true,"lastRun":{"date":0,"text":"x","evidence":[]}}
             """
         let saved = try JSONDecoder().decode(CustomThing.self, from: Data(old.utf8))
-        try saved.validate()
+        try saved.validate(things: appThings)
         #expect(saved.environment == .onDevice && saved.proposals.isEmpty && saved.lastRun?.changes == nil)
         let library = try Library(url: nil)
         try await library.save(saved)
@@ -85,10 +85,13 @@ private func filled() async throws -> Library {
     }
 
     @Test func noProposalDeletes() {
-        let tools = CapabilityRegistry.standard
-        #expect(CustomThing.Proposal.allCases.count == 5)
-        #expect(tools.definition(.deletePhotos) != nil)
-        #expect(CustomThing.Proposal.allCases.allSatisfy { !Engine.changeSchema($0).lowercased().contains("delete") })
+        #expect(appThings.changes.map(\.id) == [.newAlbum, .addToAlbum, .renameFile, .moveFile, .addEvent])
+        #expect(appThings.tools.definition(.deletePhotos)?.deletes == true)
+        for change in appThings.changes {
+            let tool = appThings.tools.definition(change.tool)
+            #expect(tool?.effect == .modify && tool?.deletes == false)
+            #expect(!Engine.changeSchema(change.id).lowercased().contains("delete"))
+        }
     }
 }
 
@@ -225,7 +228,7 @@ private func filled() async throws -> Library {
             {"name":"Week Ahead","icon":"briefcase","searches":[{"source":"calendar","query":"events","days":5},{"source":"calendar","query":"events"},
             {"source":"files","query":" "},{"source":"moon","query":"x"}],"instructions":"List my week","runs":"daily","changes":["addEvent","newAlbum","erase"]}
             """))
-        try thing.validate()
+        try thing.validate(things: appThings)
         #expect(thing.steps == [.init(source: .nativeCalendar, query: "events", days: 7)])
         #expect(thing.trigger == .daily && thing.symbol == "briefcase" && thing.proposals == [.addEvent] && thing.purpose == "Each morning, my week")
         #expect(thing.environment == .onDevice)
@@ -239,7 +242,7 @@ private func filled() async throws -> Library {
                 {"name":"Budget","icon":"cart","searches":[{"source":"files","query":"receipts"},{"source":"files","query":"spending"}],\
                 "instructions":"Add up","runs":"daily","changes":[]}
                 """)))
-        try thing.validate()
+        try thing.validate(things: appThings)
         #expect(thing.steps == [.init(source: .files, query: "receipts"), .init(source: .photos, query: "receipts", days: 30)])
         #expect(thing.trigger == .manual && thing.proposals == [.newAlbum])
     }
@@ -251,14 +254,14 @@ private func filled() async throws -> Library {
         ("Move invoices to a folder", nil, [.moveFile]), ("When is my next flight?", nil, []),
     ] as [(String, CustomThing.Trigger?, Set<CustomThing.Proposal>)])
     func hearsSchedulesAndChanges(text: String, trigger: CustomThing.Trigger?, proposals: Set<CustomThing.Proposal>) {
-        let spoken = Spoken(text)
+        let spoken = Spoken(text, things: appThings)
         #expect(spoken.trigger == trigger && spoken.proposals == proposals && !spoken.sources.contains(.nativeCalendar))
     }
 
     @Test func mailMakesItManual() async throws {
         let thing = try #require(try await draft(
             #"{"name":"Bills","icon":"nope","searches":[{"source":"email","query":"invoice"}],"instructions":"Sum","runs":"daily"}"#))
-        try thing.validate()
+        try thing.validate(things: appThings)
         #expect(thing.trigger == .manual && thing.symbol == Engine.thingSymbols[0])
     }
 

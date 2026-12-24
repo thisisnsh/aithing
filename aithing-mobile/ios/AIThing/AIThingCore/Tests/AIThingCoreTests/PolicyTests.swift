@@ -73,7 +73,7 @@ private let validSearch = ToolCall(tool: search.id, arguments: ["query": .string
 
     @Test func everySourceHasAReadOnlySearch() {
         for source in SourceKind.allCases {
-            let tool = CapabilityRegistry.standard.definition(CapabilityRegistry.searchTool(for: source))
+            let tool = appThings.tools.searchTool(for: source).flatMap(appThings.tools.definition)
             #expect(tool?.source == source && tool?.effect == .read)
         }
     }

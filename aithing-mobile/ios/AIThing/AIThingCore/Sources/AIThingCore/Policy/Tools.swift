@@ -51,16 +51,20 @@ public struct ToolDefinition: Sendable {
     public let thing: ThingID
     public let source: SourceKind
     public let effect: ToolEffect
+    /// Takes something away for good. Only a review that the user opens can use it, never a
+    /// custom Thing.
+    public let deletes: Bool
     public let parameters: [String: Parameter]
 
     public init(
         id: ToolID, thing: ThingID, source: SourceKind,
-        effect: ToolEffect, parameters: [String: Parameter]
+        effect: ToolEffect, deletes: Bool = false, parameters: [String: Parameter]
     ) {
         self.id = id
         self.thing = thing
         self.source = source
         self.effect = effect
+        self.deletes = deletes
         self.parameters = parameters
     }
 }
@@ -78,42 +82,45 @@ public struct ToolCall: Hashable, Codable, Sendable {
 /// What the user has allowed right now. Built from live state for each run and
 /// never from model output, so source text can't widen it (IE-06, PS-11).
 public struct AccessScope: Sendable {
+    public let things: ThingRegistry
     public let enabledThings: Set<ThingID>
     public let authorizations: [SourceKind: SourceAuthorization]
 
     public init(
+        things: ThingRegistry,
         enabledThings: Set<ThingID>,
         authorizations: [SourceKind: SourceAuthorization]
     ) {
+        self.things = things
         self.enabledThings = enabledThings
         self.authorizations = authorizations
     }
 
+    /// The Things that are on, in order.
+    public var activeThings: [ThingContract] { things.contracts.filter { enabledThings.contains($0.id) } }
+
     /// Sources that may be read right now: authorized, and used by a Thing
     /// that is turned on.
     public var readableSources: Set<SourceKind> {
-        let used = ThingContract.builtIn.filter { enabledThings.contains($0.id) }.flatMap(\.sources)
-        return Set(used.filter { authorizations[$0]?.canRead == true })
+        Set(activeThings.flatMap(\.sources).filter { authorizations[$0]?.canRead == true })
     }
 
     /// Sources that are on but can't be read, so answers can say what they missed.
     public var unreadableSources: [SourceKind] {
-        // Two Things can use the same source, such as Mail and Google.
-        let expected = Set(ThingContract.builtIn.filter { enabledThings.contains($0.id) }
-            .flatMap { $0.expectedSources(authorizations) })
+        let expected = Set(activeThings.flatMap { $0.expectedSources(authorizations) })
         return SourceKind.allCases.filter { expected.contains($0) && authorizations[$0]?.canRead != true }
     }
 
     /// A narrower scope, for a custom Thing or a single question. It can't add access.
     public func restricted(to sources: Set<SourceKind>) -> AccessScope {
         AccessScope(
-            enabledThings: enabledThings,
+            things: things, enabledThings: enabledThings,
             authorizations: authorizations.filter { sources.contains($0.key) })
     }
 
     func check(_ tool: ToolDefinition) throws(PlanViolation) {
         // Any Thing that is on may use its sources, whichever one a tool is listed under.
-        guard ThingContract.builtIn.contains(where: { enabledThings.contains($0.id) && $0.sources.contains(tool.source) }) else {
+        guard activeThings.contains(where: { $0.sources.contains(tool.source) }) else {
             throw .thingDisabled(tool.thing)
         }
         guard authorizations[tool.source]?.canRead == true else {
@@ -145,7 +152,14 @@ public struct CapabilityRegistry: Sendable {
         tools = Dictionary(uniqueKeysWithValues: definitions.map { ($0.id, $0) })
     }
 
-    func definition(_ id: ToolID) -> ToolDefinition? { tools[id] }
+    public func definition(_ id: ToolID) -> ToolDefinition? { tools[id] }
+
+    public func source(of tool: ToolID) -> SourceKind? { definition(tool)?.source }
+
+    /// The one tool that searches a source. Nil if no Thing reads from it.
+    public func searchTool(for source: SourceKind) -> ToolID? {
+        tools.values.filter { $0.source == source && $0.effect == .read }.map(\.id).min { $0.rawValue < $1.rawValue }
+    }
 
     /// Checks one call against its schema and the current scope (IE-05).
     @discardableResult

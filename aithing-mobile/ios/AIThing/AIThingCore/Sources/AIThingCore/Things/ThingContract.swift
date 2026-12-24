@@ -9,7 +9,9 @@ public struct ThingID: RawRepresentable, Hashable, Codable, Sendable {
     public static let files = ThingID(rawValue: "builtin.files")
     public static let mail = ThingID(rawValue: "builtin.mail")
     public static let calendar = ThingID(rawValue: "builtin.calendar")
-    public static let google = ThingID(rawValue: "builtin.google")
+    /// Covered every Google service until each one moved to the Thing it belongs to. Still in
+    /// the settings of whoever had it on.
+    static let formerGoogle = ThingID(rawValue: "builtin.google")
 }
 
 public enum ThingTrigger: String, Codable, Sendable {
@@ -28,26 +30,32 @@ public struct ThingContract: Identifiable, Equatable, Sendable {
     public let id: ThingID
     public let contractVersion: Int
     public let name: String
+    /// The name of an SF Symbol.
+    public let symbol: String
     public let purpose: String
+    /// A few words for a list, such as "Folders you choose".
+    public let summary: String
+    /// The ones on this iPhone come first.
     public let sources: [SourceKind]
-    public let tools: [ToolID]
     public let triggers: [ThingTrigger]
 
     public init(
         id: ThingID,
         contractVersion: Int = ThingContract.currentVersion,
         name: String,
+        symbol: String = "square.dashed",
         purpose: String,
+        summary: String = "",
         sources: [SourceKind],
-        tools: [ToolID] = [],
         triggers: [ThingTrigger] = [.manual, .naturalLanguage]
     ) {
         self.id = id
         self.contractVersion = contractVersion
         self.name = name
+        self.symbol = symbol
         self.purpose = purpose
+        self.summary = summary
         self.sources = sources
-        self.tools = tools
         self.triggers = triggers
     }
 
@@ -57,30 +65,6 @@ public struct ThingContract: Identifiable, Equatable, Sendable {
         let used = sources.filter { (authorizations[$0] ?? .notRequested) != .notRequested }
         return used.isEmpty ? sources : used
     }
-
-    /// Tool lists stay empty until a milestone implements and registers them.
-    public static let builtIn: [ThingContract] = [
-        ThingContract(
-            id: .photos, name: "Photos",
-            purpose: "Find and organize the photos you already have.",
-            sources: [.photos]),
-        ThingContract(
-            id: .files, name: "Files",
-            purpose: "Search and organize documents in folders you choose.",
-            sources: [.files]),
-        ThingContract(
-            id: .calendar, name: "Calendar",
-            purpose: "Understand upcoming events and help you prepare.",
-            sources: [.nativeCalendar, .googleCalendar]),
-        ThingContract(
-            id: .mail, name: "Mail",
-            purpose: "Find reservations, deadlines and follow-ups in Gmail.",
-            sources: [.gmail]),
-        ThingContract(
-            id: .google, name: "Google",
-            purpose: "Search Gmail, Google Calendar, Drive, Tasks and Contacts together. It can only read.",
-            sources: SourceKind.google),
-    ]
 }
 
 /// What to tell the user about a Thing as a whole.
@@ -106,8 +90,4 @@ public enum ThingStatus: Equatable, Sendable {
         }
         return states.contains(.notRequested) ? .needsAccess : .blocked
     }
-}
-
-extension ThingContract {
-    public static func named(_ id: ThingID) -> ThingContract? { builtIn.first { $0.id == id } }
 }

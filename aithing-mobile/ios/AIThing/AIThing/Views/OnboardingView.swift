@@ -134,7 +134,7 @@ private struct ThingsStep: View {
             detail: "Each one is something AI Thing can use. All are off, and you can change this any time.",
             button: model.settings.enabledThings.isEmpty ? "Skip for Now" : "Continue"
         ) {
-            ForEach(ThingContract.builtIn.filter { offered.contains($0.id) }) { thing in
+            ForEach(Things.registry.contracts.filter { offered.contains($0.id) }) { thing in
                 Section {
                     Toggle(isOn: Binding(get: { model.isEnabled(thing) }, set: { set($0, thing) })) {
                         Label {
@@ -206,7 +206,7 @@ private struct ThingsStep: View {
 
     /// Closing a picker without choosing anything means the user changed their mind.
     private func turnOffUnlessConnected(_ id: ThingID) {
-        guard let thing = ThingContract.builtIn.first(where: { $0.id == id }),
+        guard let thing = Things.registry.contracts.first(where: { $0.id == id }),
               model.status(of: thing) == .needsAccess else { return }
         model.setEnabled(false, for: thing)
     }

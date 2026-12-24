@@ -77,7 +77,7 @@ private struct CalendarsSection: View {
 
     var body: some View {
         Section {
-            ForEach(services.calendar.calendars()) { calendar in
+            ForEach(model.calendar.calendars()) { calendar in
                 Toggle(isOn: Binding(
                     get: { !model.settings.hiddenCalendars.contains(calendar.id) },
                     set: { model.setHidden(!$0, calendar: calendar.id) }

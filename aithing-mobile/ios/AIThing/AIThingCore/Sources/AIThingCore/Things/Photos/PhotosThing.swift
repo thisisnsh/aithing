@@ -1,0 +1,117 @@
+import Foundation
+
+extension FeatureID {
+    public static let findPhotos = FeatureID(rawValue: "photos.find")
+    public static let duplicatePhotos = FeatureID(rawValue: "photos.duplicates")
+    public static let similarPhotos = FeatureID(rawValue: "photos.similar")
+    public static let blurryPhotos = FeatureID(rawValue: "photos.blurry")
+    public static let albums = FeatureID(rawValue: "photos.albums")
+    public static let screenshots = FeatureID(rawValue: "photos.screenshots")
+}
+
+extension SuggestionKind {
+    public static let duplicatePhotos = SuggestionKind(rawValue: "duplicatePhotos")
+    public static let similarPhotos = SuggestionKind(rawValue: "similarPhotos")
+    public static let blurryPhotos = SuggestionKind(rawValue: "blurryPhotos")
+    public static let album = SuggestionKind(rawValue: "album")
+    public static let screenshots = SuggestionKind(rawValue: "screenshots")
+}
+
+public struct PhotosThing: ThingModule {
+    public init() {}
+
+    public let contract = ThingContract(
+        id: .photos, name: "Photos", symbol: "photo", purpose: "Find and organize the photos you already have.",
+        summary: "Duplicates, albums and search", sources: [.photos])
+
+    public let features = [
+        ThingFeature(id: .findPhotos, name: "Find photos", symbol: "magnifyingglass", sources: [.photos], work: .search),
+        ThingFeature(
+            id: .duplicatePhotos, name: "Identical copies", symbol: "square.on.square", sources: [.photos],
+            work: .suggestions([.duplicatePhotos]), subject: "removing duplicate photos"),
+        ThingFeature(
+            id: .similarPhotos, name: "Similar photos", symbol: "photo.stack", sources: [.photos],
+            work: .suggestions([.similarPhotos]), subject: "tidying similar photos"),
+        ThingFeature(
+            id: .blurryPhotos, name: "Blurry photos", symbol: "camera.metering.unknown", sources: [.photos],
+            work: .suggestions([.blurryPhotos])),
+        ThingFeature(
+            id: .albums, name: "Albums", symbol: "rectangle.stack", sources: [.photos], work: .suggestions([.album]), subject: "photo albums"),
+        ThingFeature(
+            id: .screenshots, name: "Screenshots", symbol: "camera.viewfinder", sources: [.photos], work: .suggestions([.screenshots])),
+    ]
+
+    public let tools = [
+        ToolDefinition(id: .searchPhotos, thing: .photos, source: .photos, effect: .read, parameters: ToolDefinition.search),
+        ToolDefinition(id: .createAlbum, thing: .photos, source: .photos, effect: .modify,
+                       parameters: ["name": .init(.string), "photos": .init(.strings)]),
+        ToolDefinition(id: .addToAlbum, thing: .photos, source: .photos, effect: .modify,
+                       parameters: ["album": .init(.string), "photos": .init(.strings)]),
+        ToolDefinition(id: .deletePhotos, thing: .photos, source: .photos, effect: .modify, deletes: true,
+                       parameters: ["photos": .init(.strings)]),
+    ]
+
+    /// Albums made from an event need events, which the context has only if the user allowed them.
+    public func suggestions(from context: SuggestionContext) async throws -> [Suggestion] {
+        let photos = try await context.resources(.photos)
+        guard !photos.isEmpty else { return [] }
+        let events = try await context.resources(.nativeCalendar)
+        let vectors = try await context.vectors(.photos)
+        let labels = vectors.isEmpty ? [:] : await context.vectors(for: AlbumLabel.queries)
+        let albums = await context.albums()
+        var shots: [(resource: Resource, category: ScreenshotCategory)] = []
+        for photo in photos where photo.kind == .screenshot {
+            shots.append((photo, ScreenshotCategory(text: try await context.text(of: photo, limit: 4_000))))
+        }
+        try Task.checkCancellation()
+
+        let trips = Organizer.trips(photos, events: events, albums: albums)
+        // A photo from a trip isn't offered for a second album as well.
+        let onTrips = Set(trips.flatMap(\.evidence))
+        let atHome = photos.filter { !onTrips.contains($0.reference) }
+        return Organizer.duplicatePhotos(photos) + Organizer.similarPhotos(photos, vectors: vectors)
+            + Organizer.blurryPhotos(photos) + trips
+            + Organizer.eventAlbums(atHome, events: events, albums: albums)
+            + Organizer.lookAlikeAlbums(atHome, vectors: vectors, labels: labels, albums: albums)
+            + Organizer.albumAdditions(photos, albums: albums, vectors: vectors)
+            + Organizer.screenshots(shots, albums: albums, now: context.now)
+    }
+
+    public let changes = [
+        ThingChange(
+            id: .newAlbum, name: "Create an album", tool: .createAlbum, source: .photos, items: 60,
+            rule: { _ in
+                "Name one new album for the photos that were found. \"name\" is the album's name. "
+                    + CustomThing.Proposal.newAlbum.example(#""name":"Garden","items":[]"#)
+            },
+            draft: { idea, material in
+                // A model on the iPhone can't tell these photos apart, so the user leaves some out.
+                let photos = photos(in: material)
+                guard !photos.isEmpty else { return nil }
+                return .init(title: "New album: \(idea.name)", draft: .createAlbum(named: idea.name, photos: photos))
+            },
+            isAskedFor: { ThingChange.matches(#"\balbums?\b"#, $0) && !ThingChange.matches(existingAlbum, $0) }),
+        ThingChange(
+            id: .addToAlbum, name: "Add to an album", tool: .addToAlbum, source: .photos, items: 60,
+            rule: { material in
+                guard !material.albums.isEmpty else { return nil }
+                return "Choose the existing album that the photos belong in. \"name\" is one of: "
+                    + material.albums.prefix(40).map { "“\($0.name.prefix(60))”" }.joined(separator: ", ") + ". "
+                    + CustomThing.Proposal.addToAlbum.example(#""name":"Garden","items":[]"#)
+            },
+            draft: { idea, material in
+                guard let album = material.albums.first(where: { $0.name.localizedCaseInsensitiveCompare(idea.name) == .orderedSame })
+                else { return nil }
+                let new = photos(in: material).filter { !album.photos.contains($0.identifier) }
+                guard !new.isEmpty else { return nil }
+                return .init(title: "Add \(new.count) photos to “\(album.name)”", draft: .addToAlbum(album.id, photos: new))
+            },
+            isAskedFor: { ThingChange.matches(existingAlbum, $0) }),
+    ]
+
+    private static let existingAlbum = #"\b(to|in|into) (my|the) [\w’' ]{1,40}\balbum\b"#
+
+    private static func photos(in material: ThingChange.Material) -> [ResourceReference] {
+        material.hits.map(\.id).filter { $0.source == .photos }
+    }
+}

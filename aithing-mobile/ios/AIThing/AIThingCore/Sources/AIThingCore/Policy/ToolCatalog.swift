@@ -20,64 +20,13 @@ extension ToolID {
     public static let updateEvent = ToolID(rawValue: "calendar.updateEvent")
 }
 
-extension CapabilityRegistry {
-    private static let searchParameters: [String: ToolDefinition.Parameter] = [
+extension ToolDefinition {
+    /// What every search takes.
+    public static let search: [String: Parameter] = [
         "query": .init(.string),
         "after": .init(.date, required: false),
         "before": .init(.date, required: false),
     ]
-
-    /// Every tool in the app. Google sources can only be searched, and there is no tool
-    /// that deletes files.
-    public static let standard = CapabilityRegistry([
-        ToolDefinition(id: .searchPhotos, thing: .photos, source: .photos, effect: .read,
-                       parameters: searchParameters),
-        ToolDefinition(id: .searchFiles, thing: .files, source: .files, effect: .read,
-                       parameters: searchParameters),
-        ToolDefinition(id: .searchEvents, thing: .calendar, source: .nativeCalendar, effect: .read,
-                       parameters: searchParameters),
-        ToolDefinition(id: .searchMail, thing: .mail, source: .gmail, effect: .read,
-                       parameters: searchParameters),
-        ToolDefinition(id: .searchGoogleEvents, thing: .calendar, source: .googleCalendar, effect: .read,
-                       parameters: searchParameters),
-        ToolDefinition(id: .searchDrive, thing: .google, source: .googleDrive, effect: .read,
-                       parameters: searchParameters),
-        ToolDefinition(id: .searchTasks, thing: .google, source: .googleTasks, effect: .read,
-                       parameters: searchParameters),
-        ToolDefinition(id: .searchContacts, thing: .google, source: .googleContacts, effect: .read,
-                       parameters: searchParameters),
-        ToolDefinition(id: .createAlbum, thing: .photos, source: .photos, effect: .modify,
-                       parameters: ["name": .init(.string), "photos": .init(.strings)]),
-        ToolDefinition(id: .addToAlbum, thing: .photos, source: .photos, effect: .modify,
-                       parameters: ["album": .init(.string), "photos": .init(.strings)]),
-        ToolDefinition(id: .deletePhotos, thing: .photos, source: .photos, effect: .modify,
-                       parameters: ["photos": .init(.strings)]),
-        ToolDefinition(id: .renameFile, thing: .files, source: .files, effect: .modify,
-                       parameters: ["folder": .init(.string), "file": .init(.string), "name": .init(.string)]),
-        ToolDefinition(id: .moveFile, thing: .files, source: .files, effect: .modify,
-                       parameters: ["folder": .init(.string), "file": .init(.string), "directory": .init(.string)]),
-        ToolDefinition(id: .moveFiles, thing: .files, source: .files, effect: .modify,
-                       parameters: ["folder": .init(.string), "files": .init(.strings), "directory": .init(.string)]),
-        ToolDefinition(id: .createEvent, thing: .calendar, source: .nativeCalendar, effect: .modify,
-                       parameters: ["title": .init(.string), "start": .init(.date), "end": .init(.date),
-                                    "allDay": .init(.boolean), "notes": .init(.string, required: false)]),
-        ToolDefinition(id: .updateEvent, thing: .calendar, source: .nativeCalendar, effect: .modify,
-                       parameters: ["event": .init(.string), "start": .init(.date), "end": .init(.date),
-                                    "span": .init(.string, required: false)]),
-    ])
-
-    public static func searchTool(for source: SourceKind) -> ToolID {
-        switch source {
-        case .photos: .searchPhotos
-        case .files: .searchFiles
-        case .nativeCalendar: .searchEvents
-        case .gmail: .searchMail
-        case .googleCalendar: .searchGoogleEvents
-        case .googleDrive: .searchDrive
-        case .googleTasks: .searchTasks
-        case .googleContacts: .searchContacts
-        }
-    }
 }
 
 /// A change someone could approve, before it has been checked against the source.

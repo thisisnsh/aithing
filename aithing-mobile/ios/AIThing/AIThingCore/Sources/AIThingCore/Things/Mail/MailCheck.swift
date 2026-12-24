@@ -126,20 +126,4 @@ extension Engine {
         if written == nil, Set(dates.map { Calendar.current.startOfDay(for: $0.date) }).count == 1 { written = dates.first(where: \.hasTime) ?? dates.first }
         return make(kind, title.isEmpty || title == Screening.notice ? resource.title : String(title.prefix(80)), written?.date, written?.hasTime ?? false)
     }
-
-    // MARK: Preparing
-
-    /// A short summary of an event and what was found for it, written on the iPhone.
-    public func prepare(
-        _ event: Resource, related: [SearchHit], model: any LanguageModel, now: Date = .now
-    ) async throws -> AsyncThrowingStream<String, any Error> {
-        guard model.descriptor.environment == .onDevice else { throw EngineError.conversationBelongsElsewhere }
-        let notes = try await library.text(of: event.reference, limit: 1_500)
-        let first = SearchHit(resource: event, excerpt: notes, score: 1, similarity: nil, matchedKeywords: true)
-        return model.stream(Self.answerPrompt(
-            """
-            Help me prepare for the event in [1]. In at most five short lines, say when and where it is, and what in the \
-            other results I should know or bring. Leave out results that have nothing to do with it.
-            """, history: [], hits: [first] + related, didSearch: true, memories: [], now: now), options: GenerationOptions(maxTokens: 350))
-    }
 }

@@ -29,15 +29,7 @@ extension CustomThing.Problem {
 }
 
 extension CustomThing.Proposal {
-    var label: String {
-        switch self {
-        case .newAlbum: "New album"
-        case .addToAlbum: "Add to an album"
-        case .renameFile: "Rename a file"
-        case .moveFile: "Move files to a folder"
-        case .addEvent: "Add an event"
-        }
-    }
+    var label: String { Things.registry.change(self)?.name ?? "Not available" }
 }
 
 struct CustomThingView: View {
@@ -197,7 +189,7 @@ struct CustomThingEditor: View {
                         : "\(remote!.provider.name) follows these instructions. A search is optional.")
                 }
                 Section {
-                    ForEach(CustomThing.Proposal.allCases, id: \.self) { proposal in
+                    ForEach(Things.registry.changes.map(\.id), id: \.self) { proposal in
                         Toggle(proposal.label, isOn: Binding(
                             get: { thing.proposals.contains(proposal) },
                             set: { if $0 { thing.proposals.insert(proposal) } else { thing.proposals.remove(proposal) } }))
@@ -306,7 +298,7 @@ struct CustomThingEditor: View {
     }
 
     private func save() {
-        do { try thing.validate() } catch {
+        do { try thing.validate(things: Things.registry) } catch {
             problem = error.message
             return
         }

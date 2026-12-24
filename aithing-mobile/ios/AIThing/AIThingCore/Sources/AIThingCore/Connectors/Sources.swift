@@ -24,6 +24,43 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
     /// Every service of a Google account that the app can read.
     public static let google = allCases.filter(\.isGoogleDerived)
 
+    /// Words that ask for this source by name, in English.
+    var words: Set<String> {
+        switch self {
+        case .photos: ["photo", "photos", "picture", "pictures", "screenshot", "screenshots", "video", "videos"]
+        case .files: ["file", "files", "pdf", "folder", "folders"]
+        case .nativeCalendar, .googleCalendar:
+            ["calendar", "calendars", "meeting", "meetings", "event", "events", "appointment", "appointments", "schedule"]
+        case .gmail: ["email", "emails", "emailed", "mail", "mails", "gmail", "inbox"]
+        case .googleDrive: ["file", "files", "pdf", "folder", "folders", "drive", "gdrive", "spreadsheet", "spreadsheets"]
+        case .googleTasks: ["task", "tasks", "todo", "todos"]
+        case .googleContacts: ["contact", "contacts"]
+        }
+    }
+
+    /// What a model calls it when it picks a source.
+    var modelName: String {
+        switch self {
+        case .photos: "photos"
+        case .files: "files"
+        case .nativeCalendar: "calendar"
+        case .gmail: "email"
+        case .googleCalendar: "googleCalendar"
+        case .googleDrive: "drive"
+        case .googleTasks: "tasks"
+        case .googleContacts: "contacts"
+        }
+    }
+
+    /// A contact is a name and an address, so it's looked up only when asked for.
+    var isSearchedOnlyByName: Bool { self == .googleContacts }
+
+    /// Whether its dates say when something was saved, which is rarely what was meant.
+    var isDatedBySaving: Bool { self == .files || self == .googleDrive }
+
+    /// Searched for what is in the picture or what happens, so a reworded question works better.
+    var prefersRewording: Bool { self == .photos || self == .googleCalendar }
+
     /// Searched where it lives when the user asks. Nothing from it is indexed.
     public var isLive: Bool { isGoogleDerived }
 }

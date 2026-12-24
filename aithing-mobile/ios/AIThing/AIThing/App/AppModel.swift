@@ -23,17 +23,20 @@ final class AppModel {
     private let directory: URL
     private let settingsStore: ProtectedStore<AppSettings>
     private let folderStore: ProtectedStore<[AuthorizedFolder]>
-    private let authorizers: [SourceKind: any SourceAuthorizing]
+    @ObservationIgnored let calendar = CalendarSource()
+    /// Everything on this iPhone that data comes from, in the order it is read.
+    @ObservationIgnored private(set) lazy var connectors: [any Connector] = [
+        CalendarsConnector(calendar: calendar) { [unowned self] in settings.hiddenCalendars },
+        PhotosConnector(),
+        FoldersConnector { [unowned self] in folders },
+    ]
 
-    static let shared = AppModel(
-        directory: URL.applicationSupportDirectory.appending(path: "AIThing"),
-        authorizers: [.photos: PhotosAuthorizer(), .nativeCalendar: CalendarAuthorizer()])
+    static let shared = AppModel(directory: URL.applicationSupportDirectory.appending(path: "AIThing"))
 
-    init(directory: URL, authorizers: [SourceKind: any SourceAuthorizing]) {
+    init(directory: URL) {
         self.directory = directory
         settingsStore = ProtectedStore(directory: directory, name: "settings")
         folderStore = ProtectedStore(directory: directory, name: "folders")
-        self.authorizers = authorizers
         load()
     }
 
@@ -49,6 +52,7 @@ final class AppModel {
             }
             resolveFolders(try folderStore.load() ?? [])
             services = try services ?? Services(app: self, directory: directory)
+            update { $0.moveGoogleServices(connected: Set(services?.googleAccounts.keys ?? [:].keys), things: Things.registry) }
             refreshAuthorizations()
         } catch {
             services = nil
@@ -109,11 +113,9 @@ final class AppModel {
         for source in SourceKind.allCases {
             if source.isLive {
                 states[source] = services?.googleAccounts[source] == nil ? .notRequested : .granted
-            } else if source == .files {
-                states[source] = .folders(
-                    reachable: folders.count(where: \.isReachable), total: folders.count)
             } else {
-                states[source] = authorizers[source]?.current() ?? .notRequested
+                let state = connector(source)?.authorization() ?? .notRequested
+                states[source] = settings.pausedSources.contains(source) && state.canRead ? .notRequested : state
             }
         }
         authorizations = states
@@ -123,10 +125,12 @@ final class AppModel {
         }
     }
 
+    private func connector(_ source: SourceKind) -> (any Connector)? { connectors.first { $0.source == source } }
+
     // MARK: Things
 
     var scope: AccessScope {
-        AccessScope(enabledThings: settings.enabledThings, authorizations: authorizations)
+        AccessScope(things: Things.registry, enabledThings: settings.enabledThings, authorizations: authorizations)
     }
 
     /// Sources that are on but can't be read, so answers can say what they missed.
@@ -161,8 +165,9 @@ final class AppModel {
     }
 
     func requestAccess(to source: SourceKind) async {
-        guard let authorizer = authorizers[source] else { return }
-        authorizations[source] = await authorizer.request()
+        guard let connector = connector(source) else { return }
+        update { $0.pausedSources.remove(source) }
+        authorizations[source] = await connector.request()
         scopeChanged()
     }
 
@@ -174,6 +179,7 @@ final class AppModel {
 
     private func scopeChanged() {
         services?.actions.revokeAll()
+        services?.scopeChanged()
         guard settings.hasCompletedOnboarding else { return }
         services?.analyze(.automatic, startedByUser: isActive)
         Task { await services?.refreshHome() }
@@ -243,6 +249,8 @@ final class AppModel {
             }
             try saveFolders(folders.filter { folder in !replaced.contains { $0.id == folder.id } } + entry)
             for old in replaced { forget(old.id) }
+            update { $0.pausedSources.remove(.files) }
+            refreshAuthorizations()
             scopeChanged()
         } catch CocoaError.userCancelled {
         } catch {

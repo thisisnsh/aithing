@@ -8,8 +8,8 @@ struct SuggestionSections: View {
     @Binding var opened: Suggestion?
 
     var body: some View {
-        ForEach(ThingContract.builtIn.filter { model.isEnabled($0) }) { thing in
-            let all = services.suggestions.filter { $0.kind.thing == thing.id }
+        ForEach(Things.registry.contracts.filter { model.isEnabled($0) }) { thing in
+            let all = services.suggestions.filter { Things.registry.thing(for: $0.kind)?.id == thing.id }
             let single = all.filter { !$0.kind.isReviewedInGroups }
             let hasMail = thing.id == .mail && model.scope.readableSources.contains(.gmail)
             let hasPhotos = thing.id == .photos && services.recentPhotoGroups > 0
@@ -24,7 +24,7 @@ struct SuggestionSections: View {
                 }
             }
         }
-        let own = services.suggestions.filter { $0.kind.thing == nil }
+        let own = services.suggestions.filter { Things.registry.thing(for: $0.kind) == nil }
         if !own.isEmpty {
             Section("Suggestions") { ForEach(own) { SuggestionButton(suggestion: $0, opened: $opened) } }
         }
@@ -52,7 +52,7 @@ private struct SuggestionList: View {
 
     var body: some View {
         ThemedList {
-            ForEach(services.suggestions.filter { $0.kind.thing == thing && !$0.kind.isReviewedInGroups }) {
+            ForEach(services.suggestions.filter { Things.registry.thing(for: $0.kind)?.id == thing && !$0.kind.isReviewedInGroups }) {
                 SuggestionButton(suggestion: $0, opened: $opened)
             }
         }
@@ -133,21 +133,7 @@ struct SuggestionRow: View {
 }
 
 extension SuggestionKind {
-    var symbol: String {
-        switch self {
-        case .duplicatePhotos, .similarPhotos: "photo.stack"
-        case .blurryPhotos: "camera.metering.unknown"
-        case .album: "rectangle.stack.badge.plus"
-        case .screenshots: "camera.viewfinder"
-        case .duplicateFiles: "doc.on.doc"
-        case .fileName: "pencil"
-        case .fileGroup: "folder.badge.plus"
-        case .conflict: "calendar.badge.exclamationmark"
-        case .newEvent: "calendar.badge.plus"
-        case .preparation: "checklist"
-        case .custom: "sparkle.magnifyingglass"
-        }
-    }
+    var symbol: String { Things.registry.feature(for: self)?.symbol ?? "sparkle.magnifyingglass" }
 }
 
 struct SuggestionView: View {
@@ -201,7 +187,7 @@ struct SuggestionView: View {
     }
 
     private var isAboutPhotos: Bool {
-        suggestion.kind.thing == .photos
+        Things.registry.thing(for: suggestion.kind)?.id == .photos
     }
 
     /// Similar, blurry and old photos have no preselected change: nothing is chosen for

@@ -14,6 +14,9 @@ final class CalendarSource: @unchecked Sendable {
         let isWritable: Bool
     }
 
+    /// Shows the system prompt if it hasn't been answered yet.
+    func requestAccess() async { _ = try? await store.requestFullAccessToEvents() }
+
     func calendars() -> [Listed] {
         store.calendars(for: .event).map {
             Listed(id: $0.calendarIdentifier, name: $0.title, account: $0.source?.title ?? "", isWritable: $0.allowsContentModifications)

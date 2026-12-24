@@ -4,7 +4,7 @@ import Testing
 
 @Suite struct ThingStatusTests {
     private func contract(_ id: ThingID) -> ThingContract {
-        ThingContract.builtIn.first { $0.id == id }!
+        appThings.contract(id)!
     }
 
     private func status(
@@ -86,10 +86,10 @@ import Testing
     @Test func connectingTurnsOnAThingThatUsesIt() {
         var settings = AppSettings()
         settings.enabledThings = [.mail]
-        settings.enableThings(for: [.gmail, .googleCalendar])
+        settings.enableThings(for: [.gmail, .googleCalendar], things: appThings)
         #expect(settings.enabledThings == [.mail, .calendar])
-        settings.enableThings(for: [.googleDrive, .gmail])
-        #expect(settings.enabledThings == [.mail, .calendar, .google])
+        settings.enableThings(for: [.googleDrive, .gmail], things: appThings)
+        #expect(settings.enabledThings == [.mail, .calendar, .files])
     }
 
     @Test func roundTripsAndErases() throws {

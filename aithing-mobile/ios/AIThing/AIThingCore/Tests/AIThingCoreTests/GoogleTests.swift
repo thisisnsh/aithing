@@ -456,7 +456,7 @@ private struct PlannedModel: LanguageModel {
     }
 
     @Test func anyThingThatIsOnMayUseItsSources() async throws {
-        let google = AccessScope(enabledThings: [.google], authorizations: [.gmail: .granted, .googleDrive: .granted, .files: .granted])
+        let google = AccessScope(enabledThings: [.mail, .files], authorizations: [.gmail: .granted, .googleDrive: .granted])
         #expect(google.readableSources == [.gmail, .googleDrive])
         let drive = FakeLive(.success([])), gmail = FakeLive(.success([])), contacts = FakeLive(.success([]))
         let live: [SourceKind: any LiveSource] = [.gmail: gmail, .googleDrive: drive, .googleContacts: contacts]
@@ -465,7 +465,7 @@ private struct PlannedModel: LanguageModel {
         _ = try await ask("rent file in my Google Drive", plan: #"{"personal":true,"query":"rent"}"#, live: live, scope: google)
         #expect(gmail.queries.count == 1 && drive.queries.count == 2)
         // Contacts are asked only when they're what the question is about.
-        let all = AccessScope(enabledThings: [.google], authorizations: [.googleContacts: .granted, .gmail: .granted])
+        let all = AccessScope(enabledThings: [.mail, .people], authorizations: [.googleContacts: .granted, .gmail: .granted])
         _ = try await ask("what is Ana's email address?", plan: #"{"personal":true,"query":"Ana"}"#, live: live, scope: all)
         #expect(contacts.queries == ["what is Ana's email address?"])
         #expect(!AccessScope(enabledThings: [.mail], authorizations: google.authorizations).readableSources.contains(.googleDrive))

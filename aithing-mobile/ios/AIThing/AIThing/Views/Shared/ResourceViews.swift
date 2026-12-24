@@ -159,7 +159,7 @@ struct OriginalView: View {
         case .photos: framed { PhotoOriginal(resource: resource) }
         case .files: framed { FileOriginal(resource: resource) }
         case .nativeCalendar:
-            if let event = services.calendar.event(resource.reference.identifier) {
+            if let event = model.calendar.event(resource.reference.identifier) {
                 EventOriginal(event: event) { dismiss() }.ignoresSafeArea()
             } else {
                 framed { missing("This event has changed or been deleted.") }

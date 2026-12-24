@@ -27,17 +27,19 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
     }
 
     /// A change it may put in front of the user. There is none that deletes anything.
-    public enum Proposal: String, CaseIterable, Codable, Sendable {
-        case newAlbum, addToAlbum, renameFile, moveFile, addEvent
+    /// The Thing it belongs to decides what it does. One that this version doesn't know is kept.
+    public struct Proposal: RawRepresentable, Hashable, Codable, Sendable {
+        public let rawValue: String
 
-        /// The search that has to find the items. An event can come from anything.
-        var source: SourceKind? {
-            switch self {
-            case .newAlbum, .addToAlbum: .photos
-            case .renameFile, .moveFile: .files
-            case .addEvent: nil
-            }
+        public init(rawValue: String) {
+            self.rawValue = rawValue
         }
+
+        public static let newAlbum = Proposal(rawValue: "newAlbum")
+        public static let addToAlbum = Proposal(rawValue: "addToAlbum")
+        public static let renameFile = Proposal(rawValue: "renameFile")
+        public static let moveFile = Proposal(rawValue: "moveFile")
+        public static let addEvent = Proposal(rawValue: "addEvent")
     }
 
     /// One change the last run came up with. Approving it is up to the user.
@@ -142,7 +144,7 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
     }
 
     /// Checked when saving and again before every run (CT-07).
-    public func validate() throws(Problem) {
+    public func validate(things: ThingRegistry) throws(Problem) {
         func isBlank(_ text: String) -> Bool { text.allSatisfy(\.isWhitespace) }
         guard (1...Self.currentVersion).contains(version) else { throw .unsupportedVersion }
         guard !isBlank(name) else { throw .missingName }
@@ -152,8 +154,8 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
         guard !steps.isEmpty || isElsewhere else { throw .noSteps }
         guard steps.count <= 6 else { throw .tooManySteps }
         guard !isElsewhere || trigger == .manual else { throw .needsPerson }
-        for proposal in Proposal.allCases where proposals.contains(proposal) {
-            if let source = proposal.source, !steps.contains(where: { $0.source == source }) { throw .needsSearch(proposal, source) }
+        for change in things.changes where proposals.contains(change.id) {
+            if let source = change.source, !steps.contains(where: { $0.source == source }) { throw .needsSearch(change.id, source) }
         }
         for step in steps {
             guard !step.source.isGoogleDerived || !isElsewhere else { throw .neverLeaves(step.source) }
@@ -163,8 +165,9 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
     }
 
     /// The same tool calls the engine validates for any other request (CT-09).
-    public func calls(now: Date = .now) -> [ToolCall] {
-        steps.map { step in
+    public func calls(tools: CapabilityRegistry, now: Date = .now) -> [ToolCall] {
+        steps.compactMap { step in
+            guard let tool = tools.searchTool(for: step.source) else { return nil }
             var arguments: [String: ArgumentValue] = ["query": .string(step.query)]
             if let days = step.days {
                 let span = Double(days) * 86_400
@@ -172,7 +175,7 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
                 arguments["after"] = .date(isCalendar ? now : now.addingTimeInterval(-span))
                 if isCalendar { arguments["before"] = .date(now.addingTimeInterval(span)) }
             }
-            return ToolCall(tool: CapabilityRegistry.searchTool(for: step.source), arguments: arguments)
+            return ToolCall(tool: tool, arguments: arguments)
         }
     }
 }

@@ -42,16 +42,18 @@ public struct SearchResults: Sendable {
 /// from what was found (IE-03). Models propose, and this type decides.
 public struct Engine: Sendable {
     let library: Library
-    let registry: CapabilityRegistry
+    let things: ThingRegistry
     let live: [SourceKind: any LiveSource]
 
     public init(
-        library: Library, registry: CapabilityRegistry = .standard, live: [SourceKind: any LiveSource] = [:]
+        library: Library, things: ThingRegistry, live: [SourceKind: any LiveSource] = [:]
     ) {
         self.library = library
-        self.registry = registry
+        self.things = things
         self.live = live
     }
+
+    var registry: CapabilityRegistry { things.tools }
 
     // MARK: On device
 
@@ -150,8 +152,7 @@ public struct Engine: Sendable {
         // Sources on the iPhone come first, so they win over a copy from elsewhere.
         let sources = scope.readableSources.sorted { ($0.isLive ? 1 : 0, $0.rawValue) < ($1.isLive ? 1 : 0, $1.rawValue) }
             .filter { source in
-                // A contact is a name and an address, so it's looked up only when asked for.
-                if source == .googleContacts { return named.contains(source) }
+                if source.isSearchedOnlyByName { return named.contains(source) }
                 if named.isEmpty || named.contains(source) { return true }
                 // Asking for email means email. Otherwise everything on the iPhone counts,
                 // and an account is searched only if nothing else was named.
@@ -165,19 +166,19 @@ public struct Engine: Sendable {
             // Live searches leave the iPhone, and a mailbox has a match for almost any word,
             // so small talk doesn't cause any. Models call "my trip" impersonal too.
             let isChat = lookup?.personal == false && !named.contains(where: \.isLive) && !Self.isAboutUser(question)
-            return sources.filter { !($0.isLive && isChat) }.map { source in
+            return sources.filter { !($0.isLive && isChat) }.compactMap { source in
+                guard let tool = registry.searchTool(for: source) else { return nil }
                 // Small models drop names from the search, so mail gets the question itself.
                 // A follow-up like "what did they say?" only makes sense reworded.
-                let isReworded = source == .photos || source == .googleCalendar || (source.isLive && !history.isEmpty)
+                let isReworded = source.prefersRewording || (source.isLive && !history.isEmpty)
                 let reworded = lookup.map(\.query).flatMap { $0.isEmpty ? nil : String($0.prefix(200)) }
                 var arguments: [String: ArgumentValue] = [
                     "query": .string(isReworded ? reworded ?? question : question)]
-                // A document's date is when it was saved, which is rarely what was meant.
-                if source != .files && source != .googleDrive {
+                if !source.isDatedBySaving {
                     arguments["after"] = after.map(ArgumentValue.date)
                     arguments["before"] = before.map(ArgumentValue.date)
                 }
-                return ToolCall(tool: CapabilityRegistry.searchTool(for: source), arguments: arguments)
+                return ToolCall(tool: tool, arguments: arguments)
             }
         }
         let fallback = SearchPlan(calls: calls(nil), isPersonal: true)
@@ -221,17 +222,7 @@ public struct Engine: Sendable {
     /// words. English only: in other languages everything is searched.
     static func namedSources(in text: String) -> Set<SourceKind> {
         let words = Set(text.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted))
-        let names: [(Set<String>, Set<SourceKind>)] = [
-            (["email", "emails", "emailed", "mail", "mails", "gmail", "inbox"], [.gmail]),
-            (["calendar", "calendars", "meeting", "meetings", "event", "events", "appointment", "appointments", "schedule"],
-             [.nativeCalendar, .googleCalendar]),
-            (["photo", "photos", "picture", "pictures", "screenshot", "screenshots", "video", "videos"], [.photos]),
-            (["file", "files", "pdf", "folder", "folders"], [.files, .googleDrive]),
-            (["drive", "gdrive", "spreadsheet", "spreadsheets"], [.googleDrive]),
-            (["task", "tasks", "todo", "todos"], [.googleTasks]),
-            (["contact", "contacts"], [.googleContacts]),
-        ]
-        var found: Set<SourceKind> = names.reduce(into: []) { if !words.isDisjoint(with: $1.0) { $0.formUnion($1.1) } }
+        var found = Set(SourceKind.allCases.filter { !words.isDisjoint(with: $0.words) })
         if ["email address", "e-mail address", "'s email", "’s email"].contains(where: text.lowercased().contains) {
             found.insert(.googleContacts)
         }
@@ -461,46 +452,4 @@ public struct Engine: Sendable {
         let shared = context.filter { $0.image == nil }.map(\.text).joined(separator: "\n\n")
         return shared.isEmpty ? question : "\(question)\n\nContext I chose to share:\n\(shared)"
     }
-
-    // MARK: Briefing
-
-    /// Today's events, and related items for what's coming up. Uses no language model.
-    /// Live events are only listed: nothing is looked up or worked out from them.
-    public func briefing(
-        scope: AccessScope, embedder: (any Embedder)?, liveEvents: [Resource] = [], now: Date = .now
-    ) async throws -> Briefing {
-        let unavailable = scope.unreadableSources
-        let online = liveEvents.filter {
-            scope.readableSources.contains($0.reference.source) && ($0.ends ?? .distantFuture) > now && $0.details["declined"] != "true"
-        }
-        guard scope.readableSources.contains(.nativeCalendar) else {
-            return Briefing(today: online, preparations: [], conflicts: 0, unavailable: unavailable)
-        }
-        let tomorrow = Calendar.current.startOfDay(for: now).addingTimeInterval(86_400 * 1.5)
-        let endOfToday = Calendar.current.startOfDay(for: tomorrow)
-        let week = Schedule.deduplicated(try await library.resources(
-            SearchFilter(sources: [.nativeCalendar], after: now, before: now.addingTimeInterval(14 * 86_400)),
-            newestFirst: false)).filter { $0.details["canceled"] != "true" && $0.details["declined"] != "true" }
-
-        let others = scope.readableSources.filter { $0 != .nativeCalendar && !$0.isLive }
-        var preparations: [Briefing.Preparation] = []
-        let candidates = week.filter { !Schedule.isAllDay($0) || Schedule.isTrip($0) }
-            .sorted { Schedule.isTrip($0) && !Schedule.isTrip($1) }
-        for event in candidates.prefix(6) where !others.isEmpty && preparations.count < 3 {
-            let query = [event.title, event.details["location"]].compactMap(\.self).joined(separator: " ")
-            let vector = try? await embedder?.embed(query: query)
-            let hits = try await library.search(
-                text: query, vector: vector, space: embedder?.space, filter: SearchFilter(sources: others),
-                scope: scope, limit: 4, minimumSimilarity: embedder?.minimumSimilarity.mapValues { $0 + 0.05 } ?? [:])
-            if !hits.isEmpty { preparations.append(Briefing.Preparation(event: event, related: hits)) }
-        }
-        return Briefing(
-            today: Schedule.deduplicated(week.filter { ($0.created ?? .distantFuture) < endOfToday } + online)
-                .sorted { ($0.created ?? .distantPast) < ($1.created ?? .distantPast) },
-            preparations: preparations, conflicts: Schedule.conflicts(week).count, unavailable: unavailable)
-    }
-}
-
-extension CapabilityRegistry {
-    public func source(of tool: ToolID) -> SourceKind? { definition(tool)?.source }
 }

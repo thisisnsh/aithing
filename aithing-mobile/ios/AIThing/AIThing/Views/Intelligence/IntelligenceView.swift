@@ -10,7 +10,7 @@ struct IntelligenceView: View {
         NavigationStack {
             ThemedList {
                 Section("Things") {
-                    ForEach(ThingContract.builtIn) { thing in
+                    ForEach(Things.registry.contracts) { thing in
                         NavigationLink(value: thing.id) {
                             ThingRow(thing: thing, status: model.status(of: thing))
                         }
@@ -61,7 +61,7 @@ struct IntelligenceView: View {
 extension View {
     func thingDestinations() -> some View {
         navigationDestination(for: ThingID.self) { id in
-            if let thing = ThingContract.builtIn.first(where: { $0.id == id }) {
+            if let thing = Things.registry.contracts.first(where: { $0.id == id }) {
                 ThingDetailView(thing: thing)
             }
         }

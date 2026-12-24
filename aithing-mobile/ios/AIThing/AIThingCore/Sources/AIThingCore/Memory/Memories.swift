@@ -66,14 +66,12 @@ extension Library {
 
     /// Notes a repeated choice, such as accepting albums. Never replaces something
     /// the user stated.
-    public func inferPreferences() throws {
+    public func inferPreferences(things: ThingRegistry) throws {
         let profile = try feedback()
-        let descriptions: [SuggestionKind: String] = [
-            .album: "photo albums", .fileName: "clearer file names", .duplicatePhotos: "removing duplicate photos",
-            .newEvent: "adding events found in documents", .similarPhotos: "tidying similar photos",
-        ]
-        for (kind, subject) in descriptions {
-            let yes = profile.accepted[kind] ?? 0, no = profile.dismissed[kind] ?? 0
+        for feature in things.modules.flatMap(\.features) {
+            guard let subject = feature.subject else { continue }
+            let yes = feature.kinds.reduce(0) { $0 + (profile.accepted[$1] ?? 0) }
+            let no = feature.kinds.reduce(0) { $0 + (profile.dismissed[$1] ?? 0) }
             let text = yes >= 3 && yes >= no * 3 ? "Usually accepts suggestions for \(subject)."
                 : no >= 3 && no >= yes * 3 ? "Usually dismisses suggestions for \(subject)." : nil
             let old = try memories().filter { $0.kind == .inferred && $0.text.hasSuffix("suggestions for \(subject).") }

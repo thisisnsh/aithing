@@ -100,8 +100,8 @@ private let start = Date(timeIntervalSince1970: 1_780_000_000)
         try await library.replacePending([suggestion("file", .fileName), suggestion("album", .album)], of: [.album, .fileName])
         #expect(try await library.pendingSuggestions(scope: fullScope).map(\.key) == ["album", "file"])
 
-        try await library.inferPreferences()
-        try await library.inferPreferences()
+        try await library.inferPreferences(things: appThings)
+        try await library.inferPreferences(things: appThings)
         #expect(Set(try await library.memories().map(\.text)) == [
             "Usually accepts suggestions for photo albums.", "Usually dismisses suggestions for clearer file names."])
 

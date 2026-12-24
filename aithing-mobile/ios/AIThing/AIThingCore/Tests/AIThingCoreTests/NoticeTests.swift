@@ -14,32 +14,32 @@ import Testing
     }
 
     @Test func saysHowManyAndForWhat() throws {
-        let one = try #require(Notices.digest([suggestion(.duplicatePhotos)], last: nil, now: at(3, 12), calendar: calendar))
+        let one = try #require(Notices.digest([suggestion(.duplicatePhotos)], things: appThings, last: nil, now: at(3, 12), calendar: calendar))
         #expect(one.body == "A new suggestion for Photos." && one.date == nil)
         let more = try #require(Notices.digest(
-            [suggestion(.duplicatePhotos, "a"), suggestion(.album, "b"), suggestion(.fileName, "c")], last: nil, now: at(3, 12), calendar: calendar))
+            [suggestion(.duplicatePhotos, "a"), suggestion(.album, "b"), suggestion(.fileName, "c")], things: appThings, last: nil, now: at(3, 12), calendar: calendar))
         #expect(more.body == "3 new suggestions for Photos and Files." && more.target == .home)
         #expect(!(one.body + one.title + more.body).contains("Secret"))
-        #expect(Notices.digest([suggestion(.album, "a", .possible)], last: nil, now: at(3, 12), calendar: calendar) == nil)
-        #expect(Notices.digest([], last: nil, now: at(3, 12), calendar: calendar) == nil)
+        #expect(Notices.digest([suggestion(.album, "a", .possible)], things: appThings, last: nil, now: at(3, 12), calendar: calendar) == nil)
+        #expect(Notices.digest([], things: appThings, last: nil, now: at(3, 12), calendar: calendar) == nil)
     }
 
     @Test func waitsForADayAndForTheMorning() {
         let new = [suggestion(.album)]
-        #expect(Notices.digest(new, last: at(3, 10), now: at(3, 12), calendar: calendar)?.date == at(4, 10))
-        #expect(Notices.digest(new, last: nil, now: at(3, 23), calendar: calendar)?.date == at(4, 8))
-        #expect(Notices.digest(new, last: nil, now: at(3, 3), calendar: calendar)?.date == at(3, 8))
-        #expect(Notices.digest(new, last: at(1, 10), now: at(3, 12), calendar: calendar)?.date == nil)
+        #expect(Notices.digest(new, things: appThings, last: at(3, 10), now: at(3, 12), calendar: calendar)?.date == at(4, 10))
+        #expect(Notices.digest(new, things: appThings, last: nil, now: at(3, 23), calendar: calendar)?.date == at(4, 8))
+        #expect(Notices.digest(new, things: appThings, last: nil, now: at(3, 3), calendar: calendar)?.date == at(3, 8))
+        #expect(Notices.digest(new, things: appThings, last: at(1, 10), now: at(3, 12), calendar: calendar)?.date == nil)
     }
 
     @Test func whatCannotWaitComesSooner() throws {
         let clash = suggestion(.conflict, "c", due: at(3, 18))
-        let soon = try #require(Notices.digest([suggestion(.album, "a"), clash], last: at(3, 7), now: at(3, 12), calendar: calendar))
+        let soon = try #require(Notices.digest([suggestion(.album, "a"), clash], things: appThings, last: at(3, 7), now: at(3, 12), calendar: calendar))
         #expect(soon.date == nil && soon.target == .suggestion(clash.id) && soon.title == "Calendar")
         // Too late to help: it starts before anything may be shown.
-        #expect(Notices.digest([suggestion(.conflict, "c", due: at(4, 7))], last: nil, now: at(3, 23), calendar: calendar) == nil)
+        #expect(Notices.digest([suggestion(.conflict, "c", due: at(4, 7))], things: appThings, last: nil, now: at(3, 23), calendar: calendar) == nil)
         // Far away, it waits like everything else.
-        #expect(Notices.digest([suggestion(.conflict, "c", due: at(9, 7))], last: at(3, 10), now: at(3, 12), calendar: calendar)?.date == at(4, 10))
+        #expect(Notices.digest([suggestion(.conflict, "c", due: at(9, 7))], things: appThings, last: at(3, 10), now: at(3, 12), calendar: calendar)?.date == at(4, 10))
     }
 
     @Test func remindsTheEveningBeforeOncePerDay() {
