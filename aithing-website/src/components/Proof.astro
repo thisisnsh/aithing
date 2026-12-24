@@ -35,8 +35,8 @@ const size = (art: string[][]) => [Math.max(...art.flat().map((r) => r.length)),
   })}
 </ul>
 <style>
-  ul { --cell: 4px; list-style: none; padding-top: clamp(36px, 4.4vw, 64px); display: flex; flex-wrap: wrap; justify-content: center; gap: 40px 0 }
-  li { flex: 0 0 min(20%, 164px); display: grid; justify-items: center; align-content: end; gap: 16px; font-size: 17px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; text-align: center; white-space: nowrap; cursor: default }
+  ul { --cell: 2px; list-style: none; padding-top: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 40px 0 }
+  li { flex: 0 0 min(20%, 148px); display: grid; justify-items: center; align-content: end; gap: 10px; font-size: 17px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; text-align: center; white-space: nowrap; cursor: default }
   svg { width: calc(var(--w) * var(--cell)); height: calc(var(--h) * var(--cell)); overflow: visible }
   /* They take turns, from left to right. Under the cursor, one goes at once. */
   g[class] { animation: 10s calc(var(--i) * 1.1s + 1.5s) steps(1) infinite }
@@ -53,5 +53,5 @@ const size = (art: string[][]) => [Math.max(...art.flat().map((r) => r.length)),
   @keyframes fade-now { 0% { opacity: .55 } 15%, 100% { opacity: .2 } }
   @keyframes fly { 1%, 7% { transform: translate(1px, 0) } 2%, 6% { transform: translate(2px, -1px) } 3% { transform: translate(3px, -1px) } 8%, 100% { transform: none } }
   @keyframes fly-now { 0%, 75% { transform: translate(1px, 0) } 20%, 60% { transform: translate(2px, -1px) } 40% { transform: translate(3px, -1px) } }
-  @media (max-width: 760px) { ul { --cell: 3px; gap: 28px 0 } li { flex-basis: min(33.3%, 130px); gap: 12px; font-size: 15px } }
+  @media (max-width: 760px) { ul { gap: 20px 0 } li { flex-basis: min(33.3%, 130px); gap: 8px; font-size: 15px } }
 </style>
