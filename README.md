@@ -85,8 +85,8 @@ TEST_RUNNER_AITHING_MODELS=/path/to/models xcodebuild test -scheme AIThingRuntim
 
 Bug reports and ideas are welcome. Code contributions aren't accepted right now. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Questions? Email [help@aithing.dev](mailto:help@aithing.dev).
+Questions? Email [support@aithing.dev](mailto:support@aithing.dev).
 
 ## License
 
-[GNU General Public License v3.0](LICENSE). The original macOS app keeps its [MIT license](aithing-og/LICENSE). Each model has its own license, shown in the app.
+[GNU General Public License v3.0](LICENSE), with [an exception for Google Analytics](LICENSE-EXCEPTION.md). The original macOS app keeps its [MIT license](aithing-og/LICENSE). Each model has its own license, shown in the app.

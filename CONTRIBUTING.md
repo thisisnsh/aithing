@@ -2,7 +2,7 @@
 
 **AI Thing does not accept code contributions right now.** Pull requests will be closed without being merged.
 
-This is a policy for this project. It doesn't limit your rights under the [GPLv3](LICENSE): you're free to use, study, change, fork and share the code under its terms.
+This is a policy for this project. It doesn't limit your rights under the [GPLv3](LICENSE) and its [exception for Google Analytics](LICENSE-EXCEPTION.md): you're free to use, study, change, fork and share the code under its terms.
 
 ## How you can help
 
@@ -14,4 +14,4 @@ Please don't include personal photos, files, emails or credentials in an issue.
 
 ## Questions
 
-Email **[help@aithing.dev](mailto:help@aithing.dev)**.
+Email **[support@aithing.dev](mailto:support@aithing.dev)**.

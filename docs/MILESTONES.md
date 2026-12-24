@@ -56,3 +56,5 @@ Sources: [overview](https://developers.openai.com/siwc/token-sharing-open-source
 ### App Store and GPLv3 — owner decision
 
 GPLv3 and App Store terms are widely considered to conflict. The copyright holder can still publish their own code there. That gets harder with outside contributions or GPL dependencies from others.
+
+Decided on December 24, 2026: Google Analytics, whose source is closed, is allowed by [an additional permission](../LICENSE-EXCEPTION.md). It says nothing about the App Store.
