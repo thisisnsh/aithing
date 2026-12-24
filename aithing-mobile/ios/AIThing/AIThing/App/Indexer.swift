@@ -246,7 +246,7 @@ final class Indexer {
     // MARK: Identical photos
 
     /// Hashing reads whole originals, so it is done only for photos that could match:
-    /// the same size, and either the same capture time or nearly the same picture.
+    /// the same size, and the same capture time, edge measurement or nearly the same picture.
     private func findIdenticalPhotos(_ reason: Reason) async throws {
         let photos = try await library.resources(SearchFilter(sources: [.photos]))
         let vectors = if let space = models.embedder()?.space {
@@ -268,6 +268,10 @@ final class Indexer {
         let bySize = Dictionary(grouping: photos) { "\($0.details["width"] ?? "")x\($0.details["height"] ?? "")" }
         for group in bySize.values where group.count > 1 {
             for same in Dictionary(grouping: group, by: { $0.created }).values where same.count > 1 {
+                for photo in same { found[photo.reference] = photo }
+            }
+            // Identical pixels measure exactly the same.
+            for same in Dictionary(grouping: group.filter { $0.blur != nil }, by: \.blur).values where same.count > 1 {
                 for photo in same { found[photo.reference] = photo }
             }
             // Comparing every pair gets slow, so very common sizes rely on capture time.

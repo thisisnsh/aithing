@@ -7,12 +7,12 @@ import Vision
 
 /// On-device image work with Apple's frameworks.
 enum ImageAnalysis {
-    /// Text in reading order. Accurate recognition is slower, so it is used where
-    /// text is the point: screenshots and scans.
-    static func text(in image: CGImage, isAccurate: Bool) async -> String {
+    /// Text in reading order. Vision's fast level is no real saving: it missed whole
+    /// receipts, and careful recognition takes about 20 ms on a photo without text.
+    static func text(in image: CGImage) async -> String {
         var request = RecognizeTextRequest()
-        request.recognitionLevel = isAccurate ? .accurate : .fast
-        request.usesLanguageCorrection = isAccurate
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = true
         guard let lines = try? await request.perform(on: image) else { return "" }
         return lines.compactMap { $0.topCandidates(1).first }
             .filter { $0.confidence > 0.4 }.map(\.string).joined(separator: "\n")

@@ -139,7 +139,7 @@ enum FileSource {
             if text.filter({ !$0.isWhitespace }).count < 20, scanned < 25 {
                 scanned += 1
                 if let image = page.thumbnail(of: CGSize(width: 1_600, height: 1_600), for: .mediaBox).cgImage {
-                    text = await ImageAnalysis.text(in: image, isAccurate: true)
+                    text = await ImageAnalysis.text(in: image)
                 }
             }
             pages.append(text)

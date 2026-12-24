@@ -45,7 +45,9 @@ public enum Organizer {
         }
     }
 
-    public static func blurryPhotos(_ photos: [Resource], threshold: Double = 0.85) -> [Suggestion] {
+    /// Measured on photos blurred on purpose: sharp ones score up to 0.25, and ones that
+    /// are plainly out of focus 0.65 and more.
+    public static func blurryPhotos(_ photos: [Resource], threshold: Double = 0.7) -> [Suggestion] {
         let blurry = photos.filter { $0.kind == .photo && ($0.blur ?? 0) >= threshold }
         guard blurry.count >= 3 else { return [] }
         let shown = Array(blurry.prefix(60)).map(\.reference)

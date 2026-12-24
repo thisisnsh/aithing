@@ -24,7 +24,7 @@ enum Keychain {
         guard status == errSecSuccess || status == errSecItemNotFound else { throw Failure(status: status) }
         guard let data else { return }
         let added = SecItemAdd(query(account).merging([
-            kSecValueData: data, kSecAttrAccessible: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+            kSecValueData: data, kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
         ]) { a, _ in a } as CFDictionary, nil)
         guard added == errSecSuccess else { throw Failure(status: added) }
     }

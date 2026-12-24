@@ -78,7 +78,9 @@ public struct ProtectedStore<Value: Codable & Sendable>: Sendable {
     public func save(_ value: Value) throws {
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(value).write(to: url, options: [.atomic, .completeFileProtection])
+        // Readable after the first unlock, because background work runs while locked.
+        try JSONEncoder().encode(value).write(
+            to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         // An atomic write replaces the file, so this has to be set every time.
         var file = url
         var attributes = URLResourceValues()

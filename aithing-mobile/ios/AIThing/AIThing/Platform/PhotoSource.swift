@@ -75,7 +75,7 @@ enum PhotoSource {
         var text = "", blur: Double?
         if let image = await image(asset, side: isScreenshot ? 1_600 : 1_024) {
             if kind != .video {
-                text = await ImageAnalysis.text(in: image, isAccurate: isScreenshot)
+                text = await ImageAnalysis.text(in: image)
                 if kind == .photo { blur = ImageAnalysis.blur(image) }
             }
         } else {

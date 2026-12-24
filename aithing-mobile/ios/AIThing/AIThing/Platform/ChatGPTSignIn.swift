@@ -14,9 +14,10 @@ final class LoopbackListener: @unchecked Sendable {
     private(set) var port: UInt16 = 0
 
     init() throws {
+        // Binding to 127.0.0.1 is what keeps other devices out. `acceptLocalOnly` would
+        // seem to help, but on iOS it turns away loopback connections too.
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: .any)
-        parameters.acceptLocalOnly = true
         listener = try NWListener(using: parameters)
     }
 

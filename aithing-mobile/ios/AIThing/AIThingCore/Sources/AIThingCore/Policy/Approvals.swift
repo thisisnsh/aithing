@@ -33,13 +33,22 @@ public struct ActionProposal: Identifiable, Hashable, Sendable {
     }
 }
 
-public enum ActionRefusal: Error, Equatable {
+public enum ActionRefusal: Error, Equatable, LocalizedError {
     case autonomyForbidsActions
     case notApproved
     case expired
     /// The action or its targets differ from what the user approved.
     case changedSinceApproval
     case invalid(PlanViolation)
+
+    public var errorDescription: String? {
+        switch self {
+        case .autonomyForbidsActions: "Changes are turned off in Privacy and Data."
+        case .notApproved, .expired: "This needs your approval again."
+        case .changedSinceApproval: "Something changed since you approved this. Check it again."
+        case .invalid: "This change isn’t allowed right now."
+        }
+    }
 }
 
 /// Holds approvals and spends each one once. An action runs only if `consume`

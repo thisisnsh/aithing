@@ -82,7 +82,7 @@ final class ActionRunner {
             let name = URL(filePath: path).lastPathComponent
             effect = draft.call.tool == .renameFile
                 ? "Rename “\(name)” to “\(URL(filePath: destination).lastPathComponent)” in “\(folder.name)”."
-                : "Move “\(name)” to “\(folder.name)/\(arguments.string("directory"))”."
+                : "Move “\(name)” to “\(([folder.name] + arguments.string("directory").split(separator: "/").map(String.init)).joined(separator: "/"))”."
         case .createEvent:
             let start = try arguments.date("start")
             guard !calendar.exists(title: arguments.string("title"), start: start) else { throw Problem.eventExists }
