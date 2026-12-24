@@ -53,7 +53,7 @@ struct CustomThingView: View {
 
     var body: some View {
         if let thing = services.customThings.first(where: { $0.id == id }) {
-            List {
+            ThemedList {
                 Section {
                     if !thing.purpose.isEmpty { Text(thing.purpose) }
                     Toggle("On", isOn: Binding(
@@ -100,7 +100,7 @@ struct CustomThingView: View {
                     if !run.evidence.isEmpty { Section("Based On") { EvidenceList(references: Array(run.evidence.prefix(20))) } }
                 }
                 Section("What It Reads") {
-                    if thing.steps.isEmpty { Text("Nothing. It works from your instructions.").foregroundStyle(.secondary) }
+                    if thing.steps.isEmpty { Text("Nothing. It works from your instructions.").foregroundStyle(.secondaryText) }
                     ForEach(Array(thing.steps.enumerated()), id: \.offset) { _, step in
                         LabeledContent(step.source.name, value: step.query)
                     }
@@ -162,7 +162,7 @@ struct CustomThingEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 if isNew { describe }
                 Section {
                     TextField("Name", text: $thing.name)
@@ -294,7 +294,7 @@ struct CustomThingEditor: View {
 
     private func step(_ step: Binding<CustomThing.Step>) -> some View {
         VStack(alignment: .leading) {
-            Text(step.wrappedValue.source.name).font(.subheadline).foregroundStyle(.secondary)
+            Text(step.wrappedValue.source.name).font(.subheadline).foregroundStyle(.secondaryText)
             TextField("Passport, boarding pass", text: step.query)
             Picker("From", selection: step.days) {
                 Text("Any time").tag(Int?.none)

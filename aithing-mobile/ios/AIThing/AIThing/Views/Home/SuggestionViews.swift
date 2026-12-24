@@ -50,7 +50,7 @@ private struct SuggestionList: View {
     @State private var opened: Suggestion?
 
     var body: some View {
-        List {
+        ThemedList {
             ForEach(services.suggestions.filter { $0.kind.thing == thing && !$0.kind.isReviewedInGroups }) {
                 SuggestionButton(suggestion: $0, opened: $opened)
             }
@@ -87,7 +87,7 @@ struct DismissedSuggestionsView: View {
     @State private var suggestions: [Suggestion]?
 
     var body: some View {
-        List {
+        ThemedList {
             ForEach(suggestions ?? []) { suggestion in
                 VStack(alignment: .leading, spacing: 8) {
                     SuggestionRow(suggestion: suggestion)
@@ -124,7 +124,7 @@ struct SuggestionRow: View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 Text(suggestion.title)
-                Text(suggestion.reason).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
+                Text(suggestion.reason).font(.subheadline).foregroundStyle(.secondaryText).lineLimit(3)
             }
         } icon: { Image(systemName: suggestion.kind.symbol) }
             .accessibilityElement(children: .combine)
@@ -158,7 +158,7 @@ struct SuggestionView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ThemedList {
                 Section {
                     Text(suggestion.reason)
                     LabeledContent("Confidence", value: suggestion.confidence.label)

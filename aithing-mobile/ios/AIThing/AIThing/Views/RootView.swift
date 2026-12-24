@@ -11,7 +11,6 @@ struct RootView: View {
     @State private var tab = AppTab.home
 
     var body: some View {
-        @Bindable var model = model
         content
             .onChange(of: scenePhase, initial: true) { _, phase in
                 switch phase {
@@ -22,17 +21,20 @@ struct RootView: View {
                 default: break
                 }
             }
-            .alert(
-                "Something Went Wrong",
-                isPresented: Binding(
-                    get: { model.alert != nil }, set: { if !$0 { model.alert = nil } }),
-                presenting: model.alert
-            ) { _ in
-                Button("OK") {}
-            } message: { Text($0) }
+            .onChange(of: Look(theme: model.settings.theme, appearance: model.settings.appearance, isActive: scenePhase == .active), initial: true) {
+                WindowLook.apply($1.theme, $1.appearance)
+            }
+            .appAlert(isActive: !model.isShowingSettings)
+    }
+
+    private struct Look: Equatable {
+        let theme: Theme
+        let appearance: Appearance
+        let isActive: Bool
     }
 
     @ViewBuilder private var content: some View {
+        @Bindable var model = model
         if let services = model.services {
             Group {
                 if model.settings.hasCompletedOnboarding {
@@ -51,6 +53,8 @@ struct RootView: View {
                     OnboardingView()
                 }
             }
+            .themed()
+            .sheet(isPresented: $model.isShowingSettings) { SettingsView().appAlert() }
             .environment(services)
         } else {
             ContentUnavailableView {
@@ -59,8 +63,28 @@ struct RootView: View {
                 Text("Your data is still on this iPhone. Unlock it, make sure there is free storage, and try again.")
             } actions: {
                 Button("Try Again") { model.load() }
-                    .buttonStyle(.borderedProminent)
+                    .prominentButton()
             }
         }
     }
+}
+
+private struct AppAlert: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let isActive: Bool
+
+    func body(content: Content) -> some View {
+        content.alert(
+            "Something Went Wrong",
+            isPresented: Binding(get: { isActive && model.alert != nil }, set: { if !$0 { model.alert = nil } }),
+            presenting: model.alert
+        ) { _ in
+            Button("OK") {}
+        } message: { Text($0) }
+    }
+}
+
+extension View {
+    /// Shows failures. A sheet needs its own, because iOS shows nothing behind one.
+    func appAlert(isActive: Bool = true) -> some View { modifier(AppAlert(isActive: isActive)) }
 }

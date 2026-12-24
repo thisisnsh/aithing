@@ -141,7 +141,7 @@ How things were checked:
 | Walkthrough tips | Built | Home, changes, Ask, Intelligence, a new Thing and models. Tests for what is shown when. Positions and VoiceOver by hand |
 | UX-01 to UX-05 | Built | Home checked with a screenshot. The rest by hand |
 | UX-06 to UX-12 | Built | By hand. Attachments are text documents only |
-| UX-13 to UX-18 | Built | By hand. The privacy policy is written but not published |
+| UX-13 to UX-18 | Built | By hand. One Settings screen, opened from all three main screens, with four themes. Tests check that every theme can be read in light and dark. The privacy policy is written but not published |
 | UX-19 to UX-24 | Built | By hand |
 
 ## Performance

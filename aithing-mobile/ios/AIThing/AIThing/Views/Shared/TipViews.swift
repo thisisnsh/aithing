@@ -102,6 +102,8 @@ private struct TipsModifier: ViewModifier {
     @State private var queue: TipQueue?
     @State private var visit = 0
 
+    private var canShow: Bool { isAvailable && !model.isShowingSettings }
+
     private struct Trigger: Equatable {
         let canShow: Bool
         /// Replaying clears what was seen, which starts the tips again.
@@ -114,15 +116,15 @@ private struct TipsModifier: ViewModifier {
             .environment(targets)
             .overlay {
                 TipCanvas(targets: targets).allowsHitTesting(false).accessibilityHidden(true)
-                if let queue, isAvailable {
+                if let queue, canShow {
                     GeometryReader { geometry in
                         TipOverlay(queue: $queue, tip: queue.current, targets: targets, room: geometry.size)
                     }
                     .task(id: queue.current.id) { model.update { $0.seenTips.insert(queue.current.key) } }
                 }
             }
-            .task(id: Trigger(canShow: isAvailable && scenePhase == .active, isFresh: model.settings.seenTips.isEmpty, visit: visit)) {
-                guard isAvailable, scenePhase == .active, queue == nil else { return }
+            .task(id: Trigger(canShow: canShow && scenePhase == .active, isFresh: model.settings.seenTips.isEmpty, visit: visit)) {
+                guard canShow, scenePhase == .active, queue == nil else { return }
                 // Lets a transition, the keyboard or a closing sheet finish.
                 try? await Task.sleep(for: .milliseconds(650))
                 guard !Task.isCancelled, queue == nil else { return }
@@ -182,6 +184,7 @@ private struct TipOverlay: View {
     let tip: Tip
     let targets: TipTargets
     let room: CGSize
+    @Environment(AppModel.self) private var model
     @State private var anchor: CGRect?
     @AccessibilityFocusState private var isFocused: Bool
 
@@ -192,7 +195,7 @@ private struct TipOverlay: View {
                 placement {
                     card.background {
                         TipBubble(arrowX: placement.arrowX, pointsDown: placement.pointsDown)
-                            .fill(Color(.secondarySystemGroupedBackground))
+                            .fill(model.settings.theme.card)
                             .shadow(color: .black.opacity(0.25), radius: 10, y: 3)
                     }
                 }
@@ -230,7 +233,7 @@ private struct TipOverlay: View {
             }
             if let queue, queue.count > 1 {
                 HStack(spacing: 0) {
-                    Text("\(queue.number)/\(queue.count)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    Text("\(queue.number)/\(queue.count)").font(.caption).monospacedDigit().foregroundStyle(.secondaryText)
                         .accessibilityLabel("Tip \(queue.number) of \(queue.count)")
                     Spacer()
                     arrow("Previous Tip", "chevron.left", isOn: queue.hasPrevious) { self.queue?.previous() }
@@ -243,7 +246,7 @@ private struct TipOverlay: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .topTrailing) {
             Button("Dismiss Tip", systemImage: "xmark") { queue = nil }
-                .labelStyle(.iconOnly).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                .labelStyle(.iconOnly).font(.footnote.weight(.semibold)).foregroundStyle(.secondaryText)
                 .frame(width: 44, height: 44).contentShape(.rect)
         }
         .buttonStyle(.plain)

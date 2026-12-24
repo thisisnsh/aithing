@@ -7,6 +7,12 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var onboardingStep = OnboardingStep.welcome
     /// Keys of the tips that were shown.
     public var seenTips: Set<String> = []
+    public var appearance = Appearance.system
+    private var themeID = Theme.classic.id
+    public var theme: Theme {
+        get { .named(themeID) }
+        set { themeID = newValue.id }
+    }
     public var enabledThings: Set<ThingID> = []
     public var autonomy = Autonomy.approveAndAct
     public var usesPersonalization = true
@@ -23,6 +29,11 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// Identifies this installation to ChatGPT sign-in. Random, and not tied to the user.
     public var installationID = "urn:uuid:\(UUID().uuidString.lowercased())"
 
+    private enum CodingKeys: String, CodingKey {
+        case hasCompletedOnboarding, onboardingStep, seenTips, appearance, themeID = "theme", enabledThings, autonomy, usesPersonalization
+        case notifies, analyzesInBackground, historyDays, hiddenCalendars, assignments, providers, googleClientID, installationID
+    }
+
     public init() {}
 
     public init(from decoder: any Decoder) throws {
@@ -34,6 +45,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         hasCompletedOnboarding = value(.hasCompletedOnboarding, missing: false, damaged: false)
         onboardingStep = value(.onboardingStep, missing: .welcome, damaged: .welcome)
         seenTips = value(.seenTips, missing: [], damaged: [])
+        appearance = value(.appearance, missing: .system, damaged: .system)
+        themeID = value(.themeID, missing: Theme.classic.id, damaged: Theme.classic.id)
         enabledThings = value(.enabledThings, missing: [], damaged: [])
         autonomy = value(.autonomy, missing: defaults.autonomy, damaged: .observe)
         usesPersonalization = value(.usesPersonalization, missing: true, damaged: false)

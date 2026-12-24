@@ -11,7 +11,7 @@ struct MailCheckLink: View {
                     Text("Check Mail")
                     Text(services.mailFindings.map { $0.isEmpty ? "Nothing needed you last time" : "\($0.count) found" }
                         ?? "Find reservations, deadlines and messages to answer")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(.secondaryText)
                 }
             } icon: { Image(systemName: "envelope.badge") }
         }
@@ -37,7 +37,7 @@ struct MailCheckView: View {
     @State private var draft: MailFinding?
 
     var body: some View {
-        List {
+        ThemedList {
             Section {
                 if let progress = services.mailProgress {
                     VStack(alignment: .leading, spacing: 8) {
@@ -62,7 +62,7 @@ struct MailCheckView: View {
                     }
                 }
                 if findings.isEmpty, services.mailProgress == nil {
-                    Section { Text("No reservations, deadlines or messages to answer were found.").foregroundStyle(.secondary) }
+                    Section { Text("No reservations, deadlines or messages to answer were found.").foregroundStyle(.secondaryText) }
                 }
             }
         }
@@ -98,13 +98,13 @@ private struct MailFindingRow: View {
                         Text(date.formatted(date: .complete, time: finding.hasTime ? .shortened : .omitted)).font(.subheadline)
                     }
                     Text([finding.resource.details["from"], finding.resource.title].compactMap(\.self).joined(separator: " · "))
-                        .font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                        .font(.subheadline).foregroundStyle(.secondaryText).lineLimit(2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain).accessibilityHint("Opens the message details")
             if finding.isOnCalendar {
-                Label("On your calendar", systemImage: "checkmark").font(.subheadline).foregroundStyle(.secondary)
+                Label("On your calendar", systemImage: "checkmark").font(.subheadline).foregroundStyle(.secondaryText)
             } else if finding.draft != nil, model.scope.readableSources.contains(.nativeCalendar) {
                 Button("Add to Calendar", systemImage: "calendar.badge.plus") { add(finding) }
                     .buttonStyle(.bordered).controlSize(.small)

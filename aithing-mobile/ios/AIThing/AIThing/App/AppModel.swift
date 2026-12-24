@@ -16,6 +16,7 @@ final class AppModel {
     private(set) var isActive = false
     /// A failure to tell the user about. Cleared when they dismiss it.
     var alert: String?
+    var isShowingSettings = false
 
     private let directory: URL
     private let settingsStore: ProtectedStore<AppSettings>

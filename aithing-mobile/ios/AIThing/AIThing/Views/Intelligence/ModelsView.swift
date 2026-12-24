@@ -10,7 +10,7 @@ struct ModelsView: View {
 
     var body: some View {
         let models = services.models
-        List {
+        ThemedList {
             if !ModelRuntime.isSupported {
                 Section { Label("Models don’t run in the simulator.", systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
             }
@@ -101,9 +101,9 @@ struct CatalogRow: View {
                 Spacer()
                 action
             }
-            Text(model.summary).font(.subheadline).foregroundStyle(.secondary)
+            Text(model.summary).font(.subheadline).foregroundStyle(.secondaryText)
             Text("\(model.downloadSize.formatted(.byteCount(style: .file))) download · about \(model.estimatedMemory.formatted(.byteCount(style: .memory))) of memory · \(model.maker) · \(model.license)")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(.secondaryText)
             status
         }
         .padding(.vertical, 2)
@@ -143,7 +143,7 @@ struct CatalogRow: View {
                 Text(value.formatted(.percent.precision(.fractionLength(0)))).font(.caption).monospacedDigit()
                 Button("Cancel", systemImage: "xmark") { services.models.cancel(model.id) }.labelStyle(.iconOnly).buttonStyle(.borderless)
             }
-        case .checking: Text("Checking the download").font(.caption).foregroundStyle(.secondary)
+        case .checking: Text("Checking the download").font(.caption).foregroundStyle(.secondaryText)
         case .failed(let message):
             Label(message, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.orange)
         case nil: EmptyView()
@@ -159,7 +159,7 @@ private struct BenchmarkView: View {
     @State private var problem: String?
 
     var body: some View {
-        List {
+        ThemedList {
             Section {
                 Button(isRunning ? "Measuring" : "Start") { run() }
                     .disabled(isRunning || services.models.installed.isEmpty)

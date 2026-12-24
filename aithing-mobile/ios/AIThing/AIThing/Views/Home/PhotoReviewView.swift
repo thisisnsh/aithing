@@ -56,8 +56,8 @@ struct PhotoReviewView: View {
     @State private var opened = Date.now
 
     var body: some View {
-        List {
-            Section { Text(scope.explanation).foregroundStyle(.secondary) }
+        ThemedList {
+            Section { Text(scope.explanation).foregroundStyle(.secondaryText) }
                 .listRowBackground(Color.clear)
             ForEach(review?.groups ?? []) { group in
                 Section {
@@ -97,7 +97,7 @@ struct PhotoReviewView: View {
                 Button { draft = .deletePhotos(review.deletions) } label: {
                     Text(review.deletions.count == 1 ? "Review 1 Deletion" : "Review \(review.deletions.count) Deletions").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glassProminent).controlSize(.large).padding()
+                .prominentButton().controlSize(.large).padding()
             }
         }
         .task {

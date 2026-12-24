@@ -55,7 +55,7 @@ struct PhotoThumbnail: View {
                 if let image {
                     Image(decorative: image, scale: scale).resizable().scaledToFill()
                 } else {
-                    Image(systemName: "photo").foregroundStyle(.secondary)
+                    Image(systemName: "photo").foregroundStyle(.secondaryText)
                 }
             }
             .frame(width: side, height: side)
@@ -78,7 +78,7 @@ struct ResourceRow: View {
                 Text([resource.when, resource.details["location"] ?? resource.details["folder"] ?? resource.details["from"] ?? resource.details["email"]]
                     .compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                     .lineLimit(1)
             }
         } icon: {
@@ -163,7 +163,7 @@ private struct GoogleOriginal: View {
     }
 
     var body: some View {
-        List {
+        ThemedList {
             Section {
                 Text(resource.title)
                 if let sender = resource.details["from"] { LabeledContent("From", value: sender) }
@@ -205,7 +205,7 @@ private struct PhotoOriginal: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             Text([resource.when, resource.details["albums"]].compactMap(\.self).joined(separator: " · "))
-                .font(.subheadline).foregroundStyle(.secondary).padding()
+                .font(.subheadline).foregroundStyle(.secondaryText).padding()
             if !similar.isEmpty {
                 Text("Similar Photos").font(.headline).padding(.horizontal)
                 ScrollView(.horizontal) {

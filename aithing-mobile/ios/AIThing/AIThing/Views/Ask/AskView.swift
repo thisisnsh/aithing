@@ -16,6 +16,7 @@ struct AskView: View {
                     Color.clear
                 }
             }
+            .themed()
             .navigationTitle(chat.map { $0.isEmpty ? "Ask" : $0.conversation.title } ?? "Ask")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -26,6 +27,7 @@ struct AskView: View {
                     Button("New Conversation", systemImage: "square.and.pencil") { startNew(nil) }
                         .disabled(chat?.isEmpty ?? true)
                 }
+                ToolbarItem(placement: .topBarTrailing) { SettingsButton() }
             }
             .sheet(isPresented: $isShowingHistory) {
                 HistoryView { conversation in
@@ -55,7 +57,7 @@ private struct HistoryView: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ThemedList {
                 ForEach(conversations) { conversation in
                     Button {
                         open(conversation)
@@ -64,7 +66,7 @@ private struct HistoryView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(conversation.title).lineLimit(2)
                             Text(conversation.updated.formatted(.relative(presentation: .named)))
-                                .font(.subheadline).foregroundStyle(.secondary)
+                                .font(.subheadline).foregroundStyle(.secondaryText)
                         }
                     }
                     .tint(.primary)
@@ -114,7 +116,7 @@ private struct ChatView: View {
                 if let activity = chat.activity, activity != .writing {
                     HStack(spacing: 8) {
                         ProgressView()
-                        Text(label(activity)).foregroundStyle(.secondary)
+                        Text(label(activity)).foregroundStyle(.secondaryText)
                     }
                 }
             }
@@ -161,7 +163,7 @@ private struct ChatView: View {
             if chat.environment != .onDevice {
                 Text("A private chat with \(chat.modelName)").font(.title2.bold())
                 Text("It can’t see your photos, files, events or memories. It receives only what you type and what you attach and approve.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             } else {
                 Text("Ask about what’s yours").font(.title2.bold())
                 Text(model.scope.readableSources.isEmpty
@@ -169,10 +171,10 @@ private struct ChatView: View {
                     : services.googleAccounts.isEmpty
                         ? "Searches run on this iPhone, and answers list the items they came from."
                         : "Answers are written on this iPhone and list the items they came from. To search your Google account, words from this conversation go to Google.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                 if chat.local == nil {
                     Text("No language model is installed, so you’ll see matching items without a written answer.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                 }
             }
         }
@@ -193,7 +195,7 @@ private struct ChatView: View {
                     Label(item.text.prefix(60) + "…", systemImage: "paperclip").lineLimit(1)
                     Spacer()
                     Button("Remove", systemImage: "xmark.circle.fill") { chat.attachments.removeAll { $0.id == item.id } }
-                        .labelStyle(.iconOnly).foregroundStyle(.secondary)
+                        .labelStyle(.iconOnly).foregroundStyle(.secondaryText)
                 }
                 .font(.subheadline)
             }
@@ -212,7 +214,7 @@ private struct ChatView: View {
                         chat.send(text)
                         if chat.review == nil, !chat.isPreparingThing { text = "" }
                     }
-                    .labelStyle(.iconOnly).buttonStyle(.glassProminent).buttonBorderShape(.circle)
+                    .labelStyle(.iconOnly).prominentButton().buttonBorderShape(.circle)
                     .disabled(text.allSatisfy(\.isWhitespace) || chat.isModelMissing)
                 } else {
                     Button("Stop", systemImage: "stop.fill") { chat.stop() }

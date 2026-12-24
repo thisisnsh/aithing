@@ -21,15 +21,19 @@ struct HomeView: View {
                     } description: {
                         Text("Turn on Photos, Files, Calendar or Mail to get started.")
                     } actions: {
-                        Button("Choose Things", action: openIntelligence).buttonStyle(.borderedProminent)
+                        Button("Choose Things", action: openIntelligence).prominentButton()
                     }
                 } else {
                     feed
                 }
             }
+            .themed()
             .navigationTitle("Home")
             .thingDestinations()
-            .toolbar { Button("Ask", systemImage: "text.bubble", action: openAsk).tipSpot(.homeAsk) }
+            .toolbar {
+                Button("Ask", systemImage: "text.bubble", action: openAsk).tipSpot(.homeAsk)
+                SettingsButton()
+            }
             .sheet(item: $opened) { SuggestionView(suggestion: $0) }
             .safeAreaBar(edge: .bottom) { UndoBar() }
         }
@@ -37,13 +41,13 @@ struct HomeView: View {
     }
 
     private var feed: some View {
-        List {
+        ThemedList {
             NeedsAccessSection()
             if let briefing = services.briefing {
                 if model.scope.readableSources.contains(where: \.isCalendar) {
                     Section("Today") {
                         if briefing.today.isEmpty {
-                            Text("Nothing else on your calendar today.").foregroundStyle(.secondary)
+                            Text("Nothing else on your calendar today.").foregroundStyle(.secondaryText)
                         }
                         EvidenceList(references: briefing.today.map(\.reference))
                     }
@@ -56,7 +60,7 @@ struct HomeView: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(item.event.title)
                                         Text("\(item.event.when) · \(item.related.count) related")
-                                            .font(.subheadline).foregroundStyle(.secondary)
+                                            .font(.subheadline).foregroundStyle(.secondaryText)
                                     }
                                 } icon: { Image(systemName: SuggestionKind.preparation.symbol) }
                             }
@@ -76,7 +80,7 @@ struct HomeView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(thing.name)
                                     Text(thing.lastRun?.failure ?? thing.lastRun?.text ?? "")
-                                        .font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
+                                        .font(.subheadline).foregroundStyle(.secondaryText).lineLimit(3)
                                 }
                             } icon: { Image(systemName: thing.symbol) }
                         }
@@ -129,7 +133,7 @@ struct AnalysisSection: View {
                     if progress.total > 0 {
                         ProgressView(value: Double(min(progress.done, progress.total)), total: Double(progress.total))
                         Text("\(progress.done) of \(progress.total)")
-                            .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                            .font(.subheadline).foregroundStyle(.secondaryText).monospacedDigit()
                     } else {
                         ProgressView()
                     }

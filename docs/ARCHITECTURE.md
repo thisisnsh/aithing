@@ -104,6 +104,10 @@ Google's terms require AI tools to use its MCP servers, so there is no REST clie
 
 To build one in, set `GOOGLE_CLIENT_ID` in `Config/Google.xcconfig`, or in `Config/Google.local.xcconfig`, which git ignores. A client ID isn't a secret.
 
+## Themes
+
+`Theme` in the core holds a font and two palettes, for light and dark. Tests check the contrast of every palette. In the app, `Themed` is the one place that applies it, and screens use `ThemedList` and `ThemedForm`. Text and buttons keep the system's colors, so a destructive button is always red. `WindowLook` covers what SwiftUI can't reach: light or dark for whole windows, and the font of titles. To add a theme, add it to `Theme.all`.
+
 ## Indexing
 
 `Indexer` compares revisions, so only new and changed items are read. Each item is saved when done, and a stopped pass continues later. Items that are only in iCloud are indexed by what is on the iPhone and never downloaded.

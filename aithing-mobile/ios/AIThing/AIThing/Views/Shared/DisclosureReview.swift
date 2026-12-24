@@ -22,7 +22,7 @@ struct DisclosureReview: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ThemedList {
                 Section {
                     LabeledContent("Sent to", value: request.provider.name)
                     LabeledContent("Model", value: request.model)

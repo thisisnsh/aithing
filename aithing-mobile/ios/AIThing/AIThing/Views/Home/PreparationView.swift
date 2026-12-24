@@ -14,7 +14,7 @@ struct PreparationView: View {
     }
 
     var body: some View {
-        List {
+        ThemedList {
             Section("Event") { EvidenceList(references: [preparation.event.reference]) }
             Section {
                 if !summary.isEmpty { Text(summary).textSelection(.enabled) }

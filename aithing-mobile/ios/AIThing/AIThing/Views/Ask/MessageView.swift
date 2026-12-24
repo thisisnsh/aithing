@@ -62,7 +62,7 @@ struct MessageView: View {
                 Text("Couldn’t read \(message.missing.map(\.name).formatted(.list(type: .and))).")
             }
         }
-        .font(.caption).foregroundStyle(.secondary)
+        .font(.caption).foregroundStyle(.secondaryText)
     }
 }
 
@@ -91,7 +91,7 @@ private struct EvidenceCard: View {
             ForEach(resources) { resource in
                 HStack(alignment: .firstTextBaseline) {
                     Text("\((references.firstIndex(of: resource.reference) ?? 0) + 1)")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondaryText)
                     Button { opened = resource } label: { ResourceRow(resource: resource) }
                         .buttonStyle(.plain)
                     Spacer(minLength: 0)
@@ -150,7 +150,7 @@ private struct FolderPicker: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            ThemedList {
                 Section {
                     ForEach(directories, id: \.self) { directory in
                         Button(directory.isEmpty ? file.details["folder"] ?? "Top Level" : directory, systemImage: "folder") {

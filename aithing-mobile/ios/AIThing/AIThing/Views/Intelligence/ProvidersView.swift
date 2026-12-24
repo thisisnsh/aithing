@@ -7,7 +7,7 @@ struct ProvidersView: View {
     @State private var editing: Provider?
 
     var body: some View {
-        List {
+        ThemedList {
             ChatGPTSection()
             Section {
                 ForEach(model.settings.providers.filter { $0.kind != .chatGPT }) { provider in
@@ -113,7 +113,7 @@ private struct ProviderEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 Section {
                     TextField("Name", text: $provider.name)
                     TextField("Address", text: $address)
@@ -138,7 +138,7 @@ private struct ProviderEditor: View {
                 }
                 Section {
                     Button("Find Models") { findModels() }.disabled(isWorking || (try? checkedURL.get()) == nil)
-                    if let status { Text(status).font(.subheadline).foregroundStyle(.secondary) }
+                    if let status { Text(status).font(.subheadline).foregroundStyle(.secondaryText) }
                     ForEach(provider.models) { Text($0.name) }
                         .onDelete { provider.models.remove(atOffsets: $0) }
                     HStack {

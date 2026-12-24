@@ -43,7 +43,7 @@ public enum ActionRefusal: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .autonomyForbidsActions: "Changes are turned off in Privacy and Data."
+        case .autonomyForbidsActions: "Changes are turned off in Settings."
         case .notApproved, .expired: "This needs your approval again."
         case .changedSinceApproval: "Something changed since you approved this. Check it again."
         case .invalid: "This change isn’t allowed right now."

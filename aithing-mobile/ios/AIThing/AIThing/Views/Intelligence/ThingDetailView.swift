@@ -6,7 +6,7 @@ struct ThingDetailView: View {
     let thing: ThingContract
 
     var body: some View {
-        List {
+        ThemedList {
             Section {
                 Toggle("Use \(thing.name)", isOn: Binding(
                     get: { model.isEnabled(thing) },

@@ -113,7 +113,7 @@ struct GoogleConnectView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 Section {
                     ForEach(offered, id: \.self) { source in
                         Toggle(isOn: Binding(
@@ -123,7 +123,7 @@ struct GoogleConnectView: View {
                             Label {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(source.name)
-                                    Text(source.reads).font(.subheadline).foregroundStyle(.secondary)
+                                    Text(source.reads).font(.subheadline).foregroundStyle(.secondaryText)
                                 }
                             } icon: { Image(systemName: source.symbol) }
                         }
@@ -183,7 +183,7 @@ struct GoogleConnectView: View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                Text(text).font(.subheadline).foregroundStyle(.secondary)
+                Text(text).font(.subheadline).foregroundStyle(.secondaryText)
             }
         } icon: { Image(systemName: symbol) }
             .accessibilityElement(children: .combine)

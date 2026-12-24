@@ -50,11 +50,11 @@ struct ApprovalView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            ThemedForm {
                 if let outcome {
                     result(outcome)
                 } else {
-                    if let reason { Section { Text(reason).foregroundStyle(.secondary) } }
+                    if let reason { Section { Text(reason).foregroundStyle(.secondaryText) } }
                     if hasName {
                         Section(tool == .createEvent ? "Title" : tool == .moveFiles ? "Folder" : "Name") {
                             TextField("Name", text: $name).submitLabel(.done)
@@ -91,8 +91,8 @@ struct ApprovalView: View {
                     }
                     if model.settings.autonomy != .approveAndAct {
                         Section {
-                            Text("Changes are turned off. You can allow them under Privacy and Data in Intelligence.")
-                                .foregroundStyle(.secondary)
+                            Text("Changes are turned off. You can allow them in Settings.")
+                                .foregroundStyle(.secondaryText)
                         }
                     }
                 }

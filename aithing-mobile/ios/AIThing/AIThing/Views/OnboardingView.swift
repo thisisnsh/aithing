@@ -30,9 +30,9 @@ private struct WelcomeStep: View {
 
             VStack(spacing: 16) {
                 Text("No sign-in. Your data stays on this iPhone unless you choose to share it.")
-                    .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .font(.footnote).foregroundStyle(.secondaryText).multilineTextAlignment(.center)
                 Button { model.advanceOnboarding() } label: { Text("Get Started").frame(maxWidth: .infinity) }
-                    .buttonStyle(.glassProminent).controlSize(.large)
+                    .prominentButton().controlSize(.large)
                 Link(destination: AppLinks.privacyPolicy) {
                     Label("Privacy Policy", systemImage: "arrow.up.right").labelStyle(TrailingIcon())
                 }
@@ -40,6 +40,7 @@ private struct WelcomeStep: View {
             }
             .padding(.horizontal, 32).padding(.vertical, 24)
         }
+        .themed()
     }
 
     private var introduction: some View {
@@ -49,7 +50,7 @@ private struct WelcomeStep: View {
                     .clipShape(.rect(cornerRadius: 18)).accessibilityHidden(true)
                 VStack(spacing: 8) {
                     Text("AI Thing").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                    Text("Make sense of what’s already on your iPhone").font(.title3).foregroundStyle(.secondary)
+                    Text("Make sense of what’s already on your iPhone").font(.title3).foregroundStyle(.secondaryText)
                         .multilineTextAlignment(.center)
                 }
             }
@@ -91,8 +92,8 @@ private struct StepView<Content: View>: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section { Text(detail).foregroundStyle(.secondary) }
+            ThemedList {
+                Section { Text(detail).foregroundStyle(.secondaryText) }
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                 content
@@ -105,13 +106,13 @@ private struct StepView<Content: View>: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     let steps = OnboardingStep.allCases
                     Text("\((steps.firstIndex(of: model.settings.onboardingStep) ?? 0) + 1) of \(steps.count)")
-                        .font(.subheadline).foregroundStyle(.secondary).fixedSize()
+                        .font(.subheadline).foregroundStyle(.secondaryText).fixedSize()
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
             .safeAreaBar(edge: .bottom) {
                 Button { model.advanceOnboarding() } label: { Text(button).frame(maxWidth: .infinity) }
-                    .buttonStyle(.glassProminent).controlSize(.large).padding()
+                    .prominentButton().controlSize(.large).padding()
             }
         }
     }
@@ -139,7 +140,7 @@ private struct ThingsStep: View {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(thing.name)
-                                Text(connects(thing)).font(.subheadline).foregroundStyle(.secondary)
+                                Text(connects(thing)).font(.subheadline).foregroundStyle(.secondaryText)
                             }
                         } icon: { Image(systemName: thing.symbol) }
                     }
