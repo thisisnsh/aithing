@@ -15,7 +15,7 @@ public struct ResourceReference: Hashable, Codable, Sendable {
 }
 
 public enum ResourceKind: String, Codable, Sendable {
-    case photo, screenshot, video, document, event, message, task, contact
+    case photo, screenshot, video, document, event, message, task, contact, note
 }
 
 /// What the index keeps about an original item: metadata and derived content only.

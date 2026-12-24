@@ -50,12 +50,12 @@ struct ThingPage: View {
         let state = model.authorizations[first] ?? .notRequested
         EmptyNote(
             symbol: thing.symbol, title: "\(thing.name) needs access",
-            detail: "\(state.problem ?? (first.isLive ? "You’ll see what is read before you sign in." : model.connector(first)?.isPicked == true ? "Choose what it can read." : "iOS will ask you to confirm."))"
+            detail: "\(state.problem ?? (first.isLive ? "You’ll see what is read before you sign in." : model.connector(first)?.setup?.detail ?? (model.connector(first)?.isPicked == true ? "Choose what it can read." : "iOS will ask you to confirm.")))"
         ) {
             if state.recovery == .openSettings {
                 Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }.buttonStyle(.compactMain)
             } else {
-                Button(first.isLive ? "Connect \(first.name)" : model.connector(first)?.isPicked == true ? "Add Folder" : "Allow Access") { connecting = first }
+                Button(first.isLive ? "Connect \(first.name)" : model.connector(first)?.setup?.button ?? (model.connector(first)?.isPicked == true ? "Add Folder" : "Allow Access")) { connecting = first }
                     .buttonStyle(.compactMain)
             }
         }

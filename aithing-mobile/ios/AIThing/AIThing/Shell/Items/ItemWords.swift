@@ -12,6 +12,7 @@ extension ResourceKind {
         case .message: "envelope"
         case .task: "checklist"
         case .contact: "person.crop.circle"
+        case .note: "note.text"
         }
     }
 
@@ -25,6 +26,7 @@ extension ResourceKind {
         case .message: "Message"
         case .task: "Task"
         case .contact: "Contact"
+        case .note: "Note"
         }
     }
 }
@@ -65,6 +67,7 @@ extension SourceKind {
         case .files: "Files"
         case .nativeCalendar: "iPhone calendars"
         case .contacts: "iPhone contacts"
+        case .notes: "Notes"
         case .gmail: "Gmail"
         case .googleCalendar: "Google Calendar"
         case .googleDrive: "Google Drive"
@@ -79,6 +82,7 @@ extension SourceKind {
         switch self {
         case .photos: "photo.on.rectangle"
         case .files: "folder"
+        case .notes: "note.text"
         case .nativeCalendar, .googleCalendar: "calendar"
         case .gmail: "envelope"
         case .googleDrive: "externaldrive"

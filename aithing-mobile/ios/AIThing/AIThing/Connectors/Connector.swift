@@ -10,6 +10,8 @@ protocol Connector {
     var source: SourceKind { get }
     /// Access comes from picking something, such as a folder, and not from a system prompt.
     var isPicked: Bool { get }
+    /// How to give access, if neither a system prompt nor the file picker does it.
+    var setup: ConnectorSetup? { get }
     func authorization() -> SourceAuthorization
     /// Shows the system prompt if it hasn't been answered yet.
     func request() async -> SourceAuthorization
@@ -51,6 +53,13 @@ protocol Connector {
     var options: AnyView? { get }
 }
 
+/// A page of its own that explains how a source gets connected.
+struct ConnectorSetup {
+    let detail: String
+    let button: String
+    let page: @MainActor () -> AnyView
+}
+
 /// What a change would do to the source as it is now.
 struct ChangeDescription {
     var call: ToolCall
@@ -73,6 +82,7 @@ extension Connector {
     var batch: Int { 16 }
     var isEmbedded: Bool { true }
     var isPicked: Bool { false }
+    var setup: ConnectorSetup? { nil }
     func observe(_ changed: @escaping @Sendable () -> Void) -> AnyObject? { nil }
     func picture(of item: ResourceReference, side: CGFloat) -> AnyView? { nil }
     var hasOwnFrame: Bool { false }

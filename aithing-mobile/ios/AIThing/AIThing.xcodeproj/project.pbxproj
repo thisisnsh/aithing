@@ -9,13 +9,39 @@
 /* Begin PBXBuildFile section */
 		6E9FFE7083C1B0ABB27A294C /* AIThingCore in Frameworks */ = {isa = PBXBuildFile; productRef = 42C1501EB155E81CEB25C45E /* AIThingCore */; };
 		A1A1A1A1A1A1A1A1A1A1A101 /* AIThingRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = A1A1A1A1A1A1A1A1A1A1A102 /* AIThingRuntime */; };
+		B2B2B2B2B2B2B2B2B2B2B201 /* AIThingShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B2B2B2B2B2B2B2B2B2B2B202 /* AIThingShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B2B2B2B2B2B2B2B2B2B2B203 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 64750C3EFCCC6E3D214F442C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B2B2B2B2B2B2B2B2B2B2B204;
+			remoteInfo = AIThingShare;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B2B2B2B2B2B2B2B2B2B2B205 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B2B2B2B2B2B2B2B2B2B2B201 /* AIThingShare.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		4740C376D6E327B01EA56314 /* AIThing.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = AIThing.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		83CCFD7613A78AE6E85B9BEE /* AIThingCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = AIThingCore; path = AIThingCore; sourceTree = SOURCE_ROOT; };
 		A1A1A1A1A1A1A1A1A1A1A103 /* AIThingRuntime */ = {isa = PBXFileReference; lastKnownFileType = folder; name = AIThingRuntime; path = AIThingRuntime; sourceTree = SOURCE_ROOT; };
 		A1A1A1A1A1A1A1A1A1A1A10A /* Google.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Google.xcconfig; path = Config/Google.xcconfig; sourceTree = SOURCE_ROOT; };
+		B2B2B2B2B2B2B2B2B2B2B202 /* AIThingShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AIThingShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -26,6 +52,15 @@
 			explicitFolders = (
 			);
 			path = AIThing;
+			sourceTree = "<group>";
+		};
+		B2B2B2B2B2B2B2B2B2B2B206 /* AIThingShare */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = AIThingShare;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -47,6 +82,7 @@
 			isa = PBXGroup;
 			children = (
 				4740C376D6E327B01EA56314 /* AIThing.app */,
+				B2B2B2B2B2B2B2B2B2B2B202 /* AIThingShare.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -55,6 +91,7 @@
 			isa = PBXGroup;
 			children = (
 				0F9D717013FB4D5448E4EEC9 /* AIThing */,
+				B2B2B2B2B2B2B2B2B2B2B206 /* AIThingShare */,
 				A1A1A1A1A1A1A1A1A1A1A10A /* Google.xcconfig */,
 				FA926D466821E3FB3C5398F4 /* Packages */,
 				3DEB2C538B81FF1A0917019B /* Products */,
@@ -80,10 +117,12 @@
 				7306E5BF67B8E2B8C6E9F9B7 /* Sources */,
 				4DE44299246FAB6721103FF8 /* Resources */,
 				84B91DBA1AAA1D6D4F5FFB5E /* Frameworks */,
+				B2B2B2B2B2B2B2B2B2B2B205 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B2B2B2B2B2B2B2B2B2B2B207 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				0F9D717013FB4D5448E4EEC9 /* AIThing */,
@@ -96,6 +135,24 @@
 			productName = AIThing;
 			productReference = 4740C376D6E327B01EA56314 /* AIThing.app */;
 			productType = "com.apple.product-type.application";
+		};
+		B2B2B2B2B2B2B2B2B2B2B204 /* AIThingShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B2B2B2B2B2B2B2B2B2B2B208 /* Build configuration list for PBXNativeTarget "AIThingShare" */;
+			buildPhases = (
+				B2B2B2B2B2B2B2B2B2B2B209 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B2B2B2B2B2B2B2B2B2B2B206 /* AIThingShare */,
+			);
+			name = AIThingShare;
+			productName = AIThingShare;
+			productReference = B2B2B2B2B2B2B2B2B2B2B202 /* AIThingShare.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -131,6 +188,7 @@
 			projectRoot = "";
 			targets = (
 				AD61ACCAFD341386F3EA326F /* AIThing */,
+				B2B2B2B2B2B2B2B2B2B2B204 /* AIThingShare */,
 			);
 		};
 /* End PBXProject section */
@@ -153,7 +211,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B2B2B2B2B2B2B2B2B2B2B209 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B2B2B2B2B2B2B2B2B2B2B207 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B2B2B2B2B2B2B2B2B2B2B204 /* AIThingShare */;
+			targetProxy = B2B2B2B2B2B2B2B2B2B2B203 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		12A3B8D08B9CD6D412654D2B /* Release */ = {
@@ -337,6 +410,46 @@
 			};
 			name = Release;
 		};
+		B2B2B2B2B2B2B2B2B2B2B210 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Share.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Share.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "AI Thing";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.thisisnsh.aithing.ios.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		B2B2B2B2B2B2B2B2B2B2B211 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Share.entitlements;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Share.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "AI Thing";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.thisisnsh.aithing.ios.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -357,6 +470,15 @@
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
+		};
+		B2B2B2B2B2B2B2B2B2B2B208 /* Build configuration list for PBXNativeTarget "AIThingShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B2B2B2B2B2B2B2B2B2B2B210 /* Debug */,
+				B2B2B2B2B2B2B2B2B2B2B211 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 

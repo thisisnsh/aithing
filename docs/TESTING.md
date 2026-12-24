@@ -92,6 +92,11 @@ What to try on an iPhone before a release. Unit tests cover the logic behind mos
 - [ ] **8.7** Mark one as **Paid**. It leaves the page and Home, and Undo brings it back.
 - [ ] **8.8** Ask "What do I have to pay this month?" The sum matches the page.
 
+- [ ] **8.9** Turn on **Notes** and follow the steps in the app to make the shortcut. Run it. All notes except locked ones are there.
+- [ ] **8.10** Change one note, delete another, and run the shortcut again. Both changes arrive.
+- [ ] **8.11** Make the daily automation. It runs without asking, also with the iPhone locked.
+- [ ] **8.12** Share a text and a web page to AI Thing. They show up in **Notes**.
+
 ## 9. Ask
 
 - [ ] **9.1** Ask five questions you know the answers to, about photos, files and events. Note wrong answers and wrong sources.

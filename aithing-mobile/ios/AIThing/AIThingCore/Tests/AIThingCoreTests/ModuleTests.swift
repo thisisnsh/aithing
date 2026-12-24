@@ -140,9 +140,9 @@ private struct Says: LanguageModel {
         // These are in people's databases.
         #expect(Set(appThings.modules.flatMap(\.kinds).map(\.rawValue)) == [
             "duplicatePhotos", "similarPhotos", "blurryPhotos", "album", "screenshots", "duplicateFiles", "fileName", "fileGroup",
-            "conflict", "newEvent", "preparation", "birthday", "bill", "renewal", "sendBack"])
+            "conflict", "newEvent", "preparation", "birthday", "bill", "renewal", "sendBack", "noteToDos"])
         #expect(appThings.contracts.map(\.id.rawValue) == [
-            "builtin.photos", "builtin.files", "builtin.calendar", "builtin.mail", "builtin.people", "builtin.finance"])
+            "builtin.photos", "builtin.files", "builtin.calendar", "builtin.mail", "builtin.people", "builtin.finance", "builtin.notes"])
     }
 }
 

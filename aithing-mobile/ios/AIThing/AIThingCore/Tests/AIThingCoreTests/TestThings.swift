@@ -2,7 +2,7 @@ import Foundation
 @testable import AIThingCore
 
 /// The app's own list is in the app. This one has the same Things in the same order.
-let appThings = ThingRegistry([PhotosThing(), FilesThing(), CalendarThing(), MailThing(), PeopleThing(), FinanceThing()])
+let appThings = ThingRegistry([PhotosThing(), FilesThing(), CalendarThing(), MailThing(), PeopleThing(), FinanceThing(), NotesThing()])
 
 extension AccessScope {
     init(enabledThings: Set<ThingID>, authorizations: [SourceKind: SourceAuthorization]) {

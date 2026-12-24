@@ -68,6 +68,14 @@ How things were checked:
 | Subscriptions, and receipts by month | Built | Tests. Looks back 90 days, so yearly ones show only with a renewal notice |
 | Answers with sums in Ask | Built | Tests for the sums. With a real model by hand |
 
+## Notes
+
+| What | Status | Notes |
+| --- | --- | --- |
+| Copies through the shortcut action | Built | Tests, and the action in the simulator with made-up notes. The shortcut itself, and a large Notes library, by hand |
+| Copies from the share sheet | Built | Compiled only. By hand |
+| Finding notes, to-dos, links and dates in them | Built | Tests, and in the simulator |
+
 ## Mail and Calendar
 
 | ID | Status | Notes |

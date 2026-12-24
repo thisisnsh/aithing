@@ -53,12 +53,12 @@ public struct CalendarThing: ThingModule {
                        parameters: ["event": .init(.string), "title": .init(.string)], approval: "Remove Event"),
     ]
 
-    /// Dates in files and screenshots count too, if the user lets Files or Photos read them.
+    /// Dates in files, notes and screenshots count too, if the user lets those Things read them.
     public func suggestions(from context: SuggestionContext) async throws -> [Suggestion] {
         guard await context.canRead(.nativeCalendar) else { return [] }
         let now = context.now
         let events = try await context.resources(.nativeCalendar)
-        let items = try await context.resources(.files) + context.resources(.photos).filter { $0.kind == .screenshot }
+        let items = try await context.resources(.files) + context.resources(.notes) + context.resources(.photos).filter { $0.kind == .screenshot }
         // Dates in old items are mostly in the past, so only recent ones are read.
         let recent = items.filter { ($0.modified ?? $0.created ?? .distantPast) > now.addingTimeInterval(-120 * 86_400) }
         var found: [Suggestion] = []
@@ -73,7 +73,7 @@ public struct CalendarThing: ThingModule {
     public func followUps(to cited: [SearchHit], in context: SuggestionContext) async throws -> [CustomThing.Change] {
         guard await context.canRead(.nativeCalendar) else { return [] }
         let events = try await context.resources(.nativeCalendar)
-        for hit in cited where [.document, .screenshot, .message].contains(hit.resource.kind) {
+        for hit in cited where [.document, .screenshot, .message, .note].contains(hit.resource.kind) {
             let stored = try await context.text(of: hit.resource, limit: 8_000)
             let found = Organizer.events(in: hit.resource, text: stored.isEmpty ? hit.excerpt : stored, existing: events, now: context.now)
             if let draft = found.first?.action, let start = draft.date("start") {

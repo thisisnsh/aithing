@@ -6,6 +6,7 @@ import AIThingCore
 enum Things {
     static let interfaces: [any ThingInterface] = [
         PhotosInterface(), FilesInterface(), CalendarInterface(), MailInterface(), PeopleInterface(), FinanceInterface(),
+        NotesInterface(),
     ]
 
     static let registry = ThingRegistry(interfaces.map(\.module))

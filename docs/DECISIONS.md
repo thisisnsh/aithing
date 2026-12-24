@@ -33,7 +33,7 @@ The specification is still right about goals and limits. These parts of it are o
 | --- | --- |
 | Three tabs: Home, Ask, Intelligence | No tabs. A menu behind Home, and Settings |
 | Mail keeps a local index and searches by meaning (MA-04, MA-05) | Google is searched live and never indexed |
-| Four built-in Things | More. People and Finance were added, and Notes and Music are next |
+| Four built-in Things | More. People, Finance and Notes were added, and Music is next |
 | Custom Things are built from searches and tools | They are built from features of other Things |
 | Visual style, iOS version, runtime and models are open | Decided below |
 
@@ -44,7 +44,7 @@ Use these names the same way in code, docs and the app.
 | Word | Meaning |
 | --- | --- |
 | Connector | Where data comes from: Photos, a folder, Gmail |
-| Thing | A job the app does: Photos, Files, Calendar, Mail, People, Finance |
+| Thing | A job the app does: Photos, Files, Calendar, Mail, People, Finance, Notes |
 | Feature | One thing a Thing can do, such as finding identical copies |
 | Custom Thing | One the user makes from features. "Your own Things" in the app |
 | Shell | Everything else: Home, menu, Ask, reviews, Settings |
@@ -123,6 +123,18 @@ Use these names the same way in code, docs and the app.
 | It never pays, and the page says that something can be missing or wrong | It sees only documents it could read | Builder |
 | Currencies are never converted or added together | There is no exchange rate without asking a server | Builder |
 | A subscription needs a renewal notice, or three similar payments a month apart. Two are enough if one says "monthly" | A shop someone goes to isn't one | Builder |
+
+### Notes
+
+| Decision | Why | Who |
+| --- | --- | --- |
+| Notes come in as copies, through a shortcut or the share sheet | Apple gives apps no way to read Notes | Outside |
+| Handing notes over is the permission. The share sheet takes nothing while Notes is off | iOS has no permission to ask for | Builder |
+| The shortcut hands over all notes each time, and copies that are missing go. An empty hand-over changes nothing | A deleted note should leave here too, but a shortcut that failed shouldn't delete everything | Builder |
+| A note is recognized by when it was written, its text, its title or most of its lines | Shortcuts gives notes no identifier | Builder |
+| The app never changes a note. To-dos are ticked off in Notes | It can't, and saying so is better than two versions | Outside |
+| Only to-dos from the last 45 days are suggested | An old list is often forgotten on purpose | Builder |
+| Dates in notes become events through Calendar | Calendar already does this for files | Builder |
 
 ## Linking
 
@@ -209,7 +221,11 @@ aithing.dev has the app's feel without copying its screens. These rules are for 
 | Example questions stand in double quotes. Resting the mouse on one is enough to see the answer | Nobody should have to click, and a bar that looks like a form was in the way | Owner |
 | Large text arrives as loose pixels that settle while the words float up | The pictures already do it | Owner |
 | No color picker in the footer. The site has one accent | It distracted | Owner |
-| Four voices: heavy upright headings, the stressed phrase light, italic and in color, italics for what a person types, small quiet labels | Everything used to be bold, so nothing led | Builder |
+| No italics. Headings are heavy, and the phrase you'd stress is lighter and in color. Typed words are regular, labels small and quiet | Contrast without slanted text | Owner |
+| The headline is “Private super intelligence for you. Running on your phone.” | It says what it is and where it runs | Owner |
+| Free, open source, no sign-in, no server and works offline stand under the first picture | They're worth showing off | Owner |
+| One word per item in the header, and subheadings of a line or two | Easier to scan | Owner |
+| Every page ends with the logo in pixels, with a heartbeat | The owner asked for a pulsing logo under the footer | Owner |
 | The picture turns from a mind into a heart and a phone | It shows whose intelligence it is, and where it lives | Builder |
 
 ## How to work here

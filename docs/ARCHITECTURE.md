@@ -5,6 +5,7 @@ Describes what exists today. The reasons are in [Decisions](DECISIONS.md), and t
 ```
 aithing-mobile/ios/AIThing/
 ├── AIThing.xcodeproj
+├── AIThingShare/         The share extension, for texts from other apps
 ├── Config/               Info.plist additions and entitlements
 ├── AIThing/              App target
 │   ├── App/              App state, services, indexing, downloads, background work
@@ -23,7 +24,7 @@ aithing-mobile/ios/AIThing/
 ## Connectors, Things and the shell
 
 - **Connectors** bring data in. `Connector` covers what is on the iPhone: the permission, reading, and changing. `LiveSource` covers accounts, which are only searched. Several Things can use the same one.
-- **Things** are modules. `ThingModule` in the core has the features, tools, suggestions and wording. `ThingInterface` in the app has the design. Photos, Files, Calendar, Mail, People and Finance are built this way.
+- **Things** are modules. `ThingModule` in the core has the features, tools, suggestions and wording. `ThingInterface` in the app has the design. Photos, Files, Calendar, Mail, People, Finance and Notes are built this way.
 - **The shell** is everything else. It asks `Things` what exists and never names one.
 
 `Things.swift` is the only list of Things. `ThingData` gives a Thing what the user allowed it, and Things use each other only by feature ID. For example, Calendar shows who is coming if People is on. A Thing without a design of its own gets plain rows, reviews and results. See [Adding a Thing](ADDING_A_THING.md).
@@ -85,6 +86,10 @@ What the user decides is kept in `clue_choices` and always wins. Clues go when t
 `Ledger` puts bills, subscriptions and receipts together from the clues of other Things. The same bill as an email and as a file becomes one, by its number, or by its amount and day. A receipt with the same amount from the same company marks a bill as paid. `FinanceThing` has no source, so its contract lists none, and it is worked out again whenever clues change.
 
 `ThingModule.facts` gives Ask what a Thing can work out for a question, such as what is due this month. The prompt holds the finished sums, so the model only has to repeat them.
+
+## Notes
+
+Apple gives apps no way to read Notes. `ReadNotesIntent` is an action for Shortcuts that takes the texts, and optionally their dates. `NoteStore` keeps a copy of each in a file and works out what is new, changed or gone. `AIThingShare` is a share extension: it leaves a text in the folder of the app group `group.com.thisisnsh.aithing`, and `NotesConnector` picks it up when it reads. From there a note is indexed like any other item. `Connector.setup` gives a source its own page for connecting, if neither a permission nor the file picker does it.
 
 ## Custom Things
 

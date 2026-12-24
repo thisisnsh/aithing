@@ -15,6 +15,7 @@ private struct Connecting: ViewModifier {
     let onEnd: () -> Void
     @State private var isPicking = false
     @State private var account: SourceKind?
+    @State private var settingUp: SourceKind?
 
     func body(content: Content) -> some View {
         content
@@ -22,6 +23,7 @@ private struct Connecting: ViewModifier {
                 guard let new else { return }
                 source = nil
                 if new.isLive { account = new }
+                else if model.connector(new)?.setup != nil { settingUp = new }
                 else if model.connector(new)?.isPicked == true { isPicking = true }
                 else {
                     Task {
@@ -34,6 +36,7 @@ private struct Connecting: ViewModifier {
                 do { for url in try result.get() { model.addFolder(.success(url)) } } catch { model.addFolder(.failure(error)) }
                 onEnd()
             } onCancellation: { onEnd() }
+            .sheet(item: $settingUp, onDismiss: onEnd) { model.connector($0)?.setup?.page() }
             .sheet(item: $account, onDismiss: onEnd) { GoogleConnectView(offered: [$0]) }
     }
 }

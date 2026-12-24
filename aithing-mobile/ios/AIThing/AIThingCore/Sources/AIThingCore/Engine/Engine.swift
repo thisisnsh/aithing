@@ -471,6 +471,7 @@ public struct Engine: Sendable {
                 case .message: "received: "
                 case .photo, .screenshot, .video: "taken: "
                 case .task: "due: "
+                case .note: "written: "
                 case .contact: "added: "
                 }
                 parts.append(label + text)

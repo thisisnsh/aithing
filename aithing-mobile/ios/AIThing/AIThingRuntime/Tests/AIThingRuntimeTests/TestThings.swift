@@ -1,7 +1,7 @@
 @testable import AIThingCore
 
 /// The same Things as in the app.
-private let appThings = ThingRegistry([PhotosThing(), FilesThing(), CalendarThing(), MailThing(), PeopleThing(), FinanceThing()])
+private let appThings = ThingRegistry([PhotosThing(), FilesThing(), CalendarThing(), MailThing(), PeopleThing(), FinanceThing(), NotesThing()])
 
 extension AccessScope {
     init(enabledThings: Set<ThingID>, authorizations: [SourceKind: SourceAuthorization]) {

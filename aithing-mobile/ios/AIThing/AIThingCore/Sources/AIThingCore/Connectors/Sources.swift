@@ -6,6 +6,8 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
     case nativeCalendar
     /// The contacts on this iPhone.
     case contacts
+    /// Copies of notes that the user handed over.
+    case notes
     case gmail
     case googleCalendar
     case googleDrive
@@ -17,7 +19,7 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
     public var isGoogleDerived: Bool {
         switch self {
         case .gmail, .googleCalendar, .googleDrive, .googleTasks, .googleContacts: true
-        case .photos, .files, .nativeCalendar, .contacts: false
+        case .photos, .files, .nativeCalendar, .contacts, .notes: false
         }
     }
 
@@ -33,6 +35,7 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
         case .files: ["file", "files", "pdf", "folder", "folders"]
         case .nativeCalendar, .googleCalendar:
             ["calendar", "calendars", "meeting", "meetings", "event", "events", "appointment", "appointments", "schedule"]
+        case .notes: ["note", "notes", "memo", "memos"]
         case .gmail: ["email", "emails", "emailed", "mail", "mails", "gmail", "inbox"]
         case .googleDrive: ["file", "files", "pdf", "folder", "folders", "drive", "gdrive", "spreadsheet", "spreadsheets"]
         case .googleTasks: ["task", "tasks", "todo", "todos"]
@@ -51,6 +54,7 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
         case .googleDrive: "drive"
         case .googleTasks: "tasks"
         case .contacts: "contacts"
+        case .notes: "notes"
         case .googleContacts: "googleContacts"
         }
     }
@@ -64,7 +68,7 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
     public var isSearchableForOthers: Bool { !isGoogleDerived && self != .contacts }
 
     /// Whether its dates say when something was saved, which is rarely what was meant.
-    var isDatedBySaving: Bool { self == .files || self == .googleDrive }
+    var isDatedBySaving: Bool { self == .files || self == .googleDrive || self == .notes }
 
     /// Searched for what is in the picture or what happens, so a reworded question works better.
     var prefersRewording: Bool { self == .photos || self == .googleCalendar }

@@ -29,18 +29,21 @@ final class AppModel {
     private let settingsStore: ProtectedStore<AppSettings>
     private let folderStore: ProtectedStore<[AuthorizedFolder]>
     @ObservationIgnored let calendar = CalendarSource()
+    @ObservationIgnored let notes: NoteStore
     /// Everything on this iPhone that data comes from, in the order it is read.
     @ObservationIgnored private(set) lazy var connectors: [any Connector] = [
         CalendarsConnector(calendar: calendar) { [unowned self] in settings.hiddenCalendars },
         ContactsConnector(),
         PhotosConnector(),
         FoldersConnector { [unowned self] in folders },
+        NotesConnector(store: notes),
     ]
 
     static let shared = AppModel(directory: URL.applicationSupportDirectory.appending(path: "AIThing"))
 
     init(directory: URL) {
         self.directory = directory
+        notes = NoteStore(directory: directory.appending(path: "Notes"))
         settingsStore = ProtectedStore(directory: directory, name: "settings")
         folderStore = ProtectedStore(directory: directory, name: "folders")
         load()
@@ -134,6 +137,31 @@ final class AppModel {
         }
     }
 
+    /// The shortcut brought notes, or some were deleted.
+    func notesChanged() {
+        refreshAuthorizations()
+        if isActive { services?.refresh() }
+    }
+
+    /// Deletes copies of notes. Nil deletes all of them.
+    func deleteNotes(_ identifiers: [String]?) {
+        do {
+            if let identifiers { for id in identifiers { try notes.remove(id) } } else {
+                try notes.removeAll()
+                Inbox.removeAll()
+            }
+        } catch { alert = "The copy couldn’t be deleted. \(error.localizedDescription)" }
+        Task {
+            if let library = services?.library {
+                let left = Set(notes.identifiers())
+                let gone = ((try? await library.references(source: .notes)) ?? []).filter { !left.contains($0.identifier) }
+                do { try await library.remove(gone) } catch { alert = "The copy couldn’t be removed from search. \(error.localizedDescription)" }
+            }
+            notesChanged()
+            await services?.decided()
+        }
+    }
+
     private func resolveFolders(_ saved: [AuthorizedFolder]) {
         folders = FolderAccess.resolve(saved)
         let current = folders.map(\.folder)
@@ -153,6 +181,7 @@ final class AppModel {
             }
         }
         authorizations = states
+        Inbox.setOpen(scope.activeThings.contains { $0.sources.contains(.notes) })
         for connector in connectors where connector.authorization().canRead && observers[connector.source] == nil {
             observers[connector.source] = connector.observe { [weak self] in Task { @MainActor in self?.sourceChanged() } }
         }
@@ -324,6 +353,8 @@ final class AppModel {
     /// permissions stay as they are, because only the user can change those.
     func eraseAll() async {
         do {
+            try notes.removeAll()
+            Inbox.removeAll()
             try await services?.eraseAll()
             try folderStore.erase()
             folders = []
