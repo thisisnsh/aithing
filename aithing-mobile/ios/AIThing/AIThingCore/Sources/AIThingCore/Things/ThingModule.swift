@@ -9,6 +9,11 @@ public protocol ThingModule: Sendable {
     var changes: [ThingChange] { get }
     /// Everything worth suggesting right now. What it leaves out is taken back.
     func suggestions(from context: SuggestionContext) async throws -> [Suggestion]
+    /// How its suggestions read as lines on Home. Several can become one.
+    func offers(from suggestions: [Suggestion], in context: OfferContext) -> [Offer]
+    /// What an approved change decides about the suggestions behind an offer. Those left out
+    /// stay open.
+    func settled(_ offer: Offer, by draft: ActionDraft) -> [Suggestion.ID: Suggestion.Status]
     /// The kinds worth working out even when iOS gives only seconds, such as two events at once.
     var urgentKinds: Set<SuggestionKind> { get }
     func urgentSuggestions(from context: SuggestionContext) async throws -> [Suggestion]

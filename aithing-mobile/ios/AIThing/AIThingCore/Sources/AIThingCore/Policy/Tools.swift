@@ -55,10 +55,13 @@ public struct ToolDefinition: Sendable {
     /// custom Thing.
     public let deletes: Bool
     public let parameters: [String: Parameter]
+    /// What the button that approves it says.
+    public let approval: ApprovalLabel
 
     public init(
         id: ToolID, thing: ThingID, source: SourceKind,
-        effect: ToolEffect, deletes: Bool = false, parameters: [String: Parameter]
+        effect: ToolEffect, deletes: Bool = false, parameters: [String: Parameter],
+        approval: ApprovalLabel = "Continue"
     ) {
         self.id = id
         self.thing = thing
@@ -66,7 +69,18 @@ public struct ToolDefinition: Sendable {
         self.effect = effect
         self.deletes = deletes
         self.parameters = parameters
+        self.approval = approval
     }
+}
+
+/// The words on the button that approves a change. They count along where that helps.
+public struct ApprovalLabel: Sendable, ExpressibleByStringLiteral {
+    let label: @Sendable (Int) -> String
+
+    public init(_ label: @escaping @Sendable (Int) -> String) { self.label = label }
+    public init(stringLiteral value: String) { label = { _ in value } }
+
+    public func callAsFunction(_ count: Int) -> String { label(count) }
 }
 
 public struct ToolCall: Hashable, Codable, Sendable {

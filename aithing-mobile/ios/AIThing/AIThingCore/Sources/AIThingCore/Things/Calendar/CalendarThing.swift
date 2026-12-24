@@ -41,10 +41,11 @@ public struct CalendarThing: ThingModule {
         ToolDefinition(id: .searchTasks, thing: .calendar, source: .googleTasks, effect: .read, parameters: ToolDefinition.search),
         ToolDefinition(id: .createEvent, thing: .calendar, source: .nativeCalendar, effect: .modify,
                        parameters: ["title": .init(.string), "start": .init(.date), "end": .init(.date),
-                                    "allDay": .init(.boolean), "notes": .init(.string, required: false)]),
+                                    "allDay": .init(.boolean), "notes": .init(.string, required: false)],
+                       approval: "Add to Calendar"),
         ToolDefinition(id: .updateEvent, thing: .calendar, source: .nativeCalendar, effect: .modify,
                        parameters: ["event": .init(.string), "start": .init(.date), "end": .init(.date),
-                                    "span": .init(.string, required: false)]),
+                                    "span": .init(.string, required: false)], approval: "Move Event"),
     ]
 
     /// Dates in files and screenshots count too, if the user lets Files or Photos read them.

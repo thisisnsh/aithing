@@ -44,11 +44,13 @@ public struct PhotosThing: ThingModule {
     public let tools = [
         ToolDefinition(id: .searchPhotos, thing: .photos, source: .photos, effect: .read, parameters: ToolDefinition.search),
         ToolDefinition(id: .createAlbum, thing: .photos, source: .photos, effect: .modify,
-                       parameters: ["name": .init(.string), "photos": .init(.strings)]),
+                       parameters: ["name": .init(.string), "photos": .init(.strings)], approval: "Create Album"),
         ToolDefinition(id: .addToAlbum, thing: .photos, source: .photos, effect: .modify,
-                       parameters: ["album": .init(.string), "photos": .init(.strings)]),
+                       parameters: ["album": .init(.string), "photos": .init(.strings)],
+                       approval: ApprovalLabel { $0 == 1 ? "Add 1 Photo" : "Add \($0) Photos" }),
         ToolDefinition(id: .deletePhotos, thing: .photos, source: .photos, effect: .modify, deletes: true,
-                       parameters: ["photos": .init(.strings)]),
+                       parameters: ["photos": .init(.strings)],
+                       approval: ApprovalLabel { $0 == 0 ? "Select Photos to Delete" : $0 == 1 ? "Delete 1 Photo" : "Delete \($0) Photos" }),
     ]
 
     /// Albums made from an event need events, which the context has only if the user allowed them.

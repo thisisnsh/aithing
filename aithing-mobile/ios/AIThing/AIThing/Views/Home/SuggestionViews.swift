@@ -133,7 +133,7 @@ struct SuggestionRow: View {
 }
 
 extension SuggestionKind {
-    var symbol: String { Things.registry.feature(for: self)?.symbol ?? "sparkle.magnifyingglass" }
+    @MainActor var symbol: String { Things.registry.feature(for: self)?.symbol ?? "sparkle.magnifyingglass" }
 }
 
 struct SuggestionView: View {

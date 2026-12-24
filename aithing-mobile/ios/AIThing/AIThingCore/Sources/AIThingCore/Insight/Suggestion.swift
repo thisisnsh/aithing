@@ -151,16 +151,24 @@ extension Library {
             .compactMap(\.self).filter { $0.evidence.allSatisfy { readable.contains($0.source) } }
     }
 
-    public func decide(_ id: Suggestion.ID, _ status: Suggestion.Status) throws {
-        try db.execute(
-            "UPDATE suggestions SET status = ?, decided = ? WHERE id = ?",
-            [.text(status.rawValue), SQLValue(status == .pending ? nil : Date.now), .text(id.uuidString)])
+    public func decide(_ id: Suggestion.ID, _ status: Suggestion.Status) throws { try decide([id: status]) }
+
+    /// One decision about everything behind an offer.
+    public func decide(_ decisions: [Suggestion.ID: Suggestion.Status], now: Date = .now) throws {
+        try db.transaction {
+            for (id, status) in decisions {
+                try db.execute(
+                    "UPDATE suggestions SET status = ?, decided = ? WHERE id = ?",
+                    [.text(status.rawValue), SQLValue(status == .pending ? nil : now), .text(id.uuidString)])
+            }
+        }
     }
 
+    /// Turning down thirty groups of copies with one tap counts once, not thirty times.
     public func feedback() throws -> FeedbackProfile {
         var profile = FeedbackProfile()
         _ = try db.query(
-            "SELECT kind, status FROM suggestions WHERE status IN ('accepted', 'dismissed') ORDER BY decided"
+            "SELECT kind, status FROM suggestions WHERE status IN ('accepted', 'dismissed') GROUP BY kind, status, decided ORDER BY decided"
         ) { row in
             let kind = SuggestionKind(rawValue: row.string(0))
             if row.string(1) == Suggestion.Status.accepted.rawValue {

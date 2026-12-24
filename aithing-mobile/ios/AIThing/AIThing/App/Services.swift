@@ -22,6 +22,8 @@ final class Services {
     private(set) var googleProblems: [Google.Service: String] = [:]
 
     private(set) var suggestions: [Suggestion] = []
+    /// The lines on Home, best first. Several suggestions can be one line.
+    private(set) var offers: [Offer] = []
     /// Groups waiting in the review of recent photos.
     private(set) var recentPhotoGroups = 0
     /// Shown for a moment with a way to undo it.
@@ -141,6 +143,9 @@ final class Services {
     func refreshHome() async {
         let scope = app.scope
         suggestions = (try? await library.pendingSuggestions(scope: scope, usesFeedback: app.settings.usesPersonalization)) ?? []
+        let items = (try? await library.resources(Array(Set(suggestions.flatMap(\.evidence))))) ?? []
+        offers = Things.registry.offers(
+            from: suggestions, in: OfferContext(items: Dictionary(items.map { ($0.reference, $0) }, uniquingKeysWith: { $1 })))
         recentPhotoGroups = (try? await photoReview(.recent).groups.count) ?? 0
         // Today's events show at once. Google's follow when it replies, and related items
         // when the model has loaded.

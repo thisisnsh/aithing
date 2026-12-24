@@ -8,7 +8,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// Keys of the tips that were shown.
     public var seenTips: Set<String> = []
     public var appearance = Appearance.system
-    private var themeID = Theme.classic.id
+    private var themeID = Theme.paper.id
     public var theme: Theme {
         get { .named(themeID) }
         set { themeID = newValue.id }
@@ -48,7 +48,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         onboardingStep = value(.onboardingStep, missing: .welcome, damaged: .welcome)
         seenTips = value(.seenTips, missing: [], damaged: [])
         appearance = value(.appearance, missing: .system, damaged: .system)
-        themeID = value(.themeID, missing: Theme.classic.id, damaged: Theme.classic.id)
+        themeID = value(.themeID, missing: Theme.paper.id, damaged: Theme.paper.id)
         enabledThings = value(.enabledThings, missing: [], damaged: [])
         pausedSources = value(.pausedSources, missing: [], damaged: [.photos, .files, .nativeCalendar])
         autonomy = value(.autonomy, missing: defaults.autonomy, damaged: .observe)

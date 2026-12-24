@@ -12,7 +12,7 @@ extension CustomThing.Trigger {
 }
 
 extension CustomThing.Problem {
-    var message: String {
+    @MainActor var message: String {
         switch self {
         case .missingName: "Give it a name."
         case .missingInstructions: "Say what you want to know."
@@ -29,7 +29,7 @@ extension CustomThing.Problem {
 }
 
 extension CustomThing.Proposal {
-    var label: String { Things.registry.change(self)?.name ?? "Not available" }
+    @MainActor var label: String { Things.registry.change(self)?.name ?? "Not available" }
 }
 
 struct CustomThingView: View {

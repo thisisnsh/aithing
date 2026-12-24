@@ -4,8 +4,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(Services.self) private var services
-    let openAsk: () -> Void
-    let openIntelligence: () -> Void
+    @Environment(Router.self) private var router
     @State private var opened: Suggestion?
 
     private var enabled: [ThingContract] {
@@ -13,7 +12,7 @@ struct HomeView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        Group {
             Group {
                 if enabled.isEmpty {
                     ContentUnavailableView {
@@ -21,7 +20,7 @@ struct HomeView: View {
                     } description: {
                         Text("Turn on Photos, Files, Calendar or Mail to get started.")
                     } actions: {
-                        Button("Choose Things", action: openIntelligence).prominentButton()
+                        Button("Choose Things", action: { router.isMenuOpen = true }).prominentButton()
                     }
                 } else {
                     feed
@@ -29,10 +28,10 @@ struct HomeView: View {
             }
             .themed()
             .navigationTitle("Home")
-            .thingDestinations()
+            
             .toolbar {
-                Button("Ask", systemImage: "text.bubble", action: openAsk).tipSpot(.homeAsk)
-                SettingsButton()
+                ToolbarItem(placement: .topBarLeading) { Button("Menu", systemImage: "line.3.horizontal") { router.isMenuOpen = true } }
+                ToolbarItem(placement: .topBarTrailing) { Button("New Chat", systemImage: "square.and.pencil") { router.showNewChat() }.tipSpot(.homeAsk) }
             }
             .sheet(item: $opened) { SuggestionView(suggestion: $0) }
             .safeAreaBar(edge: .bottom) { UndoBar() }
@@ -98,7 +97,7 @@ struct HomeView: View {
             AnalysisSection()
             Section("Sources") {
                 ForEach(enabled) { thing in
-                    NavigationLink(value: thing.id) { ThingRow(thing: thing, status: model.status(of: thing)) }
+                    NavigationLink(value: Route.thing(thing.id)) { ThingRow(thing: thing, status: model.status(of: thing)) }
                 }
             }
             Section { NavigationLink("Dismissed Suggestions") { DismissedSuggestionsView() } }
@@ -117,7 +116,7 @@ private struct NeedsAccessSection: View {
         if !waiting.isEmpty {
             Section {
                 ForEach(waiting) { thing in
-                    NavigationLink(value: thing.id) {
+                    NavigationLink(value: Route.thing(thing.id)) {
                         Label("\(thing.name) needs access", systemImage: "exclamationmark.circle")
                             .foregroundStyle(.orange)
                     }

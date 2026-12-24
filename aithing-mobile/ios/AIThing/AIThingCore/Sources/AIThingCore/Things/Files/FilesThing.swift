@@ -38,11 +38,12 @@ public struct FilesThing: ThingModule {
         ToolDefinition(id: .searchFiles, thing: .files, source: .files, effect: .read, parameters: ToolDefinition.search),
         ToolDefinition(id: .searchDrive, thing: .files, source: .googleDrive, effect: .read, parameters: ToolDefinition.search),
         ToolDefinition(id: .renameFile, thing: .files, source: .files, effect: .modify,
-                       parameters: ["folder": .init(.string), "file": .init(.string), "name": .init(.string)]),
+                       parameters: ["folder": .init(.string), "file": .init(.string), "name": .init(.string)], approval: "Rename"),
         ToolDefinition(id: .moveFile, thing: .files, source: .files, effect: .modify,
-                       parameters: ["folder": .init(.string), "file": .init(.string), "directory": .init(.string)]),
+                       parameters: ["folder": .init(.string), "file": .init(.string), "directory": .init(.string)], approval: "Move"),
         ToolDefinition(id: .moveFiles, thing: .files, source: .files, effect: .modify,
-                       parameters: ["folder": .init(.string), "files": .init(.strings), "directory": .init(.string)]),
+                       parameters: ["folder": .init(.string), "files": .init(.strings), "directory": .init(.string)],
+                       approval: ApprovalLabel { $0 == 1 ? "Move 1 File" : "Move \($0) Files" }),
     ]
 
     public func suggestions(from context: SuggestionContext) async throws -> [Suggestion] {

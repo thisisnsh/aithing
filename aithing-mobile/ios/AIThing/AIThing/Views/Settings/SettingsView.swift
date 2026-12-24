@@ -3,15 +3,6 @@ import CoreTransferable
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Opens Settings from any of the main screens.
-struct SettingsButton: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        Button("Settings", systemImage: "gearshape") { model.isShowingSettings = true }
-    }
-}
-
 private struct ThemeRow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
@@ -22,11 +13,11 @@ private struct ThemeRow: View {
         Button { model.update { $0.theme = theme } } label: {
             HStack(spacing: 12) {
                 HStack(spacing: -6) {
-                    ForEach([palette.background, palette.card, palette.accent], id: \.self) { color in
+                    ForEach([palette.background, palette.group, palette.tint], id: \.self) { color in
                         Circle().fill(color.color).stroke(.secondary.opacity(0.4)).frame(width: 24, height: 24)
                     }
                 }
-                Text(theme.name).font(Font(WindowLook.font(theme, .body)))
+                Text(theme.name)
                 Spacer()
                 if isChosen { Image(systemName: "checkmark").foregroundStyle(.tint).fontWeight(.semibold) }
             }

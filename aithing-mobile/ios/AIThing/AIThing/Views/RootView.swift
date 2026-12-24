@@ -1,14 +1,9 @@
 import AIThingCore
 import SwiftUI
 
-enum AppTab: Hashable {
-    case home, ask, intelligence
-}
-
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
-    @State private var tab = AppTab.home
 
     var body: some View {
         content
@@ -21,15 +16,14 @@ struct RootView: View {
                 default: break
                 }
             }
-            .onChange(of: Look(theme: model.settings.theme, appearance: model.settings.appearance, isActive: scenePhase == .active), initial: true) {
-                WindowLook.apply($1.theme, $1.appearance)
+            .onChange(of: Look(appearance: model.settings.appearance, isActive: scenePhase == .active), initial: true) {
+                WindowLook.apply($1.appearance)
             }
             .appAlert(isActive: !model.isShowingSettings)
-            .onChange(of: model.destination, initial: true) { if $1 != nil { tab = .home } }
+            .environment(\.theme, model.settings.theme)
     }
 
     private struct Look: Equatable {
-        let theme: Theme
         let appearance: Appearance
         let isActive: Bool
     }
@@ -39,17 +33,7 @@ struct RootView: View {
         if let services = model.services {
             Group {
                 if model.settings.hasCompletedOnboarding {
-                    TabView(selection: $tab) {
-                        Tab("Home", systemImage: "house", value: .home) {
-                            HomeView(openAsk: { tab = .ask }, openIntelligence: { tab = .intelligence })
-                        }
-                        Tab("Ask", systemImage: "text.bubble", value: .ask) {
-                            AskView()
-                        }
-                        Tab("Intelligence", systemImage: "square.stack.3d.up", value: .intelligence) {
-                            IntelligenceView()
-                        }
-                    }
+                    ShellView(services: services)
                 } else {
                     OnboardingView()
                 }

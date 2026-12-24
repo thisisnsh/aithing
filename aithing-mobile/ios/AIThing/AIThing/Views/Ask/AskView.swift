@@ -5,11 +5,12 @@ import UniformTypeIdentifiers
 
 struct AskView: View {
     @Environment(Services.self) private var services
-    @State private var chat: ChatModel?
+    @Environment(Router.self) private var router
     @State private var isShowingHistory = false
+    private var chat: ChatModel? { router.chat }
 
     var body: some View {
-        NavigationStack {
+        Group {
             Group {
                 if let chat {
                     ChatView(chat: chat, startNew: startNew).id(chat.conversation.id)
@@ -28,24 +29,20 @@ struct AskView: View {
                     Button("New Conversation", systemImage: "square.and.pencil") { startNew(nil) }
                         .disabled(chat?.isEmpty ?? true)
                 }
-                ToolbarItem(placement: .topBarTrailing) { SettingsButton() }
             }
             .sheet(isPresented: $isShowingHistory) {
                 HistoryView { conversation in
-                    chat?.stop()
-                    chat = ChatModel(conversation, services: services)
+                    router.showChat(conversation)
                 } onDelete: { id in
                     if chat?.conversation.id == id { startNew(nil) }
                 }
             }
         }
         .tips(.ask, isAvailable: !isShowingHistory && chat?.review == nil && chat?.thingRun == nil && chat?.activity == nil)
-        .onAppear { if chat == nil { startNew(nil) } }
     }
 
     private func startNew(_ model: ModelID?) {
-        chat?.stop()
-        chat = ChatModel(Conversation(model: model), services: services)
+        router.newChat(model)
     }
 }
 

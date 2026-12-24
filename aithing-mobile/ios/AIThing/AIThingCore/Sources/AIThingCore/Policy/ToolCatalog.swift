@@ -39,6 +39,40 @@ public struct ActionDraft: Hashable, Codable, Sendable {
         self.targets = targets
     }
 
+    /// Whether everything is filled in that the change can't do without: a name, and at
+    /// least one item where it is about several.
+    public var isComplete: Bool {
+        call.arguments.allSatisfy { name, value in
+            switch value {
+            case .string(let text): !["name", "title"].contains(name) || !text.allSatisfy(\.isWhitespace)
+            case .strings(let items): !items.isEmpty
+            default: true
+            }
+        }
+    }
+
+    /// The same change with one argument replaced.
+    public func setting(_ name: String, to value: ArgumentValue) -> ActionDraft {
+        var arguments = call.arguments
+        arguments[name] = value
+        return ActionDraft(call: ToolCall(tool: call.tool, arguments: arguments), targets: targets)
+    }
+
+    /// The same change for other items. `list` is the argument that names them.
+    public func setting(targets: [ResourceReference], in list: String) -> ActionDraft {
+        var arguments = call.arguments
+        arguments[list] = .strings(targets.map(\.identifier))
+        return ActionDraft(call: ToolCall(tool: call.tool, arguments: arguments), targets: targets)
+    }
+
+    public func text(_ name: String) -> String {
+        if case .string(let text)? = call.arguments[name] { text } else { "" }
+    }
+
+    public func date(_ name: String) -> Date? {
+        if case .date(let date)? = call.arguments[name] { date } else { nil }
+    }
+
     public static func createAlbum(named name: String, photos: [ResourceReference]) -> ActionDraft {
         ActionDraft(
             call: ToolCall(tool: .createAlbum, arguments: [

@@ -195,7 +195,7 @@ private struct TipOverlay: View {
                 placement {
                     card.background {
                         TipBubble(arrowX: placement.arrowX, pointsDown: placement.pointsDown)
-                            .fill(model.settings.theme.card)
+                            .fill(.group)
                             .shadow(color: .black.opacity(0.25), radius: 10, y: 3)
                     }
                 }
