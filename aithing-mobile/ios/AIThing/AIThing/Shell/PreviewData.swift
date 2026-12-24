@@ -60,6 +60,23 @@ enum PreviewData {
         ]).groups()
     }()
 
+    static let ledger: Ledger = {
+        let start = day
+        func clue(_ id: String, _ from: String, _ amount: String?, _ days: Double, _ need: ClueNeed?, every: String? = nil) -> Clue {
+            var clue = Clue(id: id, thing: .files, kind: need == nil ? .receipt : .document, title: from, items: [.init(source: .files, identifier: id)])
+            clue.organization = from
+            clue.amount = amount.map { .init(Decimal(string: $0)!, "EUR") }
+            clue.needs = need
+            if need == nil { clue.made = start.addingTimeInterval(days * 86_400) } else { clue.due = start.addingTimeInterval(days * 86_400) }
+            clue.more["every"] = every
+            return clue
+        }
+        return Ledger([
+            clue("1", "City Power", "84.20", 6, .pay), clue("2", "Stream Box", "11.99", 9, .renew, every: "month"), clue("3", "Shoe Shop", nil, 12, .sendBack),
+            clue("4", "Water Works", "29.99", 20, .pay), clue("5", "Stream Box", "9.99", -21, nil), clue("6", "Corner Books", "24.50", -2, nil), clue("7", "Cafe Luz", "8.40", -1, nil),
+        ], now: day)
+    }()
+
     static let answer: ChatMessage = {
         var message = ChatMessage(
             role: .assistant, text: "You fly on **Friday, January 8 at 9:40 PM** from Boston [1]. Your hotel is booked until January 14 [2].\n\nI couldn’t find travel insurance in your files or mail.",

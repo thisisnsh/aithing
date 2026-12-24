@@ -70,7 +70,7 @@ final class Services {
             customThings = (try? await library.customThings()) ?? []
             // Access can end while the app isn't running, or while something is being noted.
             try? await library.keepClues(only: googleAccounts.flatMap { account in account.sources.map { (source: $0, account: account.email) } })
-            await links.update()
+            await cluesChanged()
             await refreshHome()
         }
     }
@@ -103,7 +103,7 @@ final class Services {
         further = Task {
             defer { further = nil }
             var didChange = await watchAccounts()
-            if didChange { await links.update() }
+            if didChange { await cluesChanged() }
             if !Task.isCancelled, let model = localModel(.workflow, .background) { didChange = await links.think(model) || didChange }
             if didChange, !Task.isCancelled { await refreshHome() }
         }
@@ -125,7 +125,7 @@ final class Services {
         stopLookingFurther()
         await further?.value
         do { try await library.forgetClues(from: source) } catch { app.alert = "Some notes from \(source.name) couldn’t be deleted. \(error.localizedDescription)" }
-        await links.update()
+        await cluesChanged()
         await refreshHome()
     }
 
@@ -139,7 +139,7 @@ final class Services {
             // Working out everything takes longer than iOS gives here, so the rest waits.
             if didChange { await refreshSuggestions(isBrief: true) }
             // By rules only, because no model may run here.
-            if await watchAccounts() { await links.update() }
+            if await watchAccounts() { await cluesChanged() }
             return await refreshHome()
         }
         // A stopped pass is picked up again later, and suggestions wait until then.
@@ -150,15 +150,27 @@ final class Services {
             insightsDay = today
             await refreshSuggestions()
         }
-        if reason == .background, await watchAccounts() { await links.update() }
+        if reason == .background, await watchAccounts() { await cluesChanged() }
         await runDueThings(didChange: didChange)
         // Most quiet looks find nothing, and then only times move on.
         if reason == .refresh, !isNews { await refreshOffers() } else { await refreshHome() }
     }
 
     /// Asks every Thing that is on. One that fails doesn't take the others with it.
+    /// Links, and what Things make of clues that aren't theirs.
+    private func cluesChanged() async {
+        await links.update()
+        let context = suggestionContext()
+        for thing in app.scope.activeThings where thing.sources.isEmpty {
+            guard let module = Things.registry.module(thing.id), let found = try? await module.suggestions(from: context) else { continue }
+            try? await library.replacePending(found, of: module.kinds)
+        }
+    }
+
     private func refreshSuggestions(isBrief: Bool = false) async {
         let context = suggestionContext()
+        // First, because some Things work with what the others noticed.
+        if !isBrief { await links.read(context) }
         for thing in app.scope.activeThings {
             guard let module = Things.registry.module(thing.id) else { continue }
             do {
@@ -173,11 +185,16 @@ final class Services {
             }
         }
         guard !isBrief else { return }
-        await links.read(context)
         await links.update()
         guard app.settings.usesPersonalization else { return }
         try? await library.inferPreferences(things: Things.registry)
         try? await library.inferPeople(scope: app.scope)
+    }
+
+    /// The user put something away, or brought it back.
+    func decided() async {
+        await cluesChanged()
+        await refreshHome()
     }
 
     func suggestionContext() -> SuggestionContext {
@@ -221,7 +238,7 @@ final class Services {
     }
 
     /// For Home. What belongs to a linked group is one line there, and the rest is on its page.
-    var offers: [Offer] { allOffers.withoutJoined(links.groups, in: Things.registry) }
+    var offers: [Offer] { allOffers.withoutJoined(links.groups, in: Things.registry).withoutRepeats() }
 
     /// Everything worth a look, best first, across all Things that are on.
     var allOffers: [Offer] {
@@ -413,7 +430,7 @@ final class Services {
                 try await library.forgetClues(from: ended, account: account.email)
             } catch { app.alert = "Some answers based on Google couldn’t be deleted. \(error.localizedDescription)" }
         }
-        if hasEnded { await links.update() }
+        if hasEnded { await cluesChanged() }
         if hasEnded { customThings = (try? await library.customThings()) ?? customThings }
         app.googleChanged()
     }

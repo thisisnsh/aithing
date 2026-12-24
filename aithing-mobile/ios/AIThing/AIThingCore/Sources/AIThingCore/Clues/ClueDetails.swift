@@ -16,6 +16,10 @@ public struct ClueDetails: Hashable, Sendable {
     /// People, places and companies, for comparing.
     public var names: [String] = []
     public var isTravel = false
+    /// Something that was paid, with the amount.
+    public var isReceipt = false
+    /// "month" or "year", if it says that it comes back that often.
+    public var every: String?
 
     /// Nothing in it that would connect it with anything.
     public var isEmpty: Bool { period == nil && due == nil && codes.isEmpty && amount == nil }
@@ -28,8 +32,15 @@ public struct ClueDetails: Hashable, Sendable {
         codes = Self.codes(in: text)
         amount = Self.amount(in: text)
         links = Self.links(in: text)
+        isReceipt = amount != nil && due == nil && ScreenshotCategory(text: text) == .receipt
+        if amount != nil {
+            if Self.count(Self.monthly, in: text) > 0 { every = "month" } else if Self.count(Self.yearly, in: text) > 0 { every = "year" }
+        }
         readNames(text)
     }
+
+    private static let monthly = regex(#"\b(monthly|(per|a|each|every) month)\b|/\s?mo(nth)?\b"#)
+    private static let yearly = regex(#"\b(yearly|annual(ly)?|(per|a|each|every) year)\b|/\s?y(ea)?r\b"#)
 
     // MARK: Dates
 

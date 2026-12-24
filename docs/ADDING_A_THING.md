@@ -162,6 +162,8 @@ A Thing never changes anything itself. It fills in an `ActionDraft`, and the app
 
 A review element may edit the draft it's given. The button isn't part of it.
 
+**Without a source of its own:** leave `sources` in the contract empty and work with `context.clues()`, as Finance does. It then needs no access, and knows what the other Things may read.
+
 ## Linking with other Things
 
 A Thing takes part in links by leaving clues. It needs to know nothing about the others:

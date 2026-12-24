@@ -187,12 +187,23 @@ extension Library {
         try db.execute("DELETE FROM suggestions WHERE status != 'pending'")
     }
 
+    /// Deletes what the user decided long ago about items that may not be kept.
+    func forgetEvidence(decidedBefore date: Date, where matches: (ResourceReference) -> Bool) throws {
+        for (id, body) in try db.query("SELECT id, body FROM suggestions WHERE status != 'pending' AND decided <= ?", [SQLValue(date)], { ($0.string(0), $0.data(1)) }) {
+            guard let suggestion = try? JSONDecoder().decode(Suggestion.self, from: body), suggestion.evidence.contains(where: matches) else { continue }
+            try db.execute("DELETE FROM suggestions WHERE id = ?", [.text(id)])
+        }
+    }
+
     func forgetEvidence(where matches: (ResourceReference) -> Bool) throws {
         let rows = try db.query("SELECT id, body FROM suggestions") { ($0.string(0), $0.data(1)) }
         for (id, body) in rows {
             guard let suggestion = try? JSONDecoder().decode(Suggestion.self, from: body),
                   suggestion.evidence.contains(where: matches) else { continue }
-            try db.execute("DELETE FROM suggestions WHERE id = ? AND status = 'pending'", [.text(id)])
+            // A decision about a deleted file is still a lesson. One about an account that was
+            // disconnected goes with it.
+            let isLive = suggestion.evidence.contains { $0.source.isLive && matches($0) }
+            try db.execute("DELETE FROM suggestions WHERE id = ?\(isLive ? "" : " AND status = 'pending'")", [.text(id)])
         }
         for memory in try memories() where memory.kind == .inferred {
             let remaining = memory.evidence.filter { !matches($0) }

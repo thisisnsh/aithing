@@ -61,7 +61,10 @@ extension Library {
     public func dropExpiredClues(now: Date = .now) throws {
         try db.execute("DELETE FROM clues WHERE expires IS NOT NULL AND expires <= ?", [SQLValue(now)])
         let limit = now.addingTimeInterval(-Google.longestRetention), old = SQLValue(limit)
-        try keepPutAway { $1 > limit }
+        let known = Set(try db.query("SELECT id FROM clues") { $0.string(0) })
+        try keepPutAway { $1 > limit || known.contains($0) }
+        // What the user decided about something from an account may not outlast it either.
+        try forgetEvidence(decidedBefore: limit, where: \.source.isLive)
         try db.execute("DELETE FROM clue_reads WHERE created <= ?", [old])
         try db.execute("DELETE FROM clue_choices WHERE created <= ? AND (first NOT IN (SELECT id FROM clues) OR second NOT IN (SELECT id FROM clues))", [old])
     }
@@ -192,10 +195,12 @@ extension Library {
     public func putAwayClues() throws -> Set<Clue.ID> { Set((try state([String: Date].self, for: Self.putAwayKey) ?? [:]).keys) }
 
     public func putAway(_ id: Clue.ID, now: Date = .now) throws {
-        var all = (try state([String: Date].self, for: Self.putAwayKey) ?? [:]).filter { $0.value > now.addingTimeInterval(-Google.longestRetention) }
+        var all = try state([String: Date].self, for: Self.putAwayKey) ?? [:]
         all[id] = now
         try setState(all, for: Self.putAwayKey)
     }
+
+    public func bringBack(_ id: Clue.ID) throws { try keepPutAway { kept, _ in kept != id } }
 
     private func keepPutAway(where isKept: (Clue.ID, Date) -> Bool) throws {
         guard let all = try state([String: Date].self, for: Self.putAwayKey), !all.isEmpty else { return }
@@ -275,6 +280,19 @@ extension LinkedGroup {
 }
 
 extension [Offer] {
+    /// Two Things can find the same date in one document, such as when a bill is due. The first
+    /// one, which matters more, is enough.
+    public func withoutRepeats(calendar: Calendar = .current) -> [Offer] {
+        var known: [(tool: ToolID, day: Date, items: Set<ResourceReference>)] = []
+        return filter { offer in
+            guard let draft = offer.draft, let start = draft.date("start") else { return true }
+            let day = calendar.startOfDay(for: start), items = Set(offer.items)
+            if known.contains(where: { $0.tool == draft.call.tool && $0.day == day && !$0.items.isDisjoint(with: items) }) { return false }
+            known.append((draft.call.tool, day, items))
+            return true
+        }
+    }
+
     /// For Home: one line for a group, without those that are part of it.
     public func withoutJoined(_ groups: [LinkedGroup], in registry: ThingRegistry) -> [Offer] {
         let shown = groups.filter { group in contains(where: group.matches) }

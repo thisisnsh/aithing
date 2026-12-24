@@ -33,7 +33,7 @@ The specification is still right about goals and limits. These parts of it are o
 | --- | --- |
 | Three tabs: Home, Ask, Intelligence | No tabs. A menu behind Home, and Settings |
 | Mail keeps a local index and searches by meaning (MA-04, MA-05) | Google is searched live and never indexed |
-| Four built-in Things | Five. People was added |
+| Four built-in Things | More. People and Finance were added, and Notes and Music are next |
 | Custom Things are built from searches and tools | They are built from features of other Things |
 | Visual style, iOS version, runtime and models are open | Decided below |
 
@@ -44,7 +44,7 @@ Use these names the same way in code, docs and the app.
 | Word | Meaning |
 | --- | --- |
 | Connector | Where data comes from: Photos, a folder, Gmail |
-| Thing | A job the app does: Photos, Files, Calendar, Mail, People |
+| Thing | A job the app does: Photos, Files, Calendar, Mail, People, Finance |
 | Feature | One thing a Thing can do, such as finding identical copies |
 | Custom Thing | One the user makes from features. "Your own Things" in the app |
 | Shell | Everything else: Home, menu, Ask, reviews, Settings |
@@ -112,6 +112,17 @@ Use these names the same way in code, docs and the app.
 | At most six features each | A small model can't use more, and the result stays readable | Owner |
 | People are matched by email address, never by name | Two people can have the same name | Owner |
 | Say only what the app knows | "Last email in March" is fine. "You haven't talked since March" isn't, because it can't see calls | Owner |
+
+### Finance
+
+| Decision | Why | Who |
+| --- | --- | --- |
+| It reads nothing itself. It works with the clues of Files, Photos and Mail | It needs no access of its own, and one that is off is left out here too | Owner |
+| All sums are worked out in code. In Ask, the model gets the finished sum | Models can't add up | Owner |
+| No bank accounts | Apple's FinanceKit needs an organization account and Apple's permission | Outside |
+| It never pays, and the page says that something can be missing or wrong | It sees only documents it could read | Builder |
+| Currencies are never converted or added together | There is no exchange rate without asking a server | Builder |
+| A subscription needs a renewal notice, or three similar payments a month apart. Two are enough if one says "monthly" | A shop someone goes to isn't one | Builder |
 
 ## Linking
 

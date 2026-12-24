@@ -183,5 +183,6 @@ extension Clue {
         codes = Array(Set(codes + details.codes)).sorted()
         links = Array(Set(links + details.links)).sorted()
         words = Array(Set(words + details.names)).sorted()
+        if let every = details.every, needs == .renew || kind == .receipt { more["every"] = more["every"] ?? every }
     }
 }

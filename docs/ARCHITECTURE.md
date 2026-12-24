@@ -23,7 +23,7 @@ aithing-mobile/ios/AIThing/
 ## Connectors, Things and the shell
 
 - **Connectors** bring data in. `Connector` covers what is on the iPhone: the permission, reading, and changing. `LiveSource` covers accounts, which are only searched. Several Things can use the same one.
-- **Things** are modules. `ThingModule` in the core has the features, tools, suggestions and wording. `ThingInterface` in the app has the design. Photos, Files, Calendar, Mail and People are built this way.
+- **Things** are modules. `ThingModule` in the core has the features, tools, suggestions and wording. `ThingInterface` in the app has the design. Photos, Files, Calendar, Mail, People and Finance are built this way.
 - **The shell** is everything else. It asks `Things` what exists and never names one.
 
 `Things.swift` is the only list of Things. `ThingData` gives a Thing what the user allowed it, and Things use each other only by feature ID. For example, Calendar shows who is coming if People is on. A Thing without a design of its own gets plain rows, reviews and results. See [Adding a Thing](ADDING_A_THING.md).
@@ -79,6 +79,12 @@ A Thing draws what is above the approval button, and can edit the draft. `Review
 4. **Showing.** A group from at least two Things that is recent or ahead is one line on Home. Its page shows why each item is there, what may belong, and what Things can add (`ThingModule.additions`). A feature with `joinsLinks` has its suggestions shown there instead of on Home. **All Links** also lists what isn't certain.
 
 What the user decides is kept in `clue_choices` and always wins. Clues go when their item, their Thing's access or their account goes.
+
+## Finance
+
+`Ledger` puts bills, subscriptions and receipts together from the clues of other Things. The same bill as an email and as a file becomes one, by its number, or by its amount and day. A receipt with the same amount from the same company marks a bill as paid. `FinanceThing` has no source, so its contract lists none, and it is worked out again whenever clues change.
+
+`ThingModule.facts` gives Ask what a Thing can work out for a question, such as what is due this month. The prompt holds the finished sums, so the model only has to repeat them.
 
 ## Custom Things
 

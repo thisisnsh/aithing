@@ -133,14 +133,16 @@ private struct Says: LanguageModel {
         let features = appThings.modules.flatMap(\.features)
         #expect(Set(features.map(\.id)).count == features.count)
         for module in appThings.modules {
-            #expect(module.features.allSatisfy { !$0.sources.isEmpty && $0.sources.isSubset(of: module.contract.sources) })
+            #expect(module.features.allSatisfy { !$0.sources.isEmpty })
+            // One that reads nothing itself says only where its features get their material.
+            if !module.contract.sources.isEmpty { #expect(module.features.allSatisfy { $0.sources.isSubset(of: module.contract.sources) }) }
         }
         // These are in people's databases.
         #expect(Set(appThings.modules.flatMap(\.kinds).map(\.rawValue)) == [
             "duplicatePhotos", "similarPhotos", "blurryPhotos", "album", "screenshots", "duplicateFiles", "fileName", "fileGroup",
-            "conflict", "newEvent", "preparation", "birthday"])
+            "conflict", "newEvent", "preparation", "birthday", "bill", "renewal", "sendBack"])
         #expect(appThings.contracts.map(\.id.rawValue) == [
-            "builtin.photos", "builtin.files", "builtin.calendar", "builtin.mail", "builtin.people"])
+            "builtin.photos", "builtin.files", "builtin.calendar", "builtin.mail", "builtin.people", "builtin.finance"])
     }
 }
 

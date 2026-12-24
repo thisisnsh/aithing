@@ -35,7 +35,8 @@ public struct ThingContract: Identifiable, Equatable, Sendable {
     public let purpose: String
     /// A few words for a list, such as "Folders you choose".
     public let summary: String
-    /// The ones on this iPhone come first.
+    /// The ones on this iPhone come first. Empty for a Thing that reads nothing itself and works
+    /// with what the others notice.
     public let sources: [SourceKind]
     public let triggers: [ThingTrigger]
 
@@ -83,6 +84,7 @@ public enum ThingStatus: Equatable, Sendable {
         authorizations: [SourceKind: SourceAuthorization]
     ) -> ThingStatus {
         guard isEnabled else { return .off }
+        if thing.sources.isEmpty { return .ready }
 
         let states = thing.expectedSources(authorizations).map { authorizations[$0] ?? .notRequested }
         if states.contains(where: \.canRead) {

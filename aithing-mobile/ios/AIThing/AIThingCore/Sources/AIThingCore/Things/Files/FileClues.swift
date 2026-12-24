@@ -17,7 +17,7 @@ extension FilesThing {
             let isAhead = max(details.period?.end ?? .distantPast, details.due ?? .distantPast) > context.now
             guard isAhead || (file.modified ?? file.created ?? .distantPast) > start else { continue }
             var clue = Clue(
-                id: "file|\(file.reference.account)|\(file.reference.identifier)", thing: id, kind: .document,
+                id: "file|\(file.reference.account)|\(file.reference.identifier)", thing: id, kind: details.isReceipt ? .receipt : .document,
                 title: URL(filePath: file.title).deletingPathExtension().lastPathComponent, items: [file.reference], found: context.now)
             clue.made = file.modified ?? file.created
             clue.add(details)

@@ -25,9 +25,14 @@ struct ThingData {
 
     /// What this Thing has noted, from sources that may be read.
     func clues() async -> [Clue] { ((try? await services.library.clues(scope: scope)) ?? []).filter { $0.thing == thing } }
+    /// What every Thing that is on has noted.
+    func allClues() async -> [Clue] { (try? await services.library.clues(scope: scope)) ?? [] }
     /// What the user is done with.
     func putAwayClues() async -> Set<Clue.ID> { (try? await services.library.putAwayClues()) ?? [] }
     func putAway(_ clue: Clue.ID) async { try? await services.library.putAway(clue) }
+    func bringBack(_ clue: Clue.ID) async { try? await services.library.bringBack(clue) }
+    /// Shows everywhere what follows from that.
+    func changed() async { await services.decided() }
     /// Whether the user lets the app read this account on its own.
     func isWatched(_ source: SourceKind) -> Bool { services.app.settings.watchedSources.contains(source) && canRead(source) }
     func setWatched(_ source: SourceKind, _ isOn: Bool) async { await services.setWatched(source, isOn) }

@@ -117,8 +117,17 @@ public struct LinkedGroup: Identifiable, Hashable, Sendable {
         var places: [String: Int] = [:]
         for case .place(let name) in links.flatMap(\.reasons) { places[name, default: 0] += 1 }
         if let place = places.max(by: { ($0.value, $1.key) < ($1.value, $0.key) })?.key { return place }
+        let whole = period.map { max($0.last.timeIntervalSince($0.start), 3_600) } ?? 3_600
         func weight(_ clue: Clue) -> Double {
-            links.filter { $0.pair.first == clue.id || $0.pair.second == clue.id }.reduce(0) { $0 + $1.score } + (clue.period == nil ? 0 : 0.5)
+            let links = links.filter { $0.pair.first == clue.id || $0.pair.second == clue.id }.reduce(0) { $0 + $1.score }
+            // The trip says more than the taxi to the airport: it lasts as long as all of it, and
+            // the others mention it.
+            let lasts = clue.period.map { 0.5 + 2 * min(1, $0.last.timeIntervalSince($0.start) / whole) } ?? 0
+            let title = Set(Linker.tokens(clue.title))
+            let mentions = clues.count { other in
+                other.id != clue.id && !title.isDisjoint(with: ([other.title, other.place?.name ?? ""] + other.words).flatMap(Linker.tokens))
+            }
+            return links / Double(max(1, clues.count - 1)) + lasts + Double(mentions)
         }
         // "42 photos" and "Boarding pass" say nothing about which one it is.
         let telling = clues.filter { !Linker.tokens($0.title).isEmpty }

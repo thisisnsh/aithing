@@ -4,7 +4,9 @@ import AIThingCore
 /// AIThingCore, its folder here, and a line in this list.
 @MainActor
 enum Things {
-    static let interfaces: [any ThingInterface] = [PhotosInterface(), FilesInterface(), CalendarInterface(), MailInterface(), PeopleInterface()]
+    static let interfaces: [any ThingInterface] = [
+        PhotosInterface(), FilesInterface(), CalendarInterface(), MailInterface(), PeopleInterface(), FinanceInterface(),
+    ]
 
     static let registry = ThingRegistry(interfaces.map(\.module))
 

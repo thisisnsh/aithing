@@ -88,6 +88,10 @@ What to try on an iPhone before a release. Unit tests cover the logic behind mos
 - [ ] **8.4** A birthday in the next week shows up as a suggestion.
 - [ ] **8.5** Two people with the same name stay separate.
 
+- [ ] **8.6** Turn on **Finance** with a folder that has a few bills and receipts. Each bill shows its amount and due date once, also if there is a screenshot of it. Note wrong ones.
+- [ ] **8.7** Mark one as **Paid**. It leaves the page and Home, and Undo brings it back.
+- [ ] **8.8** Ask "What do I have to pay this month?" The sum matches the page.
+
 ## 9. Ask
 
 - [ ] **9.1** Ask five questions you know the answers to, about photos, files and events. Note wrong answers and wrong sources.

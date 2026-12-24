@@ -69,6 +69,9 @@ public actor SuggestionContext {
     /// What every Thing that is on has noticed so far.
     public func clues() async throws -> [Clue] { try await library.clues(scope: scope, now: now) }
 
+    /// Clues that the user is done with.
+    public func putAwayClues() async throws -> Set<Clue.ID> { try await library.putAwayClues() }
+
     public func albums() async -> [PhotoAlbum] {
         guard canRead(.photos) else { return [] }
         if let knownAlbums { return knownAlbums }

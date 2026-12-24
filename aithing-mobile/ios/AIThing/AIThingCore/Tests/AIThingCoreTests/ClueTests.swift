@@ -251,6 +251,14 @@ struct ClueTests {
         #expect(offers.filter { $0.thing != nil }.withoutJoined(groups, in: appThings).count == offers.count - 1)
     }
 
+    @Test func theWholeTripGivesTheName() throws {
+        let taxi = clue("taxi", .calendar, .event, "Airport taxi") { $0.period = .init(day(3, 3, 7), day(3, 3, 8)); $0.codes = ["K7QX2M"]; $0.isAway = true; $0.confidence = .certain }
+        // Without names in the texts, so that only the days and the number connect them.
+        let trip = trip().map { clue in var clue = clue; clue.words = []; clue.place = nil; clue.isAway = true; if clue.id == "event" { clue.confidence = .certain }; return clue }
+        let group = try #require(Linker(trip + [taxi]).groups().first)
+        #expect(group.clues.count == 4 && group.plainName == "Lisbon")
+    }
+
     @Test func showsTheReasonThatSaysMost() throws {
         let group = try #require(Linker(trip()).groups().first)
         #expect(group.clues.first { $0.id == "file" }.flatMap(group.reason) == .code("K7QX2M"))
@@ -289,7 +297,10 @@ struct ClueTests {
         try await library.forgetChoices(pairs)
         #expect(try await library.link(scope: scope, now: day(2, 1)).first?.clues.count == 3)
         try await library.putAway("mail", now: day(2, 1))
+        // It stays for as long as there is something to put away.
+        try await library.dropExpiredClues(now: day(3, 5))
         #expect(try await library.putAwayClues() == ["mail"])
+        try await library.replaceClues([], of: .mail)
         try await library.dropExpiredClues(now: day(3, 5))
         #expect(try await library.putAwayClues().isEmpty)
     }

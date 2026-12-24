@@ -12,6 +12,9 @@ public protocol ThingModule: Sendable {
     func clues(from context: SuggestionContext) async throws -> [Clue]?
     /// What it can add once clues turned out to belong together. Each is approved on its own.
     func additions(to group: LinkedGroup, in context: SuggestionContext) async throws -> [CustomThing.Change]
+    /// What it can work out for a question in Ask, such as a sum. The model gets it next to what
+    /// was found, because code adds up better.
+    func facts(for question: String, in context: SuggestionContext) async throws -> [ThingFact]
     /// Everything worth suggesting right now. What it leaves out is taken back.
     func suggestions(from context: SuggestionContext) async throws -> [Suggestion]
     /// How its suggestions read as lines on Home. Several can become one.
@@ -36,6 +39,7 @@ extension ThingModule {
     public var changes: [ThingChange] { [] }
     public func clues(from context: SuggestionContext) async throws -> [Clue]? { [] }
     public func additions(to group: LinkedGroup, in context: SuggestionContext) async throws -> [CustomThing.Change] { [] }
+    public func facts(for question: String, in context: SuggestionContext) async throws -> [ThingFact] { [] }
     public func suggestions(from context: SuggestionContext) async throws -> [Suggestion] { [] }
     public func followUps(to cited: [SearchHit], in context: SuggestionContext) async throws -> [CustomThing.Change] { [] }
     public func found(by picked: CustomThing.Feature, in context: FeatureContext) async throws -> [SearchHit]? { nil }
@@ -44,6 +48,17 @@ extension ThingModule {
 
     /// The kinds that `suggestions(from:)` answers for.
     public var kinds: Set<SuggestionKind> { features.reduce(into: []) { $0.formUnion($1.kinds) } }
+}
+
+/// Something a Thing worked out, and the items it comes from.
+public struct ThingFact: Hashable, Sendable {
+    public let text: String
+    public let items: [ResourceReference]
+
+    public init(_ text: String, _ items: [ResourceReference] = []) {
+        self.text = text
+        self.items = items
+    }
 }
 
 /// The Things in the app. Shared code asks this what exists and never names one itself.

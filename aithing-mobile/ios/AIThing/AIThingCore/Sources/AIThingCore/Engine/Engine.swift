@@ -105,12 +105,14 @@ public struct Engine: Sendable {
                     }
                     // Models misjudge what is personal, so their opinion counts only when
                     // the search agrees by finding nothing.
-                    let didSearch = !plan.calls.isEmpty && (plan.isPersonal || !hits.isEmpty)
+                    let facts = plan.calls.isEmpty ? [] : await facts(for: question, scope: scope, now: now)
+                    let didSearch = !plan.calls.isEmpty && (plan.isPersonal || !hits.isEmpty || !facts.isEmpty)
                     if let model {
                         var answer = ""
                         let memories = usesMemory ? try await library.memories().filter { $0.isRelevant(to: question) } : []
                         let wanted = hits.isEmpty ? [] : askedChanges(question, scope: scope)
                         var full = attachments.isEmpty ? question : "\(question)\n\nAttached by the user:\n\(attachments)"
+                        if !facts.isEmpty { full += "\n\nWorked out by the app from the user’s items. The sums are right:\n" + facts.map { "- \($0)" }.joined(separator: "\n") }
                         // Asked to add or rename something, small models claim that they did.
                         if !wanted.isEmpty { full += "\n\nOnly write about the results. You can’t change or add anything yourself. The app offers the change below your answer." }
                         let prompt = Self.answerPrompt(
@@ -133,6 +135,19 @@ public struct Engine: Sendable {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    /// What Things that are on worked out for a question. Names in it come from mail and files.
+    func facts(for question: String, scope: AccessScope, now: Date) async -> [String] {
+        let context = SuggestionContext(library: library, scope: scope, now: now)
+        var facts: [String] = []
+        for module in things.modules where scope.enabledThings.contains(module.id) {
+            for fact in (try? await module.facts(for: question, in: context)) ?? [] {
+                let text = Screening.forModel(fact.text)
+                if text != Screening.notice { facts.append(text) }
+            }
+        }
+        return Array(facts.prefix(8))
     }
 
     /// Changes that the question asks for in plain words, of Things that are on.

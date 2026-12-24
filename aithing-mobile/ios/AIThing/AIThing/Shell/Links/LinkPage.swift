@@ -80,7 +80,7 @@ private struct LinkActions: View {
     @State private var done: Set<String> = []
 
     var body: some View {
-        let joined = group.joined(services.allOffers, in: Things.registry)
+        let joined = group.joined(services.allOffers, in: Things.registry).withoutRepeats()
         // One way to do something is enough.
         let covered = Set(joined.compactMap { $0.draft?.call.tool })
         let open = additions.filter { !done.contains($0.id) && !covered.contains($0.change.draft.call.tool) }

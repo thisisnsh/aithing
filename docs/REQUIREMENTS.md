@@ -60,6 +60,14 @@ How things were checked:
 | The model decides about unclear pairs and finds names | Built | Tests with a pretend model. The real one by hand |
 | Refreshing while the app is open | Built | Simulator: a new event joined its group about 3 seconds later. Photos and contacts by hand |
 
+## Finance
+
+| What | Status | Notes |
+| --- | --- | --- |
+| Bills, renewals and last days to return something | Built | Tests, and in the simulator with made-up papers. English words only. Real bills by hand |
+| Subscriptions, and receipts by month | Built | Tests. Looks back 90 days, so yearly ones show only with a renewal notice |
+| Answers with sums in Ask | Built | Tests for the sums. With a real model by hand |
+
 ## Mail and Calendar
 
 | ID | Status | Notes |
