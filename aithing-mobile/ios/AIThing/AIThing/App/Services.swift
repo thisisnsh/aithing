@@ -193,7 +193,8 @@ final class Services {
     func undo(_ draft: ActionDraft) async -> Toast {
         do {
             let proposal = try await actions.proposal(for: draft)
-            let outcome = try await actions.approve(proposal, draft: draft, autonomy: app.settings.autonomy, scope: app.scope)
+            let outcome = try await actions.approve(proposal, draft: draft, autonomy: app.settings.autonomy, scope: app.scope, isUndo: true)
+            try? await library.settleUndo(draft)
             analyze(.automatic)
             return Toast(text: outcome.message, symbol: outcome.outcome == .succeeded ? "checkmark" : "exclamationmark.triangle")
         } catch { return Toast(text: "Couldn’t undo. \(error.localizedDescription)", symbol: "exclamationmark.triangle") }

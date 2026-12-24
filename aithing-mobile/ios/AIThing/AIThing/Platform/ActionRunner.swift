@@ -13,13 +13,14 @@ final class ActionRunner {
     }
 
     enum Problem: Error, LocalizedError {
-        case canceled, nothingLeft, albumMissing, eventMissing, eventExists, readOnly, sameTime, seriesDay
+        case canceled, nothingLeft, albumMissing, albumChanged, eventMissing, eventExists, readOnly, sameTime, seriesDay
 
         var errorDescription: String? {
             switch self {
             case .canceled: "Nothing was changed."
             case .nothingLeft: "Those items aren’t available anymore."
             case .albumMissing: "That album isn’t available anymore."
+            case .albumChanged: "That album has changed since. You can delete it in Photos, and its photos stay."
             case .eventMissing: "That event has changed or been deleted."
             case .eventExists: "That event is already on your calendar."
             case .sameTime: "Pick another time."
@@ -56,7 +57,7 @@ final class ActionRunner {
 
     /// Call only from the button that shows this proposal's effect.
     func approve(
-        _ approved: ActionProposal, draft: ActionDraft, autonomy: Autonomy, scope: AccessScope
+        _ approved: ActionProposal, draft: ActionDraft, autonomy: Autonomy, scope: AccessScope, isUndo: Bool = false
     ) async throws -> Outcome {
         ledger.approve(approved)
         let current = try await proposal(for: draft, id: approved.id)
@@ -70,7 +71,9 @@ final class ActionRunner {
             try? await library.record(ActivityEntry(
                 kind: .action, outcome: outcome.outcome,
                 summary: origin == nil ? outcome.message : "Added an event found in Google to your calendar.",
-                detail: origin == nil ? current.effect : nil, tools: [current.call.tool], sources: sources))
+                detail: origin == nil ? current.effect : nil, tools: [current.call.tool], sources: sources,
+                // Taking something back twice would only be confusing.
+                undo: origin == nil && !isUndo ? outcome.undo : nil))
             return outcome
         } catch Problem.canceled {
             throw Problem.canceled

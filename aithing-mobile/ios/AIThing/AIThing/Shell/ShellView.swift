@@ -53,12 +53,15 @@ private struct RouteView: View {
         case .editor(let thing): ThingEditor(thing: thing)
         case .chat: ChatPage()
         case .chats: ChatsPage()
-        case .settings: SettingsView()
-        case .models: ModelsView()
-        case .connections: ProvidersView()
-        case .knowledge: MemoriesView()
-        case .activity: ActivityView()
-        case .privacy: SettingsView()
+        case .settings: SettingsPage()
+        case .models: ModelsPage()
+        case .speed: SpeedPage()
+        case .connections: ConnectionsPage()
+        case .knowledge: KnowledgePage()
+        case .person(let memory): KnownPersonPage(memory: memory)
+        case .activity: ActivityPage()
+        case .privacy: PrivacyPage()
+        case .acknowledgments: AcknowledgmentsPage()
         }
     }
 }

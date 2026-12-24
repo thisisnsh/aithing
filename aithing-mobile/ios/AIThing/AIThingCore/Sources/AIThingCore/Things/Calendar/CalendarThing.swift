@@ -48,6 +48,8 @@ public struct CalendarThing: ThingModule {
         ToolDefinition(id: .updateEvent, thing: .calendar, source: .nativeCalendar, effect: .modify,
                        parameters: ["event": .init(.string), "start": .init(.date), "end": .init(.date),
                                     "span": .init(.string, required: false)], approval: "Move Event"),
+        ToolDefinition(id: .removeEvent, thing: .calendar, source: .nativeCalendar, effect: .modify, deletes: true,
+                       parameters: ["event": .init(.string), "title": .init(.string)], approval: "Remove Event"),
     ]
 
     /// Dates in files and screenshots count too, if the user lets Files or Photos read them.

@@ -76,12 +76,17 @@ public struct ActivityEntry: Hashable, Codable, Sendable, Identifiable {
     public let sources: [SourceKind]
     public let model: String?
     public let created: Date
+    /// What reverses the change. Nil if nothing can, or not anymore.
+    public internal(set) var undo: ActionDraft?
+    /// Nil in older entries.
+    public internal(set) var isUndone: Bool?
 
     public init(
         kind: Kind, outcome: Outcome, summary: String, detail: String? = nil,
-        tools: [ToolID] = [], sources: [SourceKind] = [], model: String? = nil, created: Date = .now
+        tools: [ToolID] = [], sources: [SourceKind] = [], model: String? = nil, created: Date = .now, undo: ActionDraft? = nil
     ) {
         id = UUID()
+        self.undo = undo
         self.kind = kind
         self.outcome = outcome
         self.summary = summary
@@ -183,6 +188,17 @@ extension Library {
         try db.query(
             "SELECT body FROM activity ORDER BY created DESC, id DESC LIMIT ?", [.integer(Int64(limit))]
         ) { try? JSONDecoder().decode(ActivityEntry.self, from: $0.data(0)) }.compactMap(\.self)
+    }
+
+    /// The change was taken back, so its record says so and doesn't offer it again.
+    public func settleUndo(_ undo: ActionDraft) throws {
+        let rows = try db.query("SELECT id, body FROM activity") { ($0.int(0), try? JSONDecoder().decode(ActivityEntry.self, from: $0.data(1))) }
+        for (id, entry) in rows {
+            guard var entry, entry.undo == undo else { continue }
+            entry.undo = nil
+            entry.isUndone = true
+            try db.execute("UPDATE activity SET body = ? WHERE id = ?", [.blob(try JSONEncoder().encode(entry)), .integer(id)])
+        }
     }
 
     public func deleteActivity() throws {

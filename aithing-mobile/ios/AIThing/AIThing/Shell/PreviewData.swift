@@ -79,6 +79,20 @@ enum PreviewData {
         return thing
     }()
 
+    static let memories = [
+        Memory(kind: .confirmed, text: "Your home airport is Boston"), Memory(kind: .inferred, text: "Usually accepts suggestions for photo albums.", confidence: .likely),
+        Memory(kind: .inferred, text: "You meet most Tuesdays.", confidence: .possible, evidence: [events[0].reference], person: "Maya Ito"),
+    ]
+
+    static let activity = [
+        ActivityEntry(kind: .action, outcome: .succeeded, summary: "Renamed to “Passport copy.pdf”.", detail: "Rename “IMG_2291.pdf” in Documents.", tools: [.renameFile], sources: [.files],
+                      undo: .rename(.init(source: .files, identifier: "Passport copy.pdf"), to: "IMG_2291.pdf")),
+        ActivityEntry(kind: .disclosure, outcome: .succeeded, summary: "Sent a message to ChatGPT", detail: "412 characters, 1 attachment", model: "ChatGPT"),
+        ActivityEntry(kind: .action, outcome: .succeeded, summary: "Created “Summer lake” with 41 of 41 photos.", tools: [.createAlbum], sources: [.photos], created: .now - 86_400,
+                      undo: .removeAlbum("a", photos: photos)),
+        ActivityEntry(kind: .action, outcome: .succeeded, summary: "Moved 4 photos to Recently Deleted.", tools: [.deletePhotos], sources: [.photos], created: .now - 86_400),
+    ]
+
     static let offers = [
         Offer(id: "1", thing: .photos, feature: .similarPhotos, title: "9 recent photos look alike", detail: "Photos, taken within minutes of each other",
               reason: "Taken within minutes of each other on Sunday.", items: photos),

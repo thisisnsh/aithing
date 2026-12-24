@@ -72,23 +72,6 @@ extension View {
     func themed() -> some View { modifier(Themed()) }
 }
 
-/// For editors made of system controls. Everything else is a `Page`.
-struct ThemedList<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        List { Group { content }.listRowBackground(Rectangle().fill(.group)) }.themed()
-    }
-}
-
-struct ThemedForm<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        Form { Group { content }.listRowBackground(Rectangle().fill(.group)) }.themed()
-    }
-}
-
 /// Light or dark for whole windows, so that sheets and system pickers follow too.
 @MainActor
 enum WindowLook {
@@ -103,4 +86,16 @@ enum WindowLook {
             }
         }
     }
+}
+
+private struct ThemedProgress: ViewModifier {
+    @Environment(\.theme) private var theme
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View { content.tint(theme.palette(scheme).tint.color) }
+}
+
+extension View {
+    /// For progress bars, which take a plain color only.
+    func themedProgress() -> some View { modifier(ThemedProgress()) }
 }

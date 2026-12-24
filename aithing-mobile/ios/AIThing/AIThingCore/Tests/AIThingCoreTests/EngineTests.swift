@@ -101,7 +101,9 @@ private final class ScriptedModel: LanguageModel, @unchecked Sendable {
         for try await _ in try await Engine(library: library).askRemote(
             "Plan a trip", history: [], context: [], consent: nil, model: model, destination: cloud, usesWebSearch: false) {}
         #expect(model.prompts == [[PromptMessage(.user, "Plan a trip")]])
-        #expect(try await library.activity().isEmpty)
+        // The record says that something was sent, and how much, but not what.
+        let entry = try await library.activity().first
+        #expect(entry?.kind == .disclosure && entry?.sources == [] && entry?.detail?.hasSuffix(" characters") == true)
     }
 
     @Test func remoteContextNeedsConsentAndIsLogged() async throws {

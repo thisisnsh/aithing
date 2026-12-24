@@ -5,7 +5,6 @@ public enum TipSpot: String, CaseIterable, Sendable {
     case homeReview, homeAsk, homeMenu, homeModel
     case changeItems, changeEffect, changeConfirm
     case askField, askAttach, askModel, askHistory
-    case intelligenceNewThing, intelligenceModels
     case thingDescribe, thingSearches, thingInstructions, thingRun
     case modelGet, modelImport
 }
@@ -30,7 +29,7 @@ public struct Tip: Identifiable, Equatable, Sendable {
 }
 
 public enum TipPage: String, CaseIterable, Sendable {
-    case home, change, ask, intelligence, thing, models
+    case home, change, ask, thing, models
 
     public var tips: [Tip] {
         switch self {
@@ -50,10 +49,6 @@ public enum TipPage: String, CaseIterable, Sendable {
             Tip(.askAttach, "Add something", "Attach a photo or a document to ask about it. It stays with the conversation until you remove it."),
             Tip(.askModel, "Choose who answers", "Models on this iPhone can search your items. A server sees only what you type and what you approve."),
             Tip(.askHistory, "Past chats", "They’re kept on this iPhone. You can search them and delete them there."),
-        ]
-        case .intelligence: [
-            Tip(.intelligenceNewThing, "Make your own Thing", "Pick features from other Things, say what you want to know, and run it whenever you like."),
-            Tip(.intelligenceModels, "Add a model", "Models write answers and find items by meaning, without a connection."),
         ]
         case .thing: [
             Tip(.thingDescribe, "Say it in your own words", "Describe what you want, and a model on this iPhone fills in the rest. Check it before you save."),

@@ -64,6 +64,12 @@ struct CalendarsConnector: Connector {
                 + (event.hasRecurrenceRules ? " " + span.effect : "")
                 + (event.hasAttendees ? " Your calendar may notify the other people invited." : "")
             revision = "\(Int(event.lastModifiedDate?.timeIntervalSince1970 ?? 0))"
+        case .removeEvent:
+            // Found by its time, and only with the name it was added with.
+            guard let event = calendar.event(arguments.string("event")), event.title == arguments.string("title") else { throw ActionRunner.Problem.eventMissing }
+            guard event.calendar.allowsContentModifications else { throw ActionRunner.Problem.readOnly }
+            effect = "Remove “\(event.title ?? "Event")” from your calendar."
+            revision = "\(Int(event.lastModifiedDate?.timeIntervalSince1970 ?? 0))"
         default: throw ActionRefusal.invalid(.unknownTool(draft.call.tool))
         }
         return ChangeDescription(call: draft.call, targets: draft.targets.map(\.identifier), effect: effect, revision: revision)
@@ -77,8 +83,17 @@ struct CalendarsConnector: Connector {
             let id = try calendar.create(
                 title: arguments.string("title"), start: try arguments.date("start"), end: try arguments.date("end"),
                 isAllDay: arguments["allDay"] == .boolean(true), notes: notes.isEmpty ? nil : notes)
-            guard calendar.event(id) != nil else { throw ActionRunner.Problem.eventMissing }
-            return .init(message: "Added “\(arguments.string("title"))” to your calendar.", outcome: .succeeded)
+            guard let event = calendar.event(id) else { throw ActionRunner.Problem.eventMissing }
+            return .init(
+                message: "Added “\(arguments.string("title"))” to your calendar.", outcome: .succeeded,
+                undo: .removeEvent(
+                    ResourceReference(source: .nativeCalendar, account: event.calendar.calendarIdentifier, identifier: id), title: arguments.string("title")))
+        case .removeEvent:
+            guard let event = calendar.event(arguments.string("event")) else { throw ActionRunner.Problem.eventMissing }
+            let title = event.title ?? "Event"
+            try calendar.remove(event)
+            guard calendar.event(arguments.string("event")) == nil else { throw ActionRunner.Problem.readOnly }
+            return .init(message: "Removed “\(title)” from your calendar.", outcome: .succeeded)
         case .updateEvent:
             guard let event = calendar.event(arguments.string("event")) else { throw ActionRunner.Problem.eventMissing }
             let (oldStart, oldEnd, title) = (event.startDate!, event.endDate!, event.title ?? "Event")

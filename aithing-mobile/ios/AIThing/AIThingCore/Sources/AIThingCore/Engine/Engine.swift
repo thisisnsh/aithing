@@ -499,13 +499,12 @@ public struct Engine: Sendable {
         let images = context.compactMap(\.image)
         guard images.isEmpty || model.descriptor.capabilities.contains(.vision) else { throw EngineError.cannotLookAtPhotos }
 
-        if !context.isEmpty {
-            try await library.record(ActivityEntry(
-                kind: .disclosure, outcome: .succeeded,
-                summary: "Shared \(context.count == 1 ? "1 item" : "\(context.count) items") with \(model.descriptor.name)",
-                sources: Set(context.flatMap(\.derivedFrom)).sorted { $0.rawValue < $1.rawValue },
-                model: model.descriptor.name))
-        }
+        let count = Self.sharedText(question, context).count
+        try await library.record(ActivityEntry(
+            kind: .disclosure, outcome: .succeeded, summary: "Sent a message to \(model.descriptor.name)",
+            detail: (count == 1 ? "1 character" : "\(count.formatted()) characters")
+                + (context.isEmpty ? "" : context.count == 1 ? ", 1 attachment" : ", \(context.count) attachments"),
+            sources: Set(context.flatMap(\.derivedFrom)).sorted { $0.rawValue < $1.rawValue }, model: model.descriptor.name))
         let messages = history.map { PromptMessage($0.role == .user ? .user : .assistant, $0.text) }
             + [PromptMessage(.user, Self.sharedText(question, context), images: images)]
         return model.stream(messages, options: GenerationOptions(

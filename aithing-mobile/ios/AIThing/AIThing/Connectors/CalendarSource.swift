@@ -84,6 +84,8 @@ final class CalendarSource: @unchecked Sendable {
 
     var defaultCalendarName: String? { store.defaultCalendarForNewEvents?.title }
 
+    func remove(_ event: EKEvent) throws { try store.remove(event, span: .thisEvent, commit: true) }
+
     func exists(title: String, start: Date) -> Bool {
         let predicate = store.predicateForEvents(withStart: start - 60, end: start + 60, calendars: nil)
         return store.events(matching: predicate).contains {

@@ -12,6 +12,10 @@ extension ToolID {
 
     public static let createAlbum = ToolID(rawValue: "photos.createAlbum")
     public static let addToAlbum = ToolID(rawValue: "photos.addToAlbum")
+    /// These three only take back what the app did before.
+    public static let removeAlbum = ToolID(rawValue: "photos.removeAlbum")
+    public static let removeFromAlbum = ToolID(rawValue: "photos.removeFromAlbum")
+    public static let removeEvent = ToolID(rawValue: "calendar.removeEvent")
     public static let deletePhotos = ToolID(rawValue: "photos.delete")
     public static let renameFile = ToolID(rawValue: "files.rename")
     public static let moveFile = ToolID(rawValue: "files.move")
@@ -85,6 +89,22 @@ public struct ActionDraft: Hashable, Codable, Sendable {
             call: ToolCall(tool: .addToAlbum, arguments: [
                 "album": .string(album), "photos": .strings(photos.map(\.identifier))]),
             targets: photos)
+    }
+
+    /// Takes back an album the app made, while it still holds exactly these photos. They stay.
+    public static func removeAlbum(_ album: String, photos: [ResourceReference]) -> ActionDraft {
+        ActionDraft(
+            call: ToolCall(tool: .removeAlbum, arguments: ["album": .string(album), "photos": .strings(photos.map(\.identifier))]), targets: photos)
+    }
+
+    public static func removeFromAlbum(_ album: String, photos: [ResourceReference]) -> ActionDraft {
+        ActionDraft(
+            call: ToolCall(tool: .removeFromAlbum, arguments: ["album": .string(album), "photos": .strings(photos.map(\.identifier))]), targets: photos)
+    }
+
+    /// Takes back an event the app added, while it still has the same name and time.
+    public static func removeEvent(_ event: ResourceReference, title: String) -> ActionDraft {
+        ActionDraft(call: ToolCall(tool: .removeEvent, arguments: ["event": .string(event.identifier), "title": .string(title)]), targets: [event])
     }
 
     public static func deletePhotos(_ photos: [ResourceReference]) -> ActionDraft {

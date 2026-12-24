@@ -27,13 +27,14 @@ struct SoftButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.isInGroup) private var isInGroup
     var isMain = false
+    var isDelete = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 16).padding(.vertical, 6)
             .frame(minHeight: 44)
-            .foregroundStyle(!isEnabled ? .secondaryText : isMain ? .onTint : .ink)
+            .foregroundStyle(!isEnabled ? .secondaryText : isMain ? .onTint : isDelete ? .delete : .ink)
             .background(isMain && isEnabled ? .themeTint : isInGroup ? .screen : .group, in: .capsule)
             .contentShape(.capsule)
             .opacity(configuration.isPressed ? 0.6 : 1)
@@ -58,6 +59,7 @@ extension ButtonStyle where Self == MainButtonStyle {
 extension ButtonStyle where Self == SoftButtonStyle {
     static var soft: SoftButtonStyle { SoftButtonStyle() }
     static var softMain: SoftButtonStyle { SoftButtonStyle(isMain: true) }
+    static var softDelete: SoftButtonStyle { SoftButtonStyle(isDelete: true) }
 }
 
 extension ButtonStyle where Self == RowButtonStyle {

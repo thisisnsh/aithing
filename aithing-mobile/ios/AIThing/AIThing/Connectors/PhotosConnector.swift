@@ -89,6 +89,14 @@ struct PhotosConnector: Connector {
         case .addToAlbum:
             guard let album = PhotoSource.album(arguments.string("album")) else { throw ActionRunner.Problem.albumMissing }
             effect = "Add \(count) to the album “\(album.localizedTitle ?? "")”."
+        case .removeAlbum:
+            guard let album = PhotoSource.album(arguments.string("album")) else { throw ActionRunner.Problem.albumMissing }
+            // Whatever was added since may not be anywhere else in this order.
+            guard PhotoSource.photos(in: album).isSubset(of: targets) else { throw ActionRunner.Problem.albumChanged }
+            effect = "Remove the album “\(album.localizedTitle ?? "")”. Its photos stay in your library."
+        case .removeFromAlbum:
+            guard let album = PhotoSource.album(arguments.string("album")) else { throw ActionRunner.Problem.albumMissing }
+            effect = "Take \(count) out of the album “\(album.localizedTitle ?? "")”. They stay in your library."
         case .deletePhotos:
             effect = "Delete \(count) from your library, every album, and iCloud Photos on all your devices. "
                 + "They stay in Recently Deleted for up to 30 days."
@@ -103,11 +111,30 @@ struct PhotosConnector: Connector {
         let arguments = proposal.call.arguments, assets = PhotoSource.assets(proposal.targets)
         switch proposal.call.tool {
         case .createAlbum:
-            return try added(assets, to: try await PhotoSource.createAlbum(arguments.string("name"), assets), verb: "Created")
+            let id = try await PhotoSource.createAlbum(arguments.string("name"), assets)
+            return try added(assets, to: id, verb: "Created", undo: .removeAlbum(id, photos: proposal.targets.map(PhotoSource.reference)))
         case .addToAlbum:
             guard let album = PhotoSource.album(arguments.string("album")) else { throw ActionRunner.Problem.albumMissing }
+            // Undo leaves the ones that were in it before.
+            let before = PhotoSource.photos(in: album), new = proposal.targets.filter { !before.contains($0) }
             try await PhotoSource.add(assets, to: album)
-            return try added(assets, to: album.localIdentifier, verb: "Updated")
+            return try added(
+                assets, to: album.localIdentifier, verb: "Updated",
+                undo: new.isEmpty ? nil : .removeFromAlbum(album.localIdentifier, photos: new.map(PhotoSource.reference)))
+        case .removeAlbum:
+            guard let album = PhotoSource.album(arguments.string("album")) else { throw ActionRunner.Problem.albumMissing }
+            let name = album.localizedTitle ?? ""
+            do { try await PhotoSource.remove(album) } catch let error as PHPhotosError where error.code == .userCancelled {
+                throw ActionRunner.Problem.canceled
+            }
+            guard PhotoSource.album(arguments.string("album")) == nil else { throw ActionRunner.Problem.albumChanged }
+            return .init(message: "Removed the album “\(name)”.", outcome: .succeeded)
+        case .removeFromAlbum:
+            guard let album = PhotoSource.album(arguments.string("album")) else { throw ActionRunner.Problem.albumMissing }
+            try await PhotoSource.remove(assets, from: album)
+            let left = PhotoSource.count(in: album, of: assets)
+            return .init(
+                message: "Took \(assets.count - left) of \(assets.count) photos out of “\(album.localizedTitle ?? "")”.", outcome: left == 0 ? .succeeded : .partial)
         case .deletePhotos:
             do { try await PhotoSource.delete(assets) } catch let error as PHPhotosError where error.code == .userCancelled {
                 // The user said no in the confirmation that iOS adds.
@@ -125,11 +152,11 @@ struct PhotosConnector: Connector {
     }
 
     /// Reads the album back instead of assuming the change worked (XT-06).
-    private func added(_ assets: [PHAsset], to id: String, verb: String) throws -> ActionRunner.Outcome {
+    private func added(_ assets: [PHAsset], to id: String, verb: String, undo: ActionDraft?) throws -> ActionRunner.Outcome {
         guard let album = PhotoSource.album(id) else { throw ActionRunner.Problem.albumMissing }
         let count = PhotoSource.count(in: album, of: assets)
         return .init(
             message: "\(verb) “\(album.localizedTitle ?? "")” with \(count) of \(assets.count) photos.",
-            outcome: count == assets.count ? .succeeded : count > 0 ? .partial : .failed)
+            outcome: count == assets.count ? .succeeded : count > 0 ? .partial : .failed, undo: undo)
     }
 }

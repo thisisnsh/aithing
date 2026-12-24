@@ -13,7 +13,9 @@ enum Route: Hashable {
     case editor(CustomThing)
     case chat
     case chats
-    case settings, models, connections, knowledge, activity, dismissed, privacy
+    /// Someone it made a guess about.
+    case person(Memory)
+    case settings, models, speed, connections, knowledge, activity, dismissed, privacy, acknowledgments
 }
 
 /// Where the user is. Things ask it to open something, and never each other.

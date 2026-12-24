@@ -60,7 +60,7 @@ struct ThingEditor: View {
             changes
             answeredBy
             runs
-            if !isNew { Button("Delete This Thing") { isDeleting = true }.buttonStyle(.soft).padding(.top, 28) }
+            if !isNew { Button("Delete This Thing") { isDeleting = true }.buttonStyle(.softDelete).padding(.top, 28) }
         } bottom: {
             if let problem { Problem(problem).frame(maxWidth: .infinity, alignment: .leading) }
         }

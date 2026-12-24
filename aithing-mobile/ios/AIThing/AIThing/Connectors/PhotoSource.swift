@@ -161,6 +161,23 @@ enum PhotoSource {
         try await PHPhotoLibrary.shared().performChanges { PHAssetChangeRequest.deleteAssets(assets) }
     }
 
+    /// The album only. Its photos stay in the library, and iOS asks as well.
+    static func remove(_ album: PHAssetCollection) async throws {
+        nonisolated(unsafe) let albums = [album] as NSArray
+        try await PHPhotoLibrary.shared().performChanges { PHAssetCollectionChangeRequest.deleteAssetCollections(albums) }
+    }
+
+    static func remove(_ assets: [PHAsset], from album: PHAssetCollection) async throws {
+        nonisolated(unsafe) let assets = assets as NSArray
+        try await PHPhotoLibrary.shared().performChanges { PHAssetCollectionChangeRequest(for: album)?.removeAssets(assets) }
+    }
+
+    static func photos(in album: PHAssetCollection) -> Set<String> {
+        var found: Set<String> = []
+        PHAsset.fetchAssets(in: album, options: nil).enumerateObjects { asset, _, _ in found.insert(asset.localIdentifier) }
+        return found
+    }
+
     static func count(in album: PHAssetCollection, of assets: [PHAsset]) -> Int {
         let options = PHFetchOptions()
         options.predicate = NSPredicate(format: "localIdentifier IN %@", assets.map(\.localIdentifier))

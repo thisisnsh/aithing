@@ -7,6 +7,8 @@ struct GoogleGroup: View {
     @Environment(AppModel.self) private var model
     @Environment(Services.self) private var services
     let sources: [SourceKind]
+    /// One row for each service with its accounts, instead of the other way around.
+    var isByService = false
     @State private var connecting: Connecting?
     @State private var ending: Ending?
     @State private var isWorking = false
@@ -30,19 +32,20 @@ struct GoogleGroup: View {
         VStack(alignment: .leading, spacing: 0) {
             GroupTitle("Google")
             CardGroup {
-                ForEach(services.googleAccounts) { account in
+                if isByService { ForEach(sources, id: \.self, content: service) }
+                ForEach(isByService ? [] : services.googleAccounts) { account in
                     AccountRow(
                         account: account, sources: sources,
                         problems: sources.compactMap { source in services.googleProblems[.init(source, account.email)].map { "\(source.name): \($0)" } },
                         isWorking: isWorking, connect: { connecting = Connecting(account: account, sources: $0) },
                         disconnect: { ending = Ending(account: account.email, source: $0) })
                 }
-                Button { connecting = Connecting(account: nil, sources: sources) } label: {
+                if !isByService || !services.googleAccounts.isEmpty { Button { connecting = Connecting(account: nil, sources: sources) } label: {
                     LinkRow(
                         title: services.googleAccounts.isEmpty ? "Connect \(sources.count == 1 ? sources[0].name : "Google")" : "Add a Google Account",
                         symbol: "plus", isStrong: true, hasChevron: false)
                 }
-                .buttonStyle(.row).disabled(isWorking)
+                .buttonStyle(.row).disabled(isWorking) }
             }
             Note(services.googleAccounts.isEmpty
                 ? "Optional and read only. You’ll see what is read before you sign in."
@@ -59,6 +62,28 @@ struct GoogleGroup: View {
                 + (isLast ? "" : " Google keeps listing this permission until you disconnect the account’s other services too."))
         }
         .sheet(item: $connecting) { GoogleConnectView(offered: $0.sources, account: $0.account?.email) }
+    }
+
+    private func service(_ source: SourceKind) -> some View {
+        let used = services.googleAccounts.filter { $0.sources.contains(source) }, others = services.googleAccounts.filter { !$0.sources.contains(source) }
+        let problems = used.compactMap { account in services.googleProblems[.init(source, account.email)].map { used.count > 1 ? "\(account.email): \($0)" : $0 } }
+        return ItemRow(
+            title: source.name, detail: problems.isEmpty ? (used.isEmpty ? "Read only" : used.map(\.email).joined(separator: ", ")) : problems.joined(separator: " "),
+            leading: RowSymbol(source.symbol)
+        ) {
+            if used.isEmpty, others.count < 2 {
+                Button("Connect") { connecting = Connecting(account: others.first, sources: [source]) }
+                    .buttonStyle(.soft).disabled(isWorking).accessibilityLabel("Connect \(source.name)")
+            } else {
+                Menu("Options for \(source.name)", systemImage: "ellipsis") {
+                    ForEach(others) { account in Button("Connect \(account.email)", systemImage: "plus") { connecting = Connecting(account: account, sources: [source]) } }
+                    Button("Connect Another Account", systemImage: "person.badge.plus") { connecting = Connecting(account: nil, sources: [source]) }
+                    ForEach(used) { account in Button("Disconnect \(account.email)", role: .destructive) { ending = Ending(account: account.email, source: source) } }
+                }
+                .labelStyle(.iconOnly).frame(width: 44, height: 44).contentShape(.rect).disabled(isWorking)
+            }
+        }
+        .problem(!problems.isEmpty)
     }
 
     private func disconnect(_ ending: Ending) {
