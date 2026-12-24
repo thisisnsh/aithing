@@ -1,10 +1,11 @@
 name: Files
+topic: Private AI for files and scans
 order: 2
 art: page
 title: Nobody names a scan. Now nobody has to.
 stress: Now nobody has to.
-seoTitle: Search, rename and organize files on iPhone with AI
-description: AI that reads the PDFs and scans in the folders you pick, suggests names that make sense, and finds a document by what it says. It all runs on your iPhone.
+seoTitle: Find and rename files on your phone with AI
+description: AI that reads the PDFs and scans in the folders you pick, suggests names that make sense and finds a document by what it says. It runs on your phone.
 summary: Find a document by what it says, and give scans real names.
 lead: Point it at a folder. It opens every scan_0042, reads what’s inside, and offers a better name and a place to put it.
 cases: [scans, lease, receipts]

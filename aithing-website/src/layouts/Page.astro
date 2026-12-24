@@ -9,7 +9,7 @@ const { page, heading, lean, lead, name, data, band = true, picture = true } = A
 const p = pages[page];
 ---
 <Base title={p.title} description={p.description} card={page} data={data} crumbs={[{ name, path: p.path }]}>
-  <Hero heading={heading} lean={lean} lead={lead} art={picture ? p.art : undefined}><slot name="top" /></Hero>
+  <Hero topic={'topic' in p ? p.topic : undefined} heading={heading} lean={lean} lead={lead} art={picture ? p.art : undefined}><slot name="top" /></Hero>
   <slot />
   {band && <GetIt />}
 </Base>

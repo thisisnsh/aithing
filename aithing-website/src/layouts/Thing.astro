@@ -18,8 +18,8 @@ const all = (await getCollection(entry.collection)).sort((a, b) => a.data.order 
 const next = all[(all.findIndex((x) => x.id === entry.id) + 1) % all.length];
 const data = [{ '@type': 'FAQPage', mainEntity: t.faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a.replace(/<[^>]+>/g, '') } })) }];
 ---
-<Base title={t.seoTitle} description={t.description} card={`${entry.collection}-${entry.id}`} data={data} crumbs={[hub, { name: t.name, path }]}>
-  <Hero heading={t.title} lean={t.stress} lead={t.lead} art={t.art}><p slot="above" class="crumb"><a class="row sub" href={hub.path}>{hub.name}</a><b>{t.name}</b></p></Hero>
+<Base title={t.seoTitle} description={t.description} card={`${entry.collection}-${entry.id}`} says={t.title} data={data} crumbs={[hub, { name: t.name, path }]}>
+  <Hero heading={t.title} lean={t.stress} lead={t.lead} art={t.art}><p slot="above" class="crumb"><a class="row sub" href={hub.path}>{hub.name}</a><b>{t.topic}</b></p></Hero>
   <section class="wrap section first"><h2 class="skip">See it work</h2><Stage pick={t.cases} /></section>
 
   <section class="wrap section tries">
@@ -50,7 +50,7 @@ const data = [{ '@type': 'FAQPage', mainEntity: t.faq.map(({ q, a }) => ({ '@typ
   <GetIt />
 </Base>
 <style>
-  .crumb { display: inline-flex; gap: 14px; font-size: 17px } .crumb b { font-weight: 600; color: var(--link) }
+  .crumb { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 17px } .crumb b { font-weight: 600; color: var(--link) }
   .first { padding-top: clamp(72px, 8vw, 120px) } .gap { margin-bottom: clamp(44px, 5vw, 72px) }
   .tries { text-align: center } .tries h2 { padding-bottom: 30px; word-spacing: 0 } .tries ul { list-style: none; padding: 0; display: grid; gap: clamp(12px, 1.6vw, 22px) }
   .tries li { font-size: clamp(25px, 3.3vw, 44px); line-height: 1.28; letter-spacing: -.014em; font-weight: 400; text-wrap: balance } .soft { cursor: default }

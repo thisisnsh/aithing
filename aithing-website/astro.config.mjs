@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
@@ -15,6 +17,17 @@ const old = [
   'versions/1.1', 'versions/1.2', 'versions/1.3', 'versions/1.4', 'versions/1.5', 'versions/1.6', 'versions/2.0',
 ];
 
+/** When the source of a page last changed, from git. A page without a date is left without one. */
+function changed(url) {
+  const path = new URL(url).pathname.replace(/^\/|\/$/g, '');
+  const source = [
+    ...['astro', 'mdx'].flatMap((end) => [`src/pages/${path || 'index'}.${end}`, `src/pages/${path}/index.${end}`]),
+    ...['md', 'mdx'].map((end) => `src/content/${path}.${end}`),
+    `src/content/${path.replace('use-cases/', 'uses/')}.yaml`,
+  ].find((file) => existsSync(file));
+  return source && execFileSync('git', ['log', '-1', '--format=%cI', '--', source], { encoding: 'utf8' }).trim();
+}
+
 export default defineConfig({
   site: 'https://aithing.dev',
   trailingSlash: 'always',
@@ -26,6 +39,6 @@ export default defineConfig({
     // The iPhone app opens this address.
     '/privacy-ios': '/privacy/',
   },
-  integrations: [mdx(), sitemap()],
+  integrations: [mdx(), sitemap({ serialize: (page) => ({ ...page, lastmod: changed(page.url) || undefined }) })],
   markdown: { shikiConfig: { themes: { light: 'github-light', dark: 'github-dark' }, wrap: true } },
 });

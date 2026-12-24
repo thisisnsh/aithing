@@ -1,10 +1,11 @@
 name: Trips
+topic: Trip planning with private AI
 order: 1
 art: suitcase
 title: Your whole trip, out of four apps and into one place.
 stress: into one place.
-seoTitle: Organize a trip on iPhone with private AI
-description: The boarding pass is a screenshot, the hotel is a PDF and the rest is in your mail. How a private AI on your iPhone puts a trip together, even offline.
+seoTitle: Organize a trip on your phone with private AI
+description: The boarding pass is a screenshot, the hotel is a PDF and the rest is in your mail. How a private AI on your phone puts a trip together, even offline.
 summary: The pass, the booking and the plan, found and put together.
 lead: The boarding pass is a screenshot, the hotel is a PDF, and the time to leave is in an email. Find them all before you reach the gate.
 cases: [lisbon, boat]

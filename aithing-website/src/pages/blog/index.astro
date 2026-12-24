@@ -17,7 +17,7 @@ const kinds = [
 const [first] = posts;
 ---
 <Base title={pages.blog.title} description={pages.blog.description} card="blog" crumbs={[{ name: 'Blog', path: '/blog/' }]}>
-  <Hero heading="Notes on AI that stays home" lean="stays home" lead="Guides for a tidier phone, plain explanations of the technology, and honest notes from building an AI that never leaves it." />
+  <Hero topic={pages.blog.topic} heading="Notes on AI that stays home" lean="stays home" lead="Guides for a tidier phone, plain explanations of the technology, and honest notes from building an AI that never leaves it." />
   <div class="wrap lead-post"><PostCard post={first} heading="h2" large /></div>
   {kinds.map(([kind, title, about]) => { const list = posts.filter((p) => p.data.kind === kind && p !== first); return list.length > 0 && (
     <section class="wrap section"><div class="stack head"><h2>{title}</h2>{about && <p class="sub" set:html={about} />}</div><div class="posts">{list.map((post) => <PostCard {post} />)}</div></section>

@@ -1,6 +1,7 @@
 ---
 title: How to find a photo on your iPhone by describing it
-description: Three ways to find a picture when you don’t remember the date, using the Photos app, the text inside an image, and search by meaning on your iPhone.
+seoTitle: How to find a photo on your phone by describing it
+description: Three ways to find a picture when you don’t remember the date, using the Photos app, the text inside an image and search by meaning on your phone.
 date: 2026-12-24
 kind: Guide
 art: boat

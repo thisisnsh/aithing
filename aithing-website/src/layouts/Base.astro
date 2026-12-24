@@ -3,13 +3,16 @@ import '@fontsource-variable/inter/wght.css';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { site } from '../lib/site';
+import { site, pages } from '../lib/site';
 
 interface Props {
+  /** Without the name of the site, which is added to every page. */
   title: string;
   description: string;
   /** Name of the social image, made by pages/social. */
   card: string;
+  /** The words in the social image, for pages that aren't in lib/site.ts. */
+  says?: string;
   type?: 'website' | 'article';
   published?: Date;
   updated?: Date;
@@ -18,7 +21,8 @@ interface Props {
   data?: object[];
   noindex?: boolean;
 }
-const { title, description, card, type = 'website', published, updated, crumbs = [], data = [], noindex = false } = Astro.props;
+const { title: name, description, card, says = pages[card as keyof typeof pages]?.card ?? name, type = 'website', published, updated, crumbs = [], data = [], noindex = false } = Astro.props;
+const title = `${name} | ${site.name}`;
 const url = new URL(Astro.url.pathname, site.url).href;
 const image = new URL(`/social/${card}.png`, site.url).href;
 const breadcrumb = crumbs.length > 0 && {
@@ -34,13 +38,14 @@ const graph = [...data, breadcrumb].filter(Boolean);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {noindex ? <meta name="robots" content="noindex, follow" /> : <link rel="canonical" href={url} />}
+    {noindex ? <meta name="robots" content="noindex, follow" /> : <><meta name="robots" content="max-image-preview:large" /><link rel="canonical" href={url} /></>}
     <meta property="og:site_name" content={site.name} />
     <meta property="og:type" content={type} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={url} />
     <meta property="og:image" content={image} />
+    <meta property="og:image:alt" content={`“${says}” beside a pixel picture and the AI Thing logo`} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />

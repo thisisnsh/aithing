@@ -9,12 +9,15 @@ const art = z.string().refine((a) => artNames.includes(a), 'No picture with this
 /** A page about something the app does. Features and use cases share a layout. */
 const thing = z.object({
   name: z.string(),
+  /** Says plainly what the page is about, above the heading. */
+  topic: z.string(),
   order: z.number(),
   art,
   title: z.string(),
   /** The part of the title that's set lighter and in color. */
   stress: z.string(),
-  seoTitle: z.string().max(60),
+  /** For search results, without punctuation. “| AI Thing” is added to it. */
+  seoTitle: z.string().max(54),
   description: z.string().min(70).max(165),
   summary: z.string(),
   lead: z.string(),
@@ -37,7 +40,8 @@ const blog = defineCollection({
   loader: glob({ pattern: '*.{md,mdx}', base: './src/content/blog' }),
   schema: z.object({
     title: z.string(),
-    seoTitle: z.string().max(62).optional(),
+    /** For search results, without punctuation. “| AI Thing” is added to it. */
+    seoTitle: z.string().max(54),
     description: z.string().min(70).max(165),
     date: z.coerce.date(),
     updated: z.coerce.date().optional(),

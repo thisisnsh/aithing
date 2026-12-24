@@ -13,7 +13,7 @@ Why AI Thing is the way it is. Read this before changing anything, so new work f
 1. Your data stays on your iPhone. A model there does the work.
 2. Nothing changes without approval of that exact change.
 3. Nothing personal is sent to another model unless the user has seen and approved it.
-4. No accounts, payments, credits, analytics or server of our own. Ever.
+4. No accounts, payments, credits or server of our own. Ever. What the app counts is in [Analytics and feedback](#analytics-and-feedback).
 5. Things are modules. The rest of the app never names one.
 6. Quiet, minimal design from Apple's own parts.
 7. Say only what is true, in the app and in reports.
@@ -268,8 +268,14 @@ aithing.dev has the app's feel without copying its screens. These rules are for 
 | The footer has the logo in pixels on the left, with a heartbeat, in place of the small static one. The beat runs on behind the links | One logo instead of two, and a shorter page | Owner |
 | The header is one bar: logo, links, “Coming soon on iOS”. It lies flat at the top of a page and turns to glass when the page slides under it | Two floating pills looked scattered | Builder |
 | On narrow phones the header's button says “Coming soon” | The rest doesn't fit | Builder |
+| Four names in the header: Privacy, Features, Uses, Learn. Resting the mouse on one opens a sheet of glass with its pages, each with a small pixel picture. Models are under Features, and making your own is under Uses | Most pages couldn't be found from the header | Owner |
+| Each menu has six links and one large tile, so all four have the same size. The footer shows the same groups, from `src/lib/menu.ts` | Nothing jumps, and the two can't drift apart | Builder |
+| No capsule behind a name in the header. The text changes color | How the owner wants it | Owner |
 | The logo in the header has one color, with no orange dot | The owner didn't want it | Owner |
 | In the footer's logo, the dot of the i has the accent color | The heartbeat starts there | Builder |
+| Titles in search results say plainly what a page is about, and so does a small line above the heading. The headings stay as they are | Headings such as “Be the friend who remembers.” don't tell a search engine or a visitor from one what the page is | Owner |
+| Titles in `<head>` have no punctuation except “\| AI Thing” at the end, which every page has. Titles and descriptions there say “phone”, not “iPhone”. Only the post that compares iPhones keeps the word | How the owner wants it | Owner |
+| No page says that nothing is sent to us, or that the app is out before it is | The app sends statistics and crash reports unless that's turned off | Owner |
 | The old Mac pages aren't on the site. They're kept in `aithing-og/aithing-website` | The site is about the iPhone app | Owner |
 | Old addresses such as `/getstarted` lead to those files on GitHub | The Mac app still opens them | Builder |
 | The picture turns from a mind into a heart and a phone | It shows whose intelligence it is, and where it lives | Builder |
@@ -279,7 +285,7 @@ aithing.dev has the app's feel without copying its screens. These rules are for 
 These come from the owner.
 
 - **Work on `main`.** No branches. Push only when asked.
-- **Commit each part on its own**, with a short subject and a few bullets saying what and why.
+- **Commit only when asked.** Then commit each part on its own, with a short subject and a few bullets saying what and why.
 - **Finish the whole list.** Don't stop at a milestone to ask for testing. The owner tests by hand once, at the end, with [TESTING.md](TESTING.md).
 - **No UI tests.** Write unit tests for logic, compile the app, and look at it in the simulator.
 - **Keep this file current.** A new or changed decision goes in here right away, so it is always the latest.

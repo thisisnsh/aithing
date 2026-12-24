@@ -27,7 +27,7 @@ Search, ask about and organize your photos, files, calendar, mail and contacts, 
 
 ## How it treats your data
 
-- **It stays on your iPhone by default.** There's no AI Thing account, server or analytics.
+- **It stays on your iPhone by default.** There's no AI Thing account or server. The app counts which features are used and reports crashes, never with anything of yours in it, and you can turn that off.
 - **Nothing changes without you.** You see the exact change first, approve it, and it's checked again before it happens.
 - **Other models are optional.** You can connect Ollama, a server that follows the OpenAI format, or your ChatGPT plan (beta). They get what you type, plus attachments you've reviewed. They can't see your library.
 - **Google is optional too.** Gmail, Calendar, Drive, Tasks and Contacts are read-only and searched when you ask, through Google's own servers. The results are read by the model on your iPhone and never indexed.

@@ -32,6 +32,9 @@ for (const [file, page] of html) {
   if (isHidden) continue;
   const title = text(page.match(/<title>(.*?)<\/title>/)?.[1]), about = text(page.match(/name="description" content="(.*?)"/)?.[1]);
   if (title.length < 20 || title.length > 74) problem(`title has ${title.length} characters`);
+  if (!/^[\p{L}\d\s-]+ \| AI Thing$/u.test(title)) problem(`punctuation in the title, or no “| AI Thing” at its end: ${title}`);
+  // Only the post that compares iPhones needs the word.
+  if (/iphone/i.test(title + about) && !file.includes('which-iphones')) problem('says iPhone instead of phone in the title or description');
   if (about.length < 70 || about.length > 165) problem(`description has ${about.length} characters`);
   if (titles.has(title)) problem(`same title as ${titles.get(title)}`);
   if (descriptions.has(about)) problem(`same description as ${descriptions.get(about)}`);

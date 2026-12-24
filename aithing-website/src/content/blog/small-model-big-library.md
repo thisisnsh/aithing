@@ -1,7 +1,7 @@
 ---
 title: How a 1.7 GB model answers questions about your whole phone
 seoTitle: How a small on-device model answers big questions
-description: A small model can’t read 20,000 photos. It doesn’t have to. How AI Thing splits a question into search and writing so it can run on an iPhone.
+description: A small model can’t read 20,000 photos. It doesn’t have to. How AI Thing splits a question into search and writing so it can run on a phone.
 date: 2026-12-24
 kind: Inside AI Thing
 art: stack

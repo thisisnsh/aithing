@@ -1,10 +1,11 @@
 name: Mornings
+topic: A daily briefing from private AI
 order: 6
 art: sunrise
 title: Your day, before it starts happening to you.
 stress: before it starts happening to you.
-seoTitle: A private daily briefing on your iPhone, with AI
-description: Today’s plans, what collides, whose birthday is coming and what’s waiting for a yes. A daily overview made on your iPhone, with nothing sent anywhere.
+seoTitle: A private daily briefing on your phone
+description: Today’s plans, what collides, whose birthday is coming and what is waiting for a yes. A daily overview made on your phone by a private AI.
 summary: What’s on, what clashes, and what’s waiting for you.
 lead: Open it with your coffee. Today’s plans, the two that collide, and who’s waiting for you. Then put the phone away.
 cases: [monday, reply]

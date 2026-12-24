@@ -23,7 +23,7 @@ const data = [{
   ...(p.lesson && { isPartOf: { '@type': 'Course', name: 'On-device AI explained', url: `${site.url}/learn/`, description: 'How a phone runs AI, in seven short lessons.', provider: { '@type': 'Organization', name: site.name, url: `${site.url}/` } } }),
 }];
 ---
-<Base title={`${p.seoTitle ?? p.title} | AI Thing`} description={p.description} card={`blog-${post.id}`} type="article" published={p.date} updated={p.updated} data={data} crumbs={[p.lesson ? { name: 'Learn', path: '/learn/' } : { name: 'Blog', path: '/blog/' }, { name: p.title, path }]}>
+<Base title={p.seoTitle} description={p.description} card={`blog-${post.id}`} says={p.title} type="article" published={p.date} updated={p.updated} data={data} crumbs={[p.lesson ? { name: 'Learn', path: '/learn/' } : { name: 'Blog', path: '/blog/' }, { name: p.title, path }]}>
   <article>
     <Hero heading={p.title} art={p.art}>
       <p slot="above" class="crumb sub">{p.lesson ? <><a class="row" href="/learn/">Learn</a><b>Lesson {p.lesson} of {lessons.length}</b></> : <><a class="row" href="/blog/">Blog</a><b>{p.kind}</b></>}</p>

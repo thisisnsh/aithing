@@ -1,6 +1,6 @@
 ---
 title: On-device AI or cloud AI? What changes when the model is on your phone
-seoTitle: On-device AI vs cloud AI, in plain words
+seoTitle: On-device AI vs cloud AI in plain words
 description: Where an AI model runs decides who sees your data, what works offline, and how good the answers are. A plain comparison, and questions to ask any AI app.
 date: 2026-12-24
 kind: Explained

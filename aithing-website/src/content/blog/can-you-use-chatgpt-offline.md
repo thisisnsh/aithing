@@ -1,7 +1,7 @@
 ---
 title: Can you use ChatGPT offline on an iPhone?
-seoTitle: Can you use ChatGPT offline on iPhone? What works
-description: No. ChatGPT’s answers are made on OpenAI’s computers. But other AI does run on an iPhone without a connection. What works in airplane mode, and what to get.
+seoTitle: Can you use ChatGPT offline on your phone
+description: No. ChatGPT’s answers are made on OpenAI’s computers. But other AI does run on a phone without a connection. What works in airplane mode and what to get.
 date: 2026-12-24
 kind: Guide
 art: plane

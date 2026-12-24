@@ -8,7 +8,7 @@ import { pages } from '../../lib/site';
 const uses = (await getCollection('uses')).sort((a, b) => a.data.order - b.data.order);
 ---
 <Base title={pages.uses.title} description={pages.uses.description} card="uses" crumbs={[{ name: 'Uses', path: '/use-cases/' }]}>
-  <Hero heading="For the ordinary Tuesdays." lean="ordinary Tuesdays." lead="Nobody needs super intelligence to buy a lamp. You need it when the lamp breaks, and the receipt is one of nine thousand photos." />
+  <Hero topic={pages.uses.topic} heading="For the ordinary Tuesdays." lean="ordinary Tuesdays." lead="Nobody needs super intelligence to buy a lamp. You need it when the lamp breaks, and the receipt is one of nine thousand photos." />
   <div class="wrap list"><ThingList items={uses} base="/use-cases/" /></div>
   <section class="wrap section stack center"><h2>Not <em>on the list?</em></h2><p class="lead sub">Describe your own chore, and AI Thing builds the tool for it. <a href="/features/custom-things/">Make your own</a>, or see <a href="/features/">everything it does</a>.</p></section>
   <GetIt />

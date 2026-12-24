@@ -1,6 +1,6 @@
 ---
 title: What is on-device AI? The short version, for people with a life
-seoTitle: What is on-device AI? A plain explanation
+seoTitle: What is on-device AI
 description: On-device AI runs on your own phone instead of a company’s servers. What that means, how to tell if an app does it, and what it’s good and bad at.
 date: 2026-12-24
 kind: Explained

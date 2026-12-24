@@ -1,7 +1,7 @@
 ---
 title: How to clean up duplicate photos on iPhone without losing a good one
-seoTitle: How to delete duplicate photos on iPhone safely
-description: Merge exact duplicates with the iPhone’s own tool, then deal with similar shots, bursts and blurry photos. A safe order to do it in, and how to undo it.
+seoTitle: How to delete duplicate photos on your phone safely
+description: Merge exact duplicates with your phone’s own tool, then deal with similar shots, bursts and blurry photos. A safe order to do it in and how to undo it.
 date: 2026-12-24
 kind: Guide
 art: mountain

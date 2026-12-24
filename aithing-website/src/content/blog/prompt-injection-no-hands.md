@@ -1,6 +1,6 @@
 ---
 title: What happens when an email tries to boss your AI around
-seoTitle: Prompt injection, and an AI with no hands
+seoTitle: How an email can trick your AI with prompt injection
 description: Any email or file can hide instructions for an AI. In our tests a small model fell for it. So AI Thing’s model has no way to act, only to suggest.
 date: 2026-12-24
 kind: Inside AI Thing

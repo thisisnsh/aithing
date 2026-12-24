@@ -1,10 +1,11 @@
 name: Ask
+topic: Ask AI about your own things
 order: 6
 art: ask
 title: Ask what only your phone knows.
 stress: only your phone knows.
-seoTitle: Ask AI about your own photos and files, offline
-description: Ask a question about your own photos, files, plans and people, and get an answer with its sources. The AI runs on your iPhone, so it even works offline.
+seoTitle: Ask AI about your own photos and files offline
+description: Ask a question about your own photos, files, plans and people and get an answer with its sources. The AI runs on your phone, so it even works offline.
 summary: Ask anything about your own life, and see where the answer came from.
 lead: When does the lease end? Which hotel did we book? Ask finds the answer on your phone, says it in a sentence, and shows you where it was.
 cases: [lease, lisbon, boat]

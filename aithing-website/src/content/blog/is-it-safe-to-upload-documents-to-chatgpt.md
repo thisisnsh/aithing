@@ -1,6 +1,6 @@
 ---
 title: Is it safe to upload documents to ChatGPT? What happens to them
-seoTitle: Is it safe to upload documents to ChatGPT?
+seoTitle: Is it safe to upload documents to ChatGPT
 description: What OpenAI keeps when you upload a file, how to turn off training, how to really delete it, and which documents to leave out. With links to the rules.
 date: 2026-12-24
 kind: Guide

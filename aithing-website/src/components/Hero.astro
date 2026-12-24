@@ -3,13 +3,14 @@
 import Pixels from './Pixels.astro';
 import Mist from './Mist.astro';
 import { stress } from '../lib/words';
-interface Props { heading: string; lean?: string; lead?: string; art?: string }
-const { heading, lean, lead, art } = Astro.props;
+interface Props { heading: string; topic?: string; lean?: string; lead?: string; art?: string }
+const { heading, topic, lean, lead, art } = Astro.props;
 ---
-<header class="wrap"><slot name="above" /><h1 set:html={stress(heading, lean)} />{lead && <p class="lead sub">{lead}</p>}<slot /></header>
+<header class="wrap"><slot name="above" />{topic && <p class="topic">{topic}</p>}<h1 set:html={stress(heading, lean)} />{lead && <p class="lead sub">{lead}</p>}<slot /></header>
 {art && <div class="view"><div class="art"><Pixels name={art} cols={132} rows={46} /></div><Mist /></div>}
 <style>
   header { padding-top: clamp(140px, 14vw, 208px); display: grid; gap: 26px; justify-items: center; text-align: center }
+  .topic { font-size: 17px; font-weight: 600; color: var(--link) }
   h1 { max-width: 14em } .lead { max-width: 31em }
   .view { position: relative; width: min(1400px, 100% - 32px); height: clamp(270px, 36vw, 500px); margin: clamp(48px, 6vw, 80px) auto 0 } .art { height: 100%; border-radius: 48px 48px 0 0 }
   @media (max-width: 700px) { .art { border-radius: 36px 36px 0 0 } }

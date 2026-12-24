@@ -1,7 +1,7 @@
 ---
 title: Is Apple Intelligence on your iPhone or in the cloud? Both
-seoTitle: Apple Intelligence, on device or in the cloud?
-description: Some Apple Intelligence requests are handled on your iPhone, others on Apple’s servers, and some by ChatGPT. How to see which, and what each one means for you.
+seoTitle: Does Apple Intelligence run on device or in the cloud
+description: Some Apple Intelligence requests are handled on your phone, others on Apple’s servers and some by ChatGPT. How to see which, and what each one means for you.
 date: 2026-12-24
 kind: Explained
 art: apple

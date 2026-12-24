@@ -1,6 +1,6 @@
 ---
 title: Which iPhones can run AI models? Look at the memory
-seoTitle: Which iPhones can run local AI models? RAM by model
+seoTitle: Which iPhones can run local AI models
 description: Memory decides which AI models an iPhone can run. The RAM of every iPhone since the 12, what fits in it, and why your app only gets a part of it.
 date: 2026-12-24
 kind: Guide

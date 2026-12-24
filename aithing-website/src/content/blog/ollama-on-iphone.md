@@ -1,7 +1,7 @@
 ---
 title: How to use Ollama from your iPhone
-seoTitle: How to use Ollama on iPhone, step by step
-description: Run a large open model on your Mac or PC and talk to it from your iPhone over Wi-Fi. The setup for Ollama, how to keep it safe, and what to do if it fails.
+seoTitle: How to use Ollama on your phone step by step
+description: Run a large open model on your Mac or PC and talk to it from your phone over Wi-Fi. The setup for Ollama, how to keep it safe and what to do if it fails.
 date: 2026-12-24
 kind: Guide
 art: house

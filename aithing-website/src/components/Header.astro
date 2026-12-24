@@ -1,9 +1,10 @@
 ---
 import Apple from './Apple.astro';
 import Mark from './Mark.astro';
-const links = [['Why', '/private-super-intelligence/'], ['Features', '/features/'], ['Technology', '/how-it-works/'], ['Models', '/models/'], ['Learn', '/learn/']];
-const here = Astro.url.pathname;
-const isHere = (path: string) => here.startsWith(path) || (path === '/learn/' && here.startsWith('/blog/')) || (path === '/features/' && here.startsWith('/use-cases/'));
+import Pixels from './Pixels.astro';
+import { groupOf, menu } from '../lib/menu';
+const here = Astro.url.pathname, groups = await menu(), group = groupOf(groups, here);
+const current = (path: string) => (path === here ? 'page' : undefined);
 ---
 <i class="edge" aria-hidden="true"></i>
 <header>
@@ -11,34 +12,68 @@ const isHere = (path: string) => here.startsWith(path) || (path === '/learn/' &&
     <div class="bar">
       <a class="home" href="/" aria-label="AI Thing, home"><Mark />AI Thing</a>
       <nav class="wide" aria-label="Main">
-        <i class="drop" aria-hidden="true"></i>
-        {links.map(([name, path]) => <a href={path} aria-current={isHere(path) ? 'page' : undefined}>{name}</a>)}
+        {groups.map((g) => <div class="item">
+          <a class="name" href={g.path} aria-current={g === group ? 'true' : undefined}>{g.name}</a>
+          <button type="button" aria-expanded="false" aria-controls={`menu-${g.name}`} aria-label={`More in ${g.name}`}></button>
+          <div class="sheet" id={`menu-${g.name}`}>
+            <div class="links">{g.links.map((l) => <a class="link" href={l.path} aria-current={current(l.path)}><span class="art"><Pixels name={l.art} cols={18} rows={18} still /></span><span><b>{l.name}</b><span class="text">{l.text}</span></span></a>)}</div>
+            <a class="main" href={g.main.path} aria-current={current(g.main.path)}><span class="art"><Pixels name={g.main.art} cols={56} rows={36} still /></span><b>{g.main.name}</b><span class="text">{g.main.text}</span></a>
+          </div>
+        </div>)}
       </nav>
       <p class="get"><Apple />Coming soon<span>&nbsp;on iOS</span></p>
       <details class="narrow">
         <summary aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8.500h16" /><path d="M4 15.500h16" /></svg></summary>
         <nav aria-label="Main">
-          {links.map(([name, path]) => <a href={path} aria-current={isHere(path) ? 'page' : undefined}>{name}</a>)}
+          {groups.map((g) => <details name="menu" open={g === group}><summary>{g.name}</summary><div>
+            {[...(g.main.path === g.path ? [] : [{ name: `All ${g.name.toLowerCase()}`, path: g.path }]), g.main, ...g.links].map((l) => <a href={l.path} aria-current={current(l.path)}>{l.name}</a>)}
+          </div></details>)}
         </nav>
       </details>
     </div>
   </div>
 </header>
 <script>
-  // A drop of tint that follows the cursor from link to link.
-  const bar = document.querySelector<HTMLElement>('.wide')!, drop = bar.querySelector<HTMLElement>('.drop')!, home = bar.querySelector<HTMLElement>('a[aria-current]');
-  const move = (to: HTMLElement | null) => { drop.style.opacity = to ? '1' : '0'; if (to) { drop.style.width = `${to.offsetWidth}px`; drop.style.transform = `translateX(${to.offsetLeft}px)`; } };
-  bar.querySelectorAll<HTMLElement>('a').forEach((a) => ['pointerenter', 'focus'].forEach((on) => a.addEventListener(on, () => move(a))));
-  ['pointerleave', 'focusout'].forEach((on) => bar.addEventListener(on, () => move(home)));
-  move(home);
-  document.fonts?.ready.then(() => move(home));
+  import { settle } from '../lib/paint';
+  const bar = document.querySelector<HTMLElement>('.wide')!;
+  // The menus. A mouse opens them by resting on a name, a finger with the first tap, and the keyboard with
+  // the button after each name or the down arrow. The names are links too, so nothing is lost without this script.
+  const items = [...bar.querySelectorAll<HTMLElement>('.item')];
+  let open: HTMLElement | undefined, wait = 0;
+  const show = (item?: HTMLElement) => {
+    clearTimeout(wait);
+    if (item === open) return;
+    // From one menu to the next there's nothing to fade, only the pictures change.
+    bar.classList.toggle('swap', !!item && !!open);
+    open = item;
+    items.forEach((x) => { x.classList.toggle('on', x === item); x.querySelector('button')!.setAttribute('aria-expanded', String(x === item)); });
+    item?.querySelectorAll('canvas').forEach(settle);
+  };
+  const soon = (item: HTMLElement | undefined, ms: number) => { clearTimeout(wait); wait = window.setTimeout(() => show(item), ms); };
+  items.forEach((item) => {
+    const name = item.querySelector<HTMLElement>('.name')!, button = item.querySelector('button')!;
+    let finger = false;
+    item.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') soon(item, 90); });
+    item.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') soon(undefined, 220); });
+    name.addEventListener('pointerdown', (e) => { finger = e.pointerType !== 'mouse'; });
+    name.addEventListener('click', (e) => { if (finger && open !== item) { e.preventDefault(); show(item); } finger = false; });
+    button.addEventListener('click', () => show(open === item ? undefined : item));
+    item.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' && (e.target === name || e.target === button)) { e.preventDefault(); show(item); item.querySelector<HTMLElement>('.link')!.focus(); }
+      if (e.key === 'Escape' && open === item) { if (item.querySelector('.sheet')!.contains(document.activeElement)) name.focus(); show(); }
+    });
+    item.addEventListener('focusout', (e) => { if (open === item && e.relatedTarget && !item.contains(e.relatedTarget as Node)) show(); });
+    item.querySelectorAll('.sheet a').forEach((a) => a.addEventListener('click', () => show()));
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') show(); });
+  addEventListener('pointerdown', (e) => { if (open && !open.contains(e.target as Node)) show(); });
   // At the top of a page the bar lies flat. It turns to glass when the page slides under it.
   const top = document.querySelector('header:has(.bar)')!, edge = document.querySelector('.edge')!;
   new IntersectionObserver(([e]) => top.classList.toggle('over', !e.isIntersecting)).observe(edge);
   // Close the menu on Escape or when tapping elsewhere.
-  const menu = document.querySelector<HTMLDetailsElement>('header details');
+  const menu = document.querySelector<HTMLDetailsElement>('.narrow');
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu?.open) { menu.open = false; menu.querySelector('summary')?.focus(); } });
-  addEventListener('click', (e) => { if (menu?.open && !menu.contains(e.target as Node)) menu.open = false; });
+  addEventListener('click', (e) => { if (menu?.open && (!menu.contains(e.target as Node) || (e.target as Element).closest('.narrow a'))) menu.open = false; });
 </script>
 <style>
   .edge { position: absolute; top: 0; width: 1px; height: 16px }
@@ -49,25 +84,40 @@ const isHere = (path: string) => here.startsWith(path) || (path === '/learn/' &&
   .bar { --out: 20px; --slide: 12px; position: relative; height: 64px; margin-inline: calc(var(--out) * -1); padding-inline: var(--out); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center }
   /* The glass is a layer of its own, since glass inside glass can't blur the page. */
   .bar::before { content: ''; position: absolute; inset: 0; border-radius: 32px; background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); box-shadow: inset 0 0 0 .6px var(--edge), 0 6px 24px rgba(0, 0, 0, .09); opacity: 0; transition: opacity .3s }
-  .get, summary { transition: transform .4s cubic-bezier(.3, 1.1, .4, 1) } :is(.over .bar, .bar:has([open])) :is(.get, summary) { transform: translateX(var(--slide)) }
-  .over .bar::before, .bar:has([open])::before { opacity: 1 }
+  .get, .narrow > summary { transition: transform .4s cubic-bezier(.3, 1.1, .4, 1) } :is(.over .bar, .bar:has(.narrow[open], .on)) :is(.get, .narrow > summary) { transform: translateX(var(--slide)) }
+  .over .bar::before, .bar:has(.narrow[open], .on)::before { opacity: 1 }
   .bar > * { position: relative }
   .home { justify-self: start; display: flex; align-items: center; gap: 11px; height: 48px; font-weight: 700; font-size: 19px; white-space: nowrap }
   /* On hover, the dot of the i beats as it does in the footer. */
   .home :global(circle) { transform-origin: 516px 343px } .home:hover :global(circle) { animation: thump 1.3s ease-in-out infinite }
   @keyframes thump { 0%, 46%, 100% { transform: none } 12% { transform: scale(1.42) } 23% { transform: scale(1.04) } 33% { transform: scale(1.26) } }
   .wide { display: flex; font-size: 17px; font-weight: 500 }
-  .wide a { position: relative; padding: 10px 17px; border-radius: 22px }
-  .drop { position: absolute; left: 0; top: 50%; margin-top: -22px; height: 44px; border-radius: 22px; background: color-mix(in srgb, var(--p1) 70%, transparent); opacity: 0; transition: transform .45s cubic-bezier(.3, 1.25, .4, 1), width .45s cubic-bezier(.3, 1.25, .4, 1), opacity .25s }
+  .name { position: relative; display: inline-block; padding: 10px 17px; border-radius: 22px; transition: color .2s } .name:is(:hover, [aria-current]), .on .name { color: var(--link) } .wide:has(.on) .item:not(.on) .name:not(:hover) { color: inherit }
+  /* Seen only when reached with the keyboard. */
+  .item button { position: absolute; margin: 10px 0 0 -16px; width: 24px; height: 24px; border: 0; padding: 0; border-radius: 12px; background: var(--act); opacity: 0; pointer-events: none }
+  .item button::before { content: ''; display: block; width: 10px; height: 10px; margin: auto; background: var(--on-act); -webkit-mask: var(--arrow) 0 0 / 100% 100%; mask: var(--arrow) 0 0 / 100% 100%; rotate: 90deg }
+  .item button:focus-visible { opacity: 1 }
+  /* One sheet of glass for each name, all of the same size, in the same place. */
+  .sheet { position: absolute; top: 62px; min-height: 340px; left: 50%; width: min(1040px, 100vw - 56px); margin-left: calc(min(1040px, 100vw - 56px) / -2); padding: 16px; border-radius: 36px; display: grid; grid-template-columns: 1fr 300px; gap: 16px; background: var(--glass); -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8); box-shadow: inset 0 0 0 .6px var(--edge), 0 18px 50px rgba(0, 0, 0, .16); opacity: 0; visibility: hidden; transform: translateY(-10px); transition: opacity .2s, transform .32s cubic-bezier(.2, .8, .3, 1), visibility 0s .2s }
+  .on .sheet { opacity: 1; visibility: visible; transform: none; transition-delay: 0s } .swap .sheet { transition: none }
+  /* So the cursor doesn't fall through the gap on its way down. */
+  .sheet::before { content: ''; position: absolute; inset: -20px 0 100% }
+  .links { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; align-content: space-between }
+  .link { display: grid; grid-template-columns: 54px 1fr; gap: 16px; align-items: center; padding: 14px; border-radius: 22px; transition: background .2s }
+  .link .art { width: 54px; height: 54px; border-radius: 14px } .sheet b { display: block; font-size: 17px; font-weight: 600; line-height: 1.3; transition: color .2s } .text { display: block; font-size: 15px; font-weight: 400; line-height: 1.4; letter-spacing: 0; color: var(--sub); text-wrap: pretty }
+  .main { display: flex; flex-direction: column; padding: 10px 10px 16px; border-radius: 26px; background: color-mix(in srgb, var(--p1) 34%, transparent); transition: background .2s } .main .art { flex: 1; min-height: 150px; border-radius: 18px; margin-bottom: 14px } .main :is(b, .text) { padding-inline: 8px }
+  .link:hover { background: color-mix(in srgb, var(--p1) 50%, transparent) } .main:hover { background: color-mix(in srgb, var(--p1) 62%, transparent) } .sheet a:is(:hover, [aria-current]) b { color: var(--link) }
   .get { justify-self: end; display: flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 24px; background: var(--act); color: var(--on-act); font-size: 17px; font-weight: 600; white-space: nowrap }
   .narrow { display: none; position: static !important }
-  summary { position: relative; list-style: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; cursor: pointer }
+  .narrow > summary { position: relative; list-style: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; cursor: pointer }
   summary::-webkit-details-marker { display: none }
-  summary path { transform-origin: 12px 12px; transition: transform .3s cubic-bezier(.3, 1.25, .4, 1) }
-  [open] path:first-child { transform: rotate(45deg) translateY(3.5px) } [open] path:last-child { transform: rotate(-45deg) translateY(-3.5px) }
-  .narrow nav { position: absolute; inset: 72px 0 auto; border-radius: 32px; padding: 14px; display: grid; background: color-mix(in srgb, var(--bg) 76%, transparent); -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8); box-shadow: inset 0 0 0 .6px var(--edge), 0 18px 50px rgba(0, 0, 0, .16); animation: open .32s cubic-bezier(.2, .8, .3, 1) }
+  .narrow > summary path { transform-origin: 12px 12px; transition: transform .3s cubic-bezier(.3, 1.25, .4, 1) }
+  .narrow[open] path:first-child { transform: rotate(45deg) translateY(3.5px) } .narrow[open] path:last-child { transform: rotate(-45deg) translateY(-3.5px) }
+  .narrow nav { position: absolute; inset: 72px 0 auto; border-radius: 32px; padding: 14px; display: grid; max-height: calc(100dvh - 100px); overflow-y: auto; overscroll-behavior: contain; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8); box-shadow: inset 0 0 0 .6px var(--edge), 0 18px 50px rgba(0, 0, 0, .16); animation: open .32s cubic-bezier(.2, .8, .3, 1) }
   @keyframes open { from { opacity: 0; transform: translateY(-10px) } }
-  .narrow nav a { padding: 11px 18px; border-radius: 22px; font-size: 24px; font-weight: 600; letter-spacing: -.012em } .narrow a[aria-current] { color: var(--link) }
+  .narrow nav summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 11px 18px; border-radius: 22px; font-size: 24px; font-weight: 600; letter-spacing: -.012em }
+  .narrow nav summary::after { content: ''; width: 14px; height: 14px; background: var(--p3); -webkit-mask: var(--arrow) 0 0 / 100% 100%; mask: var(--arrow) 0 0 / 100% 100%; rotate: 90deg; transition: rotate .25s steps(4) } .narrow nav [open] > summary::after { rotate: 270deg }
+  .narrow nav div { display: grid; grid-template-columns: 1fr 1fr; padding: 2px 0 14px } .narrow nav a { padding: 10px 18px; font-size: 17px; line-height: 1.35; color: var(--sub) } .narrow nav a[aria-current] { color: var(--link); font-weight: 600 }
   @media (max-width: 980px) { .bar { --out: 12px; --slide: 4px; grid-template-columns: 1fr auto auto; gap: 4px } .bar .wide { display: none } .narrow { display: block } .get { height: 44px; padding: 0 18px; font-size: 16px } }
   /* No room for all of it beside the name. */
   @media (max-width: 460px) { .get span { display: none } }

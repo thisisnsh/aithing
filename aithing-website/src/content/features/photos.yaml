@@ -1,10 +1,11 @@
 name: Photos
+topic: Private AI for iPhone photos
 order: 1
 art: mountain
 title: You remember the photo. It knows where it is.
 stress: It knows where it is.
-seoTitle: Find and clean up iPhone photos with private AI
-description: Describe a picture and find it. Clear out duplicates, near-misses, blurry shots and old screenshots. Private AI for your photos that runs on your iPhone.
+seoTitle: Find and clean up phone photos with private AI
+description: Describe a picture and find it. Clear out duplicates, blurry shots and old screenshots with a private AI that runs on your phone.
 summary: Find any picture by describing it, and clear out the copies.
 lead: Describe it the way you’d tell a friend, and there it is. Then clear out the copies, the near-misses and the blurry ones.
 cases: [boat, mountain, piles]

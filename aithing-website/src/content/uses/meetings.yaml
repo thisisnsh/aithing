@@ -1,10 +1,11 @@
 name: Meetings
+topic: Meeting prep with private AI
 order: 3
 art: table
 title: Walk in like you’ve read everything.
 stress: read everything.
-seoTitle: Prepare for meetings with private AI on iPhone
-description: Who’s coming, the document they sent and what you agreed last time. A private AI on your iPhone gathers it before the meeting, without uploading a thing.
+seoTitle: Prepare for meetings with private AI
+description: Who is coming, the document they sent and what you agreed last time. A private AI on your phone gathers it before the meeting without uploading a thing.
 summary: Who’s coming, and what you should have read.
 lead: Two minutes before the meeting, you need the document, the last email and the name of the person across the table. Look here first.
 cases: [monday, lisbon]

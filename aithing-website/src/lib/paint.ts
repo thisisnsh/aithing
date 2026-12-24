@@ -91,5 +91,7 @@ document.querySelectorAll<HTMLCanvasElement>('canvas.pixels').forEach((canvas) =
 });
 /** Shows another picture of the same size on a canvas. */
 export function redraw(canvas: HTMLCanvasElement, p: string) { const picture = pictures.get(canvas); if (picture) { picture.change(p); } else canvas.dataset.p = p; }
+/** Lets a picture fall into place again, such as when a menu opens. */
+export function settle(canvas: Element) { pictures.get(canvas)?.settle(); }
 const repaint = () => { readTones(); pictures.forEach((p) => p.draw()); };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repaint);

@@ -6,7 +6,7 @@ import Leaves from '../components/Leaves.astro';
 import prints from '../data/fingerprints.json';
 const lease = prints.things[0];
 ---
-<Page page="how" name="Technology" heading="Follow one question through your phone." lean="through your phone." lead="“When does my lease end?” takes a few seconds to type. Then a surprising amount happens, and all of it happens in your hand.">
+<Page page="how" name="How it works" heading="Follow one question through your phone." lean="through your phone." lead="“When does my lease end?” takes a few seconds to type. Then a surprising amount happens, and all of it happens in your hand.">
   <section class="wrap section step">
     <div><h2>It has <em>already read</em> the lease</h2><p>You let it into a folder last week. Since then it has opened every page, read the text, and written down what each one is about. It does that in numbers: 256 for every page and every photo.</p><p>Draw them as pixels and you get a square like this. It’s your lease, the way the model sees it.</p></div>
     <div class="panel show"><div class="sheet"><b>{lease.title}</b><span>{lease.text}</span></div><span class="to" aria-hidden="true"></span><div class="art square"><canvas class="pixels" data-cols="16" data-p={lease.p} aria-hidden="true"></canvas></div></div>

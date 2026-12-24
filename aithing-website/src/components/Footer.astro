@@ -1,8 +1,6 @@
 ---
-import { getCollection } from 'astro:content';
-import { site } from '../lib/site';
-const features = (await getCollection('features')).sort((a, b) => a.data.order - b.data.order);
-const uses = (await getCollection('uses')).sort((a, b) => a.data.order - b.data.order);
+import { menu } from '../lib/menu';
+const groups = await menu();
 ---
 <footer>
   <canvas aria-hidden="true"></canvas>
@@ -11,10 +9,7 @@ const uses = (await getCollection('uses')).sort((a, b) => a.data.order - b.data.
       <a class="logo" href="/" aria-label="AI Thing, home"></a>
       <p>Private super intelligence <em>on your phone, for you.</em></p>
     </div>
-    <nav aria-label="Features"><h2>Features</h2>{features.map((f) => <a href={`/features/${f.id}/`}>{f.data.name}</a>)}</nav>
-    <nav aria-label="Uses"><h2>Uses</h2>{uses.map((f) => <a href={`/use-cases/${f.id}/`}>{f.data.name}</a>)}</nav>
-    <nav aria-label="Learn"><h2>Learn</h2><a href="/private-super-intelligence/">Why</a><a href="/how-it-works/">Technology</a><a href="/models/">Models</a><a href="/learn/">Lessons</a><a href="/learn/#glossary">Glossary</a><a href="/blog/">Blog</a></nav>
-    <nav aria-label="Project"><h2>Project</h2><a href="/about/">About</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href={site.repo}>GitHub</a></nav>
+    {groups.map((g) => <nav aria-label={g.name}><h2><a href={g.path}>{g.name}</a></h2>{[...g.links, ...(g.main.path === g.path ? [] : [g.main])].map((l) => <a href={l.path}>{l.name}</a>)}</nav>)}
   </div>
 </footer>
 <script>

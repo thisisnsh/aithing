@@ -1,10 +1,11 @@
 name: Calendar
+topic: Private AI for your calendar
 order: 3
 art: calendar
 title: It spots the clash before you do.
 stress: before you do.
-seoTitle: Find calendar conflicts and free time on iPhone
-description: AI Thing compares every calendar on your iPhone, catches overlapping events, finds a time that works and gathers what you need before you go. Private by design.
+seoTitle: Find calendar conflicts and free time with AI
+description: AI Thing compares every calendar on your phone, catches overlapping events, finds a time that works and gathers what you need before you go.
 summary: Catch two plans that collide, and walk into the rest prepared.
 lead: Work, home and school each have a calendar, and none of them talk. AI Thing reads them all, shows what collides, and finds a free hour.
 cases: [monday, lisbon]

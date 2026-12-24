@@ -1,6 +1,6 @@
 ---
 title: "What is RAG? An open-book exam for AI"
-seoTitle: What is RAG? Retrieval-augmented generation, simply
+seoTitle: What is RAG and how does it work
 description: RAG lets an AI answer from your documents by looking things up first. How it works, where it fails, and why it’s what makes small, private models useful.
 date: 2026-12-24
 kind: Explained

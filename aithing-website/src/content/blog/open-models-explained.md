@@ -1,6 +1,6 @@
 ---
 title: Open models, open weights, open source. What’s the difference?
-seoTitle: Open-weight vs open-source AI models, explained
+seoTitle: Open-weight vs open-source AI models explained
 description: Open models are why a private AI can exist at all. What you get when a lab opens one, what stays secret, and how to read a name like Qwen3.5-2B-4bit.
 date: 2026-12-24
 kind: Explained

@@ -1,6 +1,7 @@
 ---
-title: AI Thing is now an iPhone app
-description: AI Thing started as an AI sidekick for the Mac. It has been rebuilt for iPhone, with the model on the phone and no account. What changed, and what didn’t.
+title: AI Thing is moving from Mac to iPhone
+seoTitle: AI Thing is moving from the Mac to your phone
+description: AI Thing started as an AI sidekick for the Mac. It has been rebuilt for the phone, with the model on the device and no account. What changed and what didn’t.
 date: 2026-12-24
 kind: News
 art: sunrise
