@@ -2,6 +2,7 @@
 import Apple from '../components/Apple.astro';
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import Proof from '../components/Proof.astro';
 import Mind from '../components/Mind.astro';
 import { stress } from '../lib/words';
 import Stage from '../components/Stage.astro';
@@ -27,7 +28,7 @@ const data = [
     <p class="lead sub">It knows your photos, files, plans, mail and people, and puts them to work for you. It works for nobody else, and keeps what it knows to itself.</p>
   </div>
   <Mind><div class="glass dockbar"><span class="button soon"><Apple />Coming soon on iOS</span><a class="button clear" href={site.repo}><svg viewBox="0 0 16 16" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.18-.89-1.18-.73-.5.05-.49.05-.49.81.06 1.23.83 1.23.83.72 1.23 1.88.87 2.34.67.07-.52.28-.87.5-1.07-1.77-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.01.08-2.11 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.91.08 2.11.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.19c0 .21.15.46.55.38A8 8 0 0 0 8 0z" /></svg>GitHub</a></div></Mind>
-  <p class="wrap proof">{['Free.', 'Open source.', 'No sign-in.', 'No server.', 'Works offline.'].map((fact) => <><span>{fact}</span>{' '}</>)}</p>
+  <Proof />
 
   <section class="wrap ask"><div class="stack center head"><h2>Go on, <em>ask it something.</em></h2></div><Stage /></section>
 
@@ -95,8 +96,6 @@ const data = [
   .dockbar { display: flex; gap: 6px; padding: 8px; border-radius: 36px } .dockbar .clear { background: none; color: var(--ink) } .dockbar .clear:hover { transform: none; color: var(--link) }
   .dockbar svg { margin-right: 10px }
   @media (max-width: 430px) { .dockbar .button { padding: 0 15px; font-size: 16px } } @media (max-width: 350px) { .dockbar .button { padding: 0 10px; font-size: 14px } .dockbar { gap: 0 } .dockbar svg { margin-right: 7px } }
-  /* What's good about it, in as few words as possible */
-  .proof { padding-top: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px clamp(20px, 3.4vw, 48px); font-size: clamp(17px, 2vw, 22px); font-weight: 500; letter-spacing: -.01em } .proof span { white-space: nowrap }
   .ask { padding-top: clamp(110px, 13vw, 190px) } .ask .head { margin-bottom: clamp(20px, 2.4vw, 32px) }
   @media (max-width: 699px) { .ask h2 em { display: block } }
   .head { margin-bottom: clamp(52px, 6vw, 88px); max-width: 860px }

@@ -1,0 +1,58 @@
+---
+// What's good about it: five small things made of the same pixels as the ones in the picture above.
+// Each digit is a tone, and a dot is nothing. The second drawing of each is the part that moves.
+const facts: { name: string; does: string; still: string[]; moves: string[] }[] = [
+  { name: 'Free', does: 'lift',
+    still: ['', '', '', '', '', '', '.42223332224.', '.42223332224.', '.42223332224.', '.42223332224.', '.42223332224.', '.44444444444.'],
+    moves: ['..333...333..', '..3..3.3..3..', '...3333333...', '4444444444444', '4222233322224', '4444444444444'] },
+  { name: 'Open source', does: 'blink',
+    still: ['444444444444444', '430303333333334', '444444444444444', '400000000000004', '400003000300004', '400030000030004', '400300000003004', '400030000030004', '400003000300004', '400000000000004', '444444444444444'],
+    moves: ['', '', '', '', '........4', '........4', '.......4', '......4', '......4'] },
+  { name: 'No sign-in', does: 'swing',
+    still: ['44444444444', ...Array(11).fill('41111111114'), '44444444444'],
+    moves: ['', ...Array(6).fill('.33333'), '.33343', ...Array(4).fill('.33333'), '..3333', '....33'] },
+  { name: 'No server', does: 'fade',
+    still: [...Array(9).fill(''), '..........3...3', '...........3.3.', '............3..', '...........3.3.', '..........3...3'],
+    moves: ['4444444444444', '4222222222224', '4244444220204', '4222222222224', '4444444444444', '4222222222224', '4244444220204', '4222222222224', '444444444....', '422222222......', '424444422......', '422222222......', '444444444......'] },
+  { name: 'Works offline', does: 'fly',
+    still: [],
+    moves: ['.....44........', '.....444.......', '......444......', '4.....4444.....', '44.....4444....', '.3333333333333.', '.33333333333333', '.3333333333333.', '44.....4444....', '4.....4444.....', '......444......', '.....444.......', '.....44........'] },
+];
+/** One path for each tone, in runs, so that there are no seams between pixels. */
+const paths = (art: string[]) => ['0', '1', '2', '3', '4'].map((tone) => [tone, art.flatMap((row, y) => [...row.matchAll(new RegExp(`${tone}+`, 'g'))].map((m) => `M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`)).join('')]).filter(([, d]) => d);
+const size = (art: string[][]) => [Math.max(...art.flat().map((r) => r.length)), Math.max(...art.map((a) => a.length))];
+---
+<ul class="wrap">
+  {facts.map(({ name, does, still, moves }, i) => {
+    const [w, h] = size([still, moves]);
+    return <li style={`--i:${i}`}>
+      <svg viewBox={`0 0 ${w} ${h}`} style={`--w:${w};--h:${h}`} shape-rendering="crispEdges" aria-hidden="true">
+        <g>{paths(still).map(([tone, d]) => <path d={d} fill={`var(--p${tone})`} />)}</g>
+        <g class={does}>{paths(moves).map(([tone, d]) => <path d={d} fill={`var(--p${tone})`} />)}</g>
+      </svg>
+      <span>{name}</span>
+    </li>;
+  })}
+</ul>
+<style>
+  ul { --cell: 6px; list-style: none; padding-top: clamp(36px, 4.4vw, 64px); display: flex; flex-wrap: wrap; justify-content: center; gap: 40px 0 }
+  li { flex: 0 0 min(20%, 200px); display: grid; justify-items: center; align-content: end; gap: 22px; font-size: 19px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; text-align: center; cursor: default }
+  svg { width: calc(var(--w) * var(--cell)); height: calc(var(--h) * var(--cell)); overflow: visible }
+  /* They take turns, from left to right. Under the cursor, one goes at once. */
+  g[class] { animation: 10s calc(var(--i) * 1.1s + 1.5s) steps(1) infinite }
+  .lift { animation-name: lift } .blink { animation-name: blink } .swing { animation-name: swing; transform-origin: 1px 0 } .fade { animation-name: fade } .fly { animation-name: fly }
+  li:hover g[class] { animation-duration: 1s; animation-delay: 0s }
+  li:hover .lift { animation-name: lift-now } li:hover .blink { animation-name: blink-now } li:hover .swing { animation-name: swing-now } li:hover .fade { animation-name: fade-now } li:hover .fly { animation-name: fly-now }
+  @keyframes lift { 1% { transform: translateY(-1px) } 2% { transform: translateY(-2px) } 7% { transform: translateY(-1px) } 8%, 100% { transform: none } }
+  @keyframes lift-now { 0% { transform: translateY(-1px) } 12% { transform: translateY(-2px) } 24%, 100% { transform: translateY(-3px) } }
+  @keyframes blink { 1%, 5% { opacity: 0 } 3%, 7%, 100% { opacity: 1 } }
+  @keyframes blink-now { 0%, 50% { opacity: 0 } 25%, 75%, 100% { opacity: 1 } }
+  @keyframes swing { 1%, 7% { transform: scaleX(1.4) } 2%, 6% { transform: scaleX(1.8) } 8%, 100% { transform: none } }
+  @keyframes swing-now { 0% { transform: scaleX(.8) } 15%, 100% { transform: scaleX(.6) } }
+  @keyframes fade { 1%, 7% { opacity: .55 } 2% { opacity: .2 } 8%, 100% { opacity: 1 } }
+  @keyframes fade-now { 0% { opacity: .55 } 15%, 100% { opacity: .2 } }
+  @keyframes fly { 1%, 7% { transform: translate(1px, 0) } 2%, 6% { transform: translate(2px, -1px) } 3% { transform: translate(3px, -1px) } 8%, 100% { transform: none } }
+  @keyframes fly-now { 0%, 75% { transform: translate(1px, 0) } 20%, 60% { transform: translate(2px, -1px) } 40% { transform: translate(3px, -1px) } }
+  @media (max-width: 760px) { ul { --cell: 5px; gap: 36px 0 } li { flex-basis: 33.3%; gap: 16px; font-size: 17px } }
+  @media (max-width: 370px) { li { font-size: 15px; white-space: nowrap } }
+</style>
