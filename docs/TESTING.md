@@ -143,7 +143,7 @@ What to try on an iPhone before a release. Unit tests cover the logic behind mos
 - [ ] **14.4** Turn off **Personalize**. Answers no longer use those facts.
 - [ ] **14.5** **Export My Data** and open the file. It has your facts, chats and Things, and nothing from Google.
 - [ ] **14.6** Set **Keep chats for** to 7 days. Older chats and older entries in **Activity** are gone.
-- [ ] **14.7** Read the [privacy policy](../aithing-website/privacy-ios.mdx) next to the app. Each sentence is true.
+- [ ] **14.7** Read the [privacy policy](../aithing-website/src/pages/privacy.mdx) next to the app. Each sentence is true.
 
 ## 15. Look and accessibility
 

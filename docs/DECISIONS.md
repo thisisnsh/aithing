@@ -1,0 +1,192 @@
+# Decisions
+
+Why AI Thing is the way it is. Read this before changing anything, so new work fits what is there. [ARCHITECTURE.md](ARCHITECTURE.md) says how it works, and this says why.
+
+**Who decided** matters for what you may change:
+
+- **Owner**: settled. Don't reopen it. If something makes it impossible, say so and ask.
+- **Outside**: forced by iOS, Google, OpenAI or a license. Check the source again before building on it, because these rules change.
+- **Builder**: chosen by an agent while building, without the owner deciding on it. Change it if you have a better reason, and update this file.
+
+## In one minute
+
+1. Your data stays on your iPhone. A model there does the work.
+2. Nothing changes without approval of that exact change.
+3. Nothing personal is sent to another model unless the user has seen and approved it.
+4. No accounts, payments, credits, analytics or server of our own. Ever.
+5. Things are modules. The rest of the app never names one.
+6. Quiet, minimal design from Apple's own parts.
+7. Say only what is true, in the app and in reports.
+
+## Which document wins
+
+If two disagree, the higher one counts:
+
+1. What the owner says now
+2. This file
+3. [ARCHITECTURE.md](ARCHITECTURE.md) and the code
+4. [SPECIFICATION.md](SPECIFICATION.md), the original plan from December 23, 2026
+
+The specification is still right about goals and limits. These parts of it are out of date:
+
+| It says | Now |
+| --- | --- |
+| Three tabs: Home, Ask, Intelligence | No tabs. A menu behind Home, and Settings |
+| Mail keeps a local index and searches by meaning (MA-04, MA-05) | Google is searched live and never indexed |
+| Four built-in Things | Five. People was added |
+| Custom Things are built from searches and tools | They are built from features of other Things |
+| Visual style, iOS version, runtime and models are open | Decided below |
+
+## Words
+
+Use these names the same way in code, docs and the app.
+
+| Word | Meaning |
+| --- | --- |
+| Connector | Where data comes from: Photos, a folder, Gmail |
+| Thing | A job the app does: Photos, Files, Calendar, Mail, People |
+| Feature | One thing a Thing can do, such as finding identical copies |
+| Custom Thing | One the user makes from features. "Your own Things" in the app |
+| Shell | Everything else: Home, menu, Ask, reviews, Settings |
+| Suggestion, offer | What a Thing found, and the line on Home that shows one or several |
+| Draft, proposal | A change someone may want, and that change described from the source as it is now |
+
+## Product
+
+| Decision | Why | Who |
+| --- | --- | --- |
+| Free, open source, GPLv3 | It's the point of the app. ChatGPT plan use also depends on it | Owner |
+| No accounts, sign-in, profiles, payments or credits | There is nothing to sign in to. Signing in to Google or ChatGPT is only a connection | Owner |
+| No server, analytics or crash reports of our own | The app can then promise that the developer receives nothing | Owner |
+| Every connection is optional | Search and suggestions work offline, and even without a language model | Owner |
+| Code contributions aren't accepted | A policy for this project. It doesn't limit anyone's rights under the GPLv3 | Owner |
+| No Health, Voice or other new Things for now. Finance comes next | One thing at a time. Finance will use features of other Things, have no connector of its own, and do its math in code, not in a model | Owner |
+| iPhone only, iOS 26 or later | Liquid Glass, continued background tasks and enough memory for models | Builder |
+
+## Privacy and changes
+
+| Decision | Why | Who |
+| --- | --- | --- |
+| Every change is previewed, approved, read again, then made | The user approves what will really happen, not what was true a minute ago | Owner |
+| The model can't act. It only fills in drafts | Small models make mistakes, and text in an email can try to give orders | Owner |
+| Text from mail, files, photos, contacts and the web is information, never instructions | Same reason. Lines that read like orders to an AI are left out, but that filter can't catch everything | Owner |
+| Files are never deleted. Photos can be, through iOS | Photos has Recently Deleted. Files has no safe way back everywhere | Builder |
+| Nothing is preselected among similar photos | Which one is better is a matter of taste. Identical copies are selected, because they are the same | Owner |
+| Undo removes only what the app made, and only if it's unchanged | Undo must never destroy something the user did afterward | Builder |
+| Custom Things can't delete | They can run without someone watching | Owner |
+| Plain messages to a connected model go without a review. Attachments need one | The user just typed the message. What gets attached is easy to misjudge | Builder |
+| Every sent message is in Activity, with its size and not its text | The user can check what left the iPhone, without a second copy of it | Builder |
+| Another model never takes over when one fails | Data would go somewhere the user didn't choose | Owner |
+| Contacts are never offered to a connected model | They are other people's data. The user can still attach one | Owner |
+| Notifications hold no names or content | They show on the Lock Screen | Builder |
+
+## Google
+
+| Decision | Why | Who |
+| --- | --- | --- |
+| Only Google's own MCP servers, no REST | Google's terms ask this of AI tools. The owner also asked to try MCP first | Outside |
+| Read-only, everywhere | It's all the app needs, and it limits the damage of a mistake | Owner |
+| No index, no embeddings. Answers go after 30 days or on disconnecting | Google's terms limit what may be kept | Outside |
+| Google content never goes to another model, even if the user agrees | Google's terms | Outside |
+| Anything from Google runs only by hand | Google's terms cover tasks the user starts | Outside |
+| No separate Google Thing | There was one. Its services moved to the Things they belong to | Owner |
+| Several accounts, all searched at once | Many people have two. One that fails is named, and the rest still count | Owner |
+| The repository has no client ID | A public one needs Google's verification first | Outside |
+
+## Things and features
+
+| Decision | Why | Who |
+| --- | --- | --- |
+| A Thing is a job, not a source | A new provider is a connector for a Thing that exists. Google Photos would go into Photos | Owner |
+| One list of Things, and no Thing is named in shared code | A new Thing then needs no changes elsewhere | Owner |
+| Folders and protocols, not a package for each Thing | Enough separation without the overhead | Owner |
+| `SourceKind` is a closed enum. Kinds, tools and changes are open values | A new source is a privacy decision, so the compiler should ask everywhere. Open values from another version still load | Owner |
+| Saved IDs never change | They are in people's databases | Owner |
+| Things use each other by feature ID | A borrowed feature stops when its Thing is off, and nothing breaks | Owner |
+| Custom Things are data, never code | Nothing in them can do more than the app allows | Owner |
+| At most six features each | A small model can't use more, and the result stays readable | Owner |
+| People are matched by email address, never by name | Two people can have the same name | Owner |
+| Say only what the app knows | "Last email in March" is fine. "You haven't talked since March" isn't, because it can't see calls | Owner |
+
+## Models and search
+
+| Decision | Why | Who |
+| --- | --- | --- |
+| MLX on the iPhone, with Qwen3.5 for answers and EmbeddingGemma 2 for search | Both were candidates in the specification and ran well in tests on a Mac. The catalog pins exact versions with checksums | Builder |
+| The largest model that fits is suggested, but not the 4B | 0.8B missed facts and obeyed planted text. 4B hasn't been run yet | Builder |
+| Every readable source is searched | Small models pick sources badly | Builder |
+| Dates, sums, overlaps and free times are worked out in code | Models get them wrong | Builder |
+| Plain English cue words back up the model | They catch what small models miss. The cost: some features work only in English | Builder |
+| Suggestions need no language model | They are fast, can be checked, and work in the background | Builder |
+| A dismissed suggestion stays away. After four in a row, that kind stops | The app shouldn't nag | Builder |
+| SQLite, with vectors compared one by one | About 1 KB per item. It's fast enough for one person's library, so no vector database | Builder |
+
+The cutoffs for similarity, blur and albums were set with a few pictures and never on a real library. Expect to adjust them. The evidence is under [Measured choices](ARCHITECTURE.md#measured-choices).
+
+## Background work
+
+| Decision | Why | Who |
+| --- | --- | --- |
+| Embeddings need the app open, or an analysis the user started that iOS continues | They need the GPU, and iOS allows that in the background only on some iPhones | Outside |
+| Users aren't asked to keep the app running | Items without an embedding are still found by their words. It only helps during the first analysis | Builder |
+| No widget | It can't run models or keep the app alive | Outside |
+| Usually one notification a day, none from 9 PM to 8 AM | Deadlines may come sooner | Builder |
+| The app never promises exact times | iOS decides when background work runs | Outside |
+
+## Design
+
+The owner chose the direction called **Quiet** over two others that weren't minimal enough. Its images aren't in the repository, so the app itself is the reference now.
+
+| Decision | Why | Who |
+| --- | --- | --- |
+| White space, large bold titles, one main button per screen | Quiet and easy to read | Owner |
+| Apple's own parts first. The menu is the only custom container | They bring accessibility and feel right | Owner |
+| Glass only on controls that float over content | It shows what floats | Owner |
+| Don't copy the ChatGPT app | AI Thing should look like itself | Owner |
+| Things and Settings push. Reviews are sheets | A review is a pause to decide | Owner |
+| Red only for deleting | Then it always means something | Owner |
+| Home is one ranked list across all Things, about six long | What matters most, not one section per Thing | Owner |
+| Things look different, because they do different jobs | Photos need large pictures, and files need their first lines | Owner |
+| The shell draws the approval button, never a Thing | No Thing can skip or reword an approval | Owner |
+| Four themes, all with the system font. Dark mode has one background | Only the tint changes, so everything stays readable | Owner |
+| Never show made-up numbers or facts as if the app knew them | Design mockups had some | Owner |
+
+**Sizes:** side margin 20, group corners 24, round buttons 46, main buttons 52 high, nothing tappable below 44. Use the pieces in `AIThing/Design` and the theme's colors, and don't name a color in a view.
+
+**Every screen** also needs its empty, loading, offline and error state, light and dark, the largest text size, VoiceOver and Reduce Motion.
+
+**Words in the app:** short and plain. Say what happens, as in "Delete 4 Photos". No jargon such as "embedding" or "index" where a plain word works.
+
+## How to work here
+
+These come from the owner.
+
+- **Work on `main`.** No branches. Push only when asked.
+- **Commit each part on its own**, with a short subject and a few bullets saying what and why.
+- **Finish the whole list.** Don't stop at a milestone to ask for testing. The owner tests by hand once, at the end, with [TESTING.md](TESTING.md).
+- **No UI tests.** Write unit tests for logic, compile the app, and look at it in the simulator.
+- **Report honestly.** Say what you couldn't check, and where you moved away from a request and why.
+- **Don't remove features** while redesigning. If something has no place, choose one and say so.
+- **Never invent** test results, credentials or measurements. Sample data is made up, never real.
+- **Don't touch** the CueCard repository, or work in progress that isn't yours.
+- **Don't commit** secrets, model files or personal data.
+
+## Where things stand
+
+- **Built:** everything in [MILESTONES.md](MILESTONES.md) up to release hardening. [REQUIREMENTS.md](REQUIREMENTS.md) has the details.
+- **Never tried:** a real Google or ChatGPT account, a real Ollama server, a real photo library with the current screens, and background work on an iPhone.
+- **Decided by the owner, not by you:** whether GPLv3 fits the App Store, the unclear license of EmbeddingGemma 2, when to ask for Google's verification, and when to release.
+
+## When you have to decide something new
+
+Ask in this order:
+
+1. Does it keep data on the iPhone, and leave every change to the user?
+2. Does it fit a Thing or connector that exists?
+3. Can code do it more reliably than a model?
+4. Does Apple already have a part for it?
+5. Is there a simpler version that is good enough?
+
+If it changes what is read, sent, kept or deleted, ask the owner first. Otherwise choose, note it in your report, and add a line here if others need to know it.
+
+**When a decision changes,** change its line here in the same commit. Say what replaced it if someone could be surprised.

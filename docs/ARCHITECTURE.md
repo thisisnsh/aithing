@@ -1,6 +1,6 @@
 # Architecture
 
-Describes what exists today. The target design is in section 8 of the [specification](SPECIFICATION.md).
+Describes what exists today. The reasons are in [Decisions](DECISIONS.md), and the original plan in section 8 of the [specification](SPECIFICATION.md).
 
 ```
 aithing-mobile/ios/AIThing/
