@@ -1,9 +1,19 @@
 import Foundation
 
 public enum SuggestionKind: String, CaseIterable, Codable, Sendable {
-    case duplicatePhotos, similarPhotos, blurryPhotos, album
+    case duplicatePhotos, similarPhotos, blurryPhotos, album, screenshots
     case duplicateFiles, fileName, fileGroup
     case conflict, newEvent, preparation, custom
+
+    /// The Thing it's listed under on Home. Nil for the user's own Things.
+    public var thing: ThingID? {
+        switch self {
+        case .duplicatePhotos, .similarPhotos, .blurryPhotos, .album, .screenshots: .photos
+        case .duplicateFiles, .fileName, .fileGroup: .files
+        case .conflict, .newEvent, .preparation: .calendar
+        case .custom: nil
+        }
+    }
 }
 
 public enum Confidence: Int, Codable, Sendable, Comparable {
@@ -15,6 +25,8 @@ public enum Confidence: Int, Codable, Sendable, Comparable {
 public struct Suggestion: Identifiable, Hashable, Codable, Sendable {
     public enum Status: String, Codable, Sendable {
         case pending, accepted, dismissed
+        /// Looked at in a review and left as it is. Doesn't count against its kind.
+        case kept
     }
 
     public let id: UUID
@@ -97,11 +109,20 @@ extension Library {
             for (key, kind) in pending where kind.map(kinds.contains) == true && !keys.contains(key) {
                 try db.execute("DELETE FROM suggestions WHERE key = ?", [.text(key)])
             }
-            for suggestion in suggestions {
+            for new in suggestions {
+                // The same idea can cover more items than last time. It keeps its place.
+                let old = try db.query(
+                    "SELECT body FROM suggestions WHERE key = ? AND status = 'pending'", [.text(new.key)]
+                ) { try? JSONDecoder().decode(Suggestion.self, from: $0.data(0)) }.first ?? nil
+                let suggestion = old.map {
+                    Suggestion(
+                        id: $0.id, key: new.key, kind: new.kind, title: new.title, reason: new.reason,
+                        confidence: new.confidence, evidence: new.evidence, action: new.action, created: $0.created)
+                } ?? new
                 try db.execute(
                     """
-                    INSERT OR IGNORE INTO suggestions (id, key, kind, status, created, body)
-                    VALUES (?, ?, ?, 'pending', ?, ?)
+                    INSERT INTO suggestions (id, key, kind, status, created, body) VALUES (?, ?, ?, 'pending', ?, ?)
+                    ON CONFLICT (key) DO UPDATE SET body = excluded.body WHERE status = 'pending'
                     """,
                     [.text(suggestion.id.uuidString), .text(suggestion.key), .text(suggestion.kind.rawValue),
                      SQLValue(suggestion.created), .blob(try JSONEncoder().encode(suggestion))])
@@ -119,6 +140,15 @@ extension Library {
         return (usesFeedback ? try feedback() : FeedbackProfile()).rank(visible)
     }
 
+    /// What the user turned down lately, newest first, so it can be brought back.
+    public func dismissedSuggestions(scope: AccessScope, limit: Int = 50) throws -> [Suggestion] {
+        let readable = scope.readableSources
+        return try db.query(
+            "SELECT body FROM suggestions WHERE status = 'dismissed' ORDER BY decided DESC LIMIT ?", [.integer(Int64(limit))]
+        ) { try? JSONDecoder().decode(Suggestion.self, from: $0.data(0)) }
+            .compactMap(\.self).filter { $0.evidence.allSatisfy { readable.contains($0.source) } }
+    }
+
     public func decide(_ id: Suggestion.ID, _ status: Suggestion.Status) throws {
         try db.execute(
             "UPDATE suggestions SET status = ?, decided = ? WHERE id = ?",
@@ -128,7 +158,7 @@ extension Library {
     public func feedback() throws -> FeedbackProfile {
         var profile = FeedbackProfile()
         _ = try db.query(
-            "SELECT kind, status FROM suggestions WHERE status != 'pending' ORDER BY decided"
+            "SELECT kind, status FROM suggestions WHERE status IN ('accepted', 'dismissed') ORDER BY decided"
         ) { row in
             guard let kind = SuggestionKind(rawValue: row.string(0)) else { return }
             if row.string(1) == Suggestion.Status.accepted.rawValue {

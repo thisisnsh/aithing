@@ -21,12 +21,12 @@ How things were checked:
 | PH-02 | Built | Simulator. Reads album names, but an album change alone doesn't refresh them |
 | PH-03 | Built | Models, on ten pictures. A real library by hand |
 | PH-04 | Built | By hand. Shown under an opened photo |
-| PH-05 | Built | Exact copies by hash: simulator. Near-duplicates: tests, with an uncalibrated cutoff |
+| PH-05 | Built | Exact copies by hash: simulator. Near-duplicates: tests, with an uncalibrated cutoff. Recent, all duplicates and all similar can each be reviewed at once: tests, screens by hand |
 | PH-06 | Built | Cutoff measured on seven photos. Suggested, never preselected |
-| PH-07 | Partial | Screenshots are recognized, read and searched, but not sorted into categories |
+| PH-07 | Built | Tests. Sorted by the words in them, which are English. The rest land in "other". By hand on real screenshots |
 | PH-08 | Built | Simulator |
-| PH-09 | Partial | By trip, from date, place and calendar. Not by look |
-| PH-10, PH-11 | Built | Simulator, with the album read back afterward |
+| PH-09 | Built | Tests. By trip, by event, and by look. The cutoffs for look are uncalibrated on a real library |
+| PH-10, PH-11 | Built | Simulator, with the album read back afterward. Adding new photos to an album they fit: tests |
 | PH-12 | Built | By hand. iOS adds its own confirmation |
 | PH-13 | Built | Simulator |
 | PH-14 | Built | Tests |
@@ -43,7 +43,7 @@ How things were checked:
 | FI-06 | Built | By hand. First 25 scanned pages of a document |
 | FI-07, FI-08 | Built | Tests and models |
 | FI-09 | Built | Exact copies: simulator. Related documents through search |
-| FI-10 | Partial | File names only. No folder or grouping suggestions |
+| FI-10 | Built | Tests. File names, and folders for files that share a word or a subject. Every move is listed first, and partial failures are reported. Moving by hand |
 | FI-11 | Built | Simulator: rename, move, undo, name collision, and leaving the folder refused |
 | FI-12 | Built | Files and photos for upcoming events. Email only when asked |
 | FI-13 | Built | Simulator and tests |
@@ -59,9 +59,9 @@ How things were checked:
 | MA-04 | Partial | Live search through Google's MCP server. Google's terms rule out a local copy |
 | MA-05 | Partial | Words and dates, as Gmail matches them. Not by meaning |
 | MA-06 | Built | Tests. Reads the best three conversations in full |
-| MA-07 | Partial | When asked. Nothing is looked for without a question |
+| MA-07 | Built | Tests. Check Mail finds reservations, deadlines and messages to answer in the last 30 days, only when tapped |
 | MA-08 | Partial | Tests. Attachment names are shown. Google's Gmail server has no tool to read them. Files saved to Drive can be read |
-| MA-09, MA-10 | Partial | Mail appears next to files, photos and events in answers, and opens in Gmail. No suggestions from mail |
+| MA-09, MA-10 | Built | Mail appears next to files, photos and events in answers, and opens in Gmail. Check Mail can propose an event, only for a date the message contains: tests |
 | MA-11 | Built | The app has no permission or tool to change mail |
 | Drive, Tasks, Contacts | Built | Not in the specification. Tests. Read only, in the Google Thing and in custom Things. **No real account has signed in** |
 | MA-12 | Built | Tests. No index. Answers go after 30 days and on disconnecting |
@@ -69,7 +69,7 @@ How things were checked:
 | CA-02, CA-13 | Built | Tests. Allowed separately from Mail, read only. **No real account has signed in**. Google calendars already on the iPhone also appear through EventKit |
 | CA-03 | Built | By hand |
 | CA-05, CA-06, CA-11 | Built | Tests |
-| CA-07, CA-08 | Built | Tests. Email isn't part of the briefing |
+| CA-07, CA-08 | Built | Tests. A preparation opens with related items and a summary on request. Email isn't part of the briefing |
 | CA-09 | Built | Simulator. Looks for English cue words such as "check-in" and "due" |
 | CA-10 | Built | Simulator: create, move, undo, and refusing an event that changed meanwhile |
 | CA-12 | Partial | Repeats, all-day events and time zones. Edits change one occurrence only |

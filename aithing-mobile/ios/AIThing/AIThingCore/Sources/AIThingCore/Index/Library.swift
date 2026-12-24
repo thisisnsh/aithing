@@ -245,6 +245,16 @@ public actor Library {
             .joined(separator: "\n").prefix(limit).description
     }
 
+    /// Items of one kind with their text, newest first.
+    public func texts(of kind: ResourceKind, limit: Int = 4_000) throws -> [(resource: Resource, text: String)] {
+        try db.query(
+            """
+            SELECT \(Self.columns), (SELECT group_concat(text, char(10)) FROM chunks WHERE resource_id = r.id)
+            FROM resources r WHERE r.kind = ? ORDER BY r.created DESC LIMIT ?
+            """, [.text(kind.rawValue), .integer(Int64(limit))]
+        ) { (Self.resource($0), $0.optionalString(14) ?? "") }
+    }
+
     public func vectors(source: SourceKind, space: EmbeddingSpace) throws -> [ResourceReference: [Float]] {
         let rows = try db.query(
             """

@@ -73,6 +73,7 @@ final class AppModel {
     func leftForeground() {
         isActive = false
         services?.indexer.stop()
+        services?.stopCheckingMail()
         Task {
             await services?.models.runtime.suspend()
             BackgroundWork.schedule(isAllowed: settings.analyzesInBackground)

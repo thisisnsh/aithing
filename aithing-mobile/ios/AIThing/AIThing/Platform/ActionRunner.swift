@@ -83,6 +83,20 @@ final class ActionRunner {
             effect = draft.call.tool == .renameFile
                 ? "Rename “\(name)” to “\(URL(filePath: destination).lastPathComponent)” in “\(folder.name)”."
                 : "Move “\(name)” to “\(([folder.name] + arguments.string("directory").split(separator: "/").map(String.init)).joined(separator: "/"))”."
+        case .moveFiles:
+            let folder = try folder(arguments)
+            let moves = try self.moves(arguments)
+            revision = try await FileSource.withAccess(folder) { root in
+                try moves.moves.map { move in
+                    let url = try FileSource.file(move.from, in: root), destination = try FileSource.file(move.to, in: root)
+                    guard let revision = FileSource.revision(url) else { throw FileSource.Problem.missing(url.lastPathComponent) }
+                    guard !FileManager.default.fileExists(atPath: destination.path(percentEncoded: false)) else {
+                        throw FileSource.Problem.alreadyExists(destination.lastPathComponent)
+                    }
+                    return revision
+                }.joined(separator: ",")
+            }
+            effect = moves.effect(in: folder.name)
         case .createEvent:
             let start = try arguments.date("start")
             guard !calendar.exists(title: arguments.string("title"), start: start) else { throw Problem.eventExists }
@@ -114,11 +128,15 @@ final class ActionRunner {
         let current = try await proposal(for: draft, id: approved.id)
         try ledger.consume(current, autonomy: autonomy, registry: registry, scope: scope)
         let source = registry.source(of: current.call.tool)
+        // What came from Google isn't kept, so the record leaves out what the change was about.
+        let origin = draft.targets.first { $0.source.isLive }?.source
         do {
             let outcome = try await perform(current)
             try? await library.record(ActivityEntry(
-                kind: .action, outcome: outcome.outcome, summary: outcome.message, detail: current.effect,
-                tools: [current.call.tool], sources: [source].compactMap(\.self)))
+                kind: .action, outcome: outcome.outcome,
+                summary: origin == nil ? outcome.message : "Added an event found in Google to your calendar.",
+                detail: origin == nil ? current.effect : nil,
+                tools: [current.call.tool], sources: [source, origin].compactMap(\.self)))
             return outcome
         } catch let error as PHPhotosError where error.code == .userCancelled {
             // The user said no in the confirmation that iOS adds.
@@ -126,7 +144,7 @@ final class ActionRunner {
         } catch {
             try? await library.record(ActivityEntry(
                 kind: .action, outcome: .failed, summary: "Couldn’t finish: \(error.localizedDescription)",
-                detail: current.effect, tools: [current.call.tool], sources: [source].compactMap(\.self)))
+                detail: origin == nil ? current.effect : nil, tools: [current.call.tool], sources: [source].compactMap(\.self)))
             throw error
         }
     }
@@ -164,11 +182,31 @@ final class ActionRunner {
             try await library.remove([old])
             let undo = proposal.call.tool == .renameFile
                 ? ActionDraft.rename(new, to: URL(filePath: path).lastPathComponent)
-                : ActionDraft.move(new, to: Self.directory(of: path))
+                : ActionDraft.move(new, to: FileMoves.directory(of: path))
             return Outcome(
                 message: proposal.call.tool == .renameFile
                     ? "Renamed to “\(URL(filePath: destination).lastPathComponent)”." : "Moved “\(URL(filePath: path).lastPathComponent)”.",
                 outcome: .succeeded, undo: undo)
+        case .moveFiles:
+            let folder = try folder(arguments)
+            var moves = try self.moves(arguments)
+            try await FileSource.withAccess(folder) { root in
+                for move in moves.moves {
+                    do {
+                        try FileSource.move(try FileSource.file(move.from, in: root), to: try FileSource.file(move.to, in: root))
+                        moves.record(move, nil)
+                    } catch { moves.record(move, error) }
+                }
+            }
+            func reference(_ path: String) -> ResourceReference {
+                ResourceReference(source: .files, account: folder.id.uuidString, identifier: path)
+            }
+            try await library.remove(moves.moved.map { reference($0.from) })
+            // One undo can bring files back to one folder only.
+            let origins = Set(moves.moved.map { FileMoves.directory(of: $0.from) })
+            return Outcome(
+                message: moves.message, outcome: moves.outcome,
+                undo: origins.count == 1 ? .move(moves.moved.map { reference($0.to) }, together: origins.first!) : nil)
         case .createEvent:
             let start = try arguments.date("start")
             let id = try calendar.create(
@@ -204,15 +242,21 @@ final class ActionRunner {
             outcome: count == assets.count ? .succeeded : count > 0 ? .partial : .failed)
     }
 
-    private func target(_ arguments: [String: ArgumentValue]) throws -> (AuthorizedFolder, String) {
+    private func folder(_ arguments: [String: ArgumentValue]) throws -> AuthorizedFolder {
         guard let folder = folders().first(where: { $0.id.uuidString == arguments.string("folder") }) else {
             throw FileSource.Problem.folderUnavailable
         }
-        return (folder, arguments.string("file"))
+        return folder
     }
 
-    private static func directory(of path: String) -> String {
-        path.split(separator: "/").dropLast().joined(separator: "/")
+    private func target(_ arguments: [String: ArgumentValue]) throws -> (AuthorizedFolder, String) {
+        (try folder(arguments), arguments.string("file"))
+    }
+
+    private func moves(_ arguments: [String: ArgumentValue]) throws -> FileMoves {
+        let directory = arguments.string("directory").split(separator: "/")
+        guard !directory.contains(where: { $0.hasPrefix(".") }) else { throw FileSource.Problem.outsideFolder }
+        return try FileMoves(arguments.strings("files"), to: directory.joined(separator: "/"))
     }
 
     private func destination(_ call: ToolCall) throws -> String {
@@ -220,7 +264,7 @@ final class ActionRunner {
         if call.tool == .renameFile {
             let name = call.arguments.string("name")
             guard !name.isEmpty, !name.contains("/"), !name.hasPrefix(".") else { throw FileSource.Problem.outsideFolder }
-            let directory = Self.directory(of: path)
+            let directory = FileMoves.directory(of: path)
             return directory.isEmpty ? name : "\(directory)/\(name)"
         }
         let directory = call.arguments.string("directory").split(separator: "/")

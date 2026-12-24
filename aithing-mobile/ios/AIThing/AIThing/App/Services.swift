@@ -25,6 +25,11 @@ final class Services {
     private(set) var googleProblems: [SourceKind: String] = [:]
 
     private(set) var suggestions: [Suggestion] = []
+    /// Shown for a moment with a way to undo it.
+    private(set) var lastDismissed: Suggestion?
+    /// What the last look through the mail found. In memory only.
+    private(set) var mailFindings: [MailFinding]?
+    private(set) var mailProgress: (done: Int, total: Int)?
     private(set) var briefing: Briefing?
     private(set) var customThings: [CustomThing] = []
     private(set) var runningThings: Set<CustomThing.ID> = []
@@ -35,6 +40,8 @@ final class Services {
     @ObservationIgnored private var liveToday: (events: [Resource], read: Date)?
     /// Suggestions are looked for once per launch and after something changed.
     @ObservationIgnored private var needsInsights = true
+    @ObservationIgnored private var mailTask: Task<Void, any Error>?
+    @ObservationIgnored private var albumLabels: (space: EmbeddingSpace, vectors: [String: [Float]])?
 
     init(app: AppModel, directory: URL) throws {
         self.app = app
@@ -118,10 +125,24 @@ final class Services {
                 texts.append((file, try await library.text(of: file.reference, limit: 1_000)))
             }
             let canAddEvents = sources.contains(.nativeCalendar)
+            let shots = photos.isEmpty ? [] : try await library.texts(of: .screenshot)
+            let labels = vectors.isEmpty ? [:] : await albumLabelVectors()
+            let fileVectors = if let space = models.embedder()?.space, !files.isEmpty {
+                try await library.vectors(source: .files, space: space)
+            } else { [ResourceReference: [Float]]() }
             let found = await Task.detached { [texts] in
-                Organizer.duplicatePhotos(photos) + Organizer.similarPhotos(photos, vectors: vectors)
-                    + Organizer.blurryPhotos(photos) + Organizer.trips(photos, events: events)
-                    + Organizer.duplicateFiles(files)
+                let albums = photos.isEmpty ? [] : PhotoSource.contentsOfAlbums()
+                let trips = Organizer.trips(photos, events: events, albums: albums)
+                // A photo from a trip isn't offered for a second album as well.
+                let onTrips = Set(trips.flatMap(\.evidence))
+                let atHome = photos.filter { !onTrips.contains($0.reference) }
+                return Organizer.duplicatePhotos(photos) + Organizer.similarPhotos(photos, vectors: vectors)
+                    + Organizer.blurryPhotos(photos) + trips
+                    + Organizer.eventAlbums(atHome, events: events, albums: albums)
+                    + Organizer.lookAlikeAlbums(atHome, vectors: vectors, labels: labels, albums: albums)
+                    + Organizer.albumAdditions(photos, albums: albums, vectors: vectors)
+                    + Organizer.screenshots(shots.map { ($0.resource, ScreenshotCategory(text: $0.text)) }, albums: albums)
+                    + Organizer.duplicateFiles(files) + Organizer.fileGroups(files, vectors: fileVectors)
                     + texts.filter { $0.0.kind == .document }.compactMap { Organizer.fileName(for: $0.0, text: $0.1) }
                     + (canAddEvents ? texts.flatMap { Organizer.events(in: $0.0, text: $0.1, existing: events) } : [])
                     + Schedule.conflictSuggestions(events.filter { ($0.ends ?? .distantPast) > .now })
@@ -131,6 +152,19 @@ final class Services {
         } catch {
             app.alert = "Suggestions couldn’t be updated. \(error.localizedDescription)"
         }
+    }
+
+    /// Made once per launch, and only while the app is open, because it needs the GPU.
+    private func albumLabelVectors() async -> [String: [Float]] {
+        guard app.isActive, let embedder = models.embedder(.background) else { return [:] }
+        if let albumLabels, albumLabels.space == embedder.space { return albumLabels.vectors }
+        var vectors: [String: [Float]] = [:]
+        for (name, query) in AlbumLabel.queries {
+            guard let vector = try? await embedder.embed(query: query) else { return [:] }
+            vectors[name] = vector
+        }
+        albumLabels = (embedder.space, vectors)
+        return vectors
     }
 
     func refreshHome() async {
@@ -146,7 +180,85 @@ final class Services {
 
     func dismiss(_ suggestion: Suggestion) async {
         try? await library.decide(suggestion.id, .dismissed)
+        lastDismissed = suggestion
+        Task {
+            try? await Task.sleep(for: .seconds(6))
+            if lastDismissed?.id == suggestion.id { lastDismissed = nil }
+        }
         await refreshHome()
+    }
+
+    /// Brings back a suggestion the user turned down.
+    func restore(_ suggestion: Suggestion) async {
+        try? await library.decide(suggestion.id, .pending)
+        if lastDismissed?.id == suggestion.id { lastDismissed = nil }
+        await refreshHome()
+    }
+
+    func dismissedSuggestions() async -> [Suggestion] {
+        (try? await library.dismissedSuggestions(scope: app.scope)) ?? []
+    }
+
+    // MARK: Photo reviews
+
+    /// Built from all open groups, including kinds that Home has stopped offering.
+    func photoReview(_ scope: PhotoReview.Scope) async throws -> PhotoReview {
+        let open = try await library.pendingSuggestions(scope: app.scope, usesFeedback: false)
+        let photos = Dictionary(
+            try await library.resources(SearchFilter(sources: [.photos])).map { ($0.reference, $0) }, uniquingKeysWith: { $1 })
+        return .make(scope, from: open, photos: photos, lastReview: try await library.state(Date.self, for: "photos.reviewed"))
+    }
+
+    /// Photos that were added but not read yet still count as new next time.
+    func finishRecentPhotoReview(startedAt start: Date) async {
+        try? await library.setState(min(start, indexer.lastFinished ?? start), for: "photos.reviewed")
+        await refreshHome()
+    }
+
+    func settle(_ groups: [Suggestion.ID], as status: Suggestion.Status) async {
+        for id in groups { try? await library.decide(id, status) }
+        await refreshHome()
+    }
+
+    // MARK: Mail
+
+    /// Runs only from the button, while the app is open.
+    func checkMail() async throws {
+        guard mailTask == nil else { return }
+        mailProgress = (0, 0)
+        let task = Task {
+            let found = try await engine.checkMail(scope: app.scope, model: localModel(.chat)) { done, total in
+                await MainActor.run { self.mailProgress = (done, total) }
+            }
+            guard googleAccounts[.gmail] != nil else { return }
+            remember(found.map(\.resource))
+            mailFindings = found
+        }
+        mailTask = task
+        defer {
+            mailTask = nil
+            mailProgress = nil
+        }
+        do {
+            try await task.value
+            note(nil, for: .gmail)
+        } catch is CancellationError {
+        } catch {
+            note(error.localizedDescription, for: .gmail)
+            throw error
+        }
+    }
+
+    func stopCheckingMail() { mailTask?.cancel() }
+
+    /// Added to the calendar, so it isn't offered again.
+    func settle(_ finding: MailFinding) { mailFindings?.removeAll { $0.id == finding.id } }
+
+    // MARK: Preparing
+
+    func prepare(_ preparation: Briefing.Preparation) async throws -> AsyncThrowingStream<String, any Error>? {
+        guard let model = localModel(.chat) else { return nil }
+        return try await engine.prepare(preparation.event, related: preparation.related, model: model)
     }
 
     func accept(_ suggestion: Suggestion) async {
@@ -278,6 +390,10 @@ final class Services {
         if !ended.isEmpty {
             liveItems = liveItems.filter { !ended.contains($0.key.source) }
             if ended.contains(.googleCalendar) { liveToday = nil }
+            if ended.contains(.gmail) {
+                stopCheckingMail()
+                mailFindings = nil
+            }
             for source in ended { googleProblems[source] = nil }
             do { try await library.forgetAnswers(from: ended) } catch {
                 app.alert = "Some answers based on Google couldn’t be deleted. \(error.localizedDescription)"
@@ -402,6 +518,7 @@ final class Services {
 
     func eraseAll() async throws {
         indexer.stop()
+        stopCheckingMail()
         await indexer.waitUntilStopped()
         actions.revokeAll()
         try await library.eraseAll()
@@ -416,6 +533,8 @@ final class Services {
         chatGPTAccount = nil
         customThings = []
         suggestions = []
+        lastDismissed = nil
+        mailFindings = nil
         briefing = nil
         await indexer.refreshCounts()
     }

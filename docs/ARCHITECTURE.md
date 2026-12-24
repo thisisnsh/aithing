@@ -24,11 +24,25 @@ aithing-mobile/ios/AIThing/
 3. `Library` combines word matches (SQLite FTS5) with meaning (EmbeddingGemma 2 vectors) and drops weak matches. Google services are asked at the same time. If one fails, the answer says so and uses the rest.
 4. The model answers from the numbered results. Text inside them is marked as information, never instructions.
 
-The model can't change anything. Changes come from suggestions or buttons, never from model output.
+The model can't change anything. At most it fills in a draft, such as the title of an event found in an email, and the user approves the result.
 
 ## How a change is made
 
 `ActionRunner` reads the source and describes the change. The user approves that description. The source is read again, and `ApprovalLedger` refuses if anything differs. Then the change is made, read back where possible, and logged.
+
+## Suggestions
+
+`Organizer` and `Schedule` compare metadata, hashes, vectors and text without a language model. They run after an analysis that changed something. A suggestion has a key made from its items, so a dismissed one doesn't come back unless the user restores it.
+
+| What | How |
+| --- | --- |
+| Photo reviews | `PhotoReview` gathers the open duplicate and look-alike groups. Copies are selected except the oldest, look-alikes never are, and one of each group always stays. The selection becomes one change to approve |
+| Albums | Trips by distance from home, events by time, themes by clusters of vectors, and new photos that fit an album by time and place or by look |
+| Screenshots | `ScreenshotCategory` counts words that receipts, tickets, codes and conversations contain |
+| Folders | Files next to each other that share a word in their names, or whose vectors are close. `FileMoves` lists every move and records each failure |
+| Check Mail | Runs only from its button. The model on the iPhone sorts up to 24 conversations. A date counts only if the message contains it. Results stay in memory |
+
+`WrittenDate` finds dates in text. The system's detector takes "due March 1" for a span that starts today, so it hides such words from it.
 
 ## Rules enforced in code
 
@@ -104,7 +118,7 @@ Files use iOS data protection and can be read after the first unlock, which back
 | Careful text recognition for every photo | The fast level missed a whole receipt. About 20 ms on a photo without text, on a Mac |
 | Largest language model that fits is the default | Six questions on made-up data. Qwen3.5 2B got one incomplete, listing one of two events. 0.8B missed both events and obeyed text planted in a file |
 
-The near-duplicate cutoff (0.94) hasn't been calibrated on real photo bursts.
+The near-duplicate cutoff (0.94) and the album cutoffs (0.86 and 0.9) haven't been calibrated on a real library.
 
 ## Assumptions to confirm
 

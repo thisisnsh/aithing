@@ -121,6 +121,15 @@ enum PhotoSource {
         return found.sorted { ($0.localizedTitle ?? "").localizedCompare($1.localizedTitle ?? "") == .orderedAscending }
     }
 
+    /// The user's own albums that photos can be added to, with what's in them.
+    static func contentsOfAlbums() -> [PhotoAlbum] {
+        albums().filter { $0.canPerform(.addContent) }.map { album in
+            var photos: Set<String> = []
+            PHAsset.fetchAssets(in: album, options: nil).enumerateObjects { asset, _, _ in photos.insert(asset.localIdentifier) }
+            return PhotoAlbum(id: album.localIdentifier, name: album.localizedTitle ?? "", photos: photos)
+        }
+    }
+
     static func album(_ identifier: String) -> PHAssetCollection? {
         PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [identifier], options: nil).firstObject
     }

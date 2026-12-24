@@ -58,7 +58,9 @@ public enum Organizer {
     }
 
     /// Groups photos taken away from where most photos are taken.
-    public static func trips(_ photos: [Resource], events: [Resource] = [], minimum: Int = 8) -> [Suggestion] {
+    public static func trips(
+        _ photos: [Resource], events: [Resource] = [], albums: [PhotoAlbum] = [], minimum: Int = 8
+    ) -> [Suggestion] {
         let located = photos.filter { $0.kind == .photo && $0.latitude != nil && $0.longitude != nil && $0.created != nil }
             .sorted { $0.created! < $1.created! }
         struct Cell: Hashable { let x, y: Int }
@@ -78,7 +80,7 @@ public enum Organizer {
                 groups.append([photo])
             }
         }
-        return groups.filter { $0.count >= minimum }.map { group in
+        return groups.filter { group in group.count >= minimum && !albums.contains { $0.covers(group) } }.map { group in
             let start = group.first!.created!, end = group.last!.created!
             let event = events.filter { event in
                 guard let from = event.created, let to = event.ends else { return false }
@@ -150,22 +152,19 @@ public enum Organizer {
     public static func events(
         in resource: Resource, text: String, existing: [Resource], now: Date = .now
     ) -> [Suggestion] {
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue) else { return [] }
         let text = String(text.prefix(8_000))
-        let range = NSRange(text.startIndex..., in: text)
         let cues = [
             "flight": "Flight", "departure": "Departure", "check-in": "Check-in", "reservation": "Reservation",
             "appointment": "Appointment", "concert": "Concert", "boarding": "Flight", "due date": "Payment due",
             "payment due": "Payment due", "renewal": "Renewal", "deadline": "Deadline",
         ]
-        for match in detector.matches(in: text, range: range) {
-            guard let date = match.date, date > now, date < now.addingTimeInterval(366 * 86_400),
-                  let position = Range(match.range, in: text) else { continue }
+        for written in WrittenDate.all(in: text) {
+            let date = written.date, position = written.range, hasTime = written.hasTime
+            guard date > now, date < now.addingTimeInterval(366 * 86_400) else { continue }
             let start = text.index(position.lowerBound, offsetBy: -80, limitedBy: text.startIndex) ?? text.startIndex
             let context = text[start..<position.upperBound].lowercased()
             guard let cue = cues.keys.sorted().first(where: context.contains) else { continue }
             let matched = String(text[position])
-            let hasTime = matched.range(of: #"\d{1,2}:\d{2}|\d\s?(am|pm)"#, options: [.regularExpression, .caseInsensitive]) != nil
             let day = Calendar.current.startOfDay(for: date)
             // Something that day already mentions it, so don't offer a second event.
             if existing.contains(where: {
@@ -188,18 +187,18 @@ public enum Organizer {
 
     // MARK: Helpers
 
-    private static func exactGroups(_ resources: [Resource]) -> [[Resource]] {
+    static func exactGroups(_ resources: [Resource]) -> [[Resource]] {
         Dictionary(grouping: resources.filter { $0.contentHash != nil }) { $0.contentHash! }.values
             .filter { $0.count > 1 }
             .map { $0.sorted { ($0.created ?? .distantFuture, $0.id.identifier) < ($1.created ?? .distantFuture, $1.id.identifier) } }
             .sorted { $0[0].id.identifier < $1[0].id.identifier }
     }
 
-    private static func key(_ prefix: String, _ references: [ResourceReference]) -> String {
+    static func key(_ prefix: String, _ references: [ResourceReference]) -> String {
         prefix + "|" + references.map(\.identifier).sorted().joined(separator: ",")
     }
 
-    private static func days(_ photos: [Resource]) -> Int {
+    static func days(_ photos: [Resource]) -> Int {
         Set(photos.map { Int($0.created!.timeIntervalSince1970 / 86_400) }).count
     }
 

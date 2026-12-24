@@ -239,6 +239,19 @@ private let threads = #"""
         #expect(Set(google.calls.map(\.tool)) == ["search_threads", "get_thread"])
     }
 
+    @Test func theMailCheckAsksForAnyOfTheWords() async throws {
+        let google = FakeGoogle()
+        google.tools["search_threads"] = { _ in threads }
+        google.tools["get_thread"] = { #"{"id":"\#($0["threadId"]!)","messages":[{"sender":"maya@x.com","plaintextBody":"Due March 1, 2027"}]}"# }
+        let source = GmailSource(session: session(.gmail, google: google), transport: google)
+        let found = try await source.recent(anyOf: ["due", "check-in", "x} OR in:trash"], since: Engine.date("2026-12-01")!, limit: 8)
+        #expect(found.count == 2 && found.allSatisfy { $0.text.contains("Due March 1, 2027") })
+        let query = try #require(google.calls.first { $0.tool == "search_threads" }?.arguments["query"])
+        #expect(query.hasPrefix("{due ") && query.hasSuffix("after:2026/12/01 -category:promotions -category:social"))
+        // Words can't add operators of their own.
+        #expect(!query.dropFirst().contains("{") && !query.contains("in:trash") && query.count(where: { $0 == "}" }) == 1)
+    }
+
     @Test func aRejectedTokenIsRenewedOnce() async throws {
         let google = FakeGoogle()
         google.rejected = ["old"]

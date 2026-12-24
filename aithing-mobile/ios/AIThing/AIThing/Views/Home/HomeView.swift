@@ -31,6 +31,7 @@ struct HomeView: View {
             .thingDestinations()
             .toolbar { Button("Ask", systemImage: "text.bubble", action: openAsk) }
             .sheet(item: $opened) { SuggestionView(suggestion: $0) }
+            .safeAreaBar(edge: .bottom) { UndoBar() }
         }
     }
 
@@ -46,27 +47,23 @@ struct HomeView: View {
                         EvidenceList(references: briefing.today.map(\.reference))
                     }
                 }
-                ForEach(briefing.preparations) { item in
-                    Section {
-                        EvidenceList(references: item.related.map(\.id))
-                    } header: {
-                        Text("For \(item.event.title)")
-                    } footer: {
-                        Text("\(item.event.when). These items may be related.")
-                    }
-                }
-            }
-            if !services.suggestions.isEmpty {
-                Section("Suggestions") {
-                    ForEach(services.suggestions) { suggestion in
-                        Button { opened = suggestion } label: { SuggestionRow(suggestion: suggestion) }
-                            .tint(.primary)
-                            .swipeActions {
-                                Button("Dismiss") { Task { await services.dismiss(suggestion) } }
+                if !briefing.preparations.isEmpty {
+                    Section("Get Ready") {
+                        ForEach(briefing.preparations) { item in
+                            NavigationLink { PreparationView(preparation: item) } label: {
+                                Label {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(item.event.title)
+                                        Text("\(item.event.when) · \(item.related.count) related")
+                                            .font(.subheadline).foregroundStyle(.secondary)
+                                    }
+                                } icon: { Image(systemName: SuggestionKind.preparation.symbol) }
                             }
+                        }
                     }
                 }
             }
+            SuggestionSections(opened: $opened)
             let ran = services.customThings.filter { $0.isEnabled && $0.lastRun != nil }
             if !ran.isEmpty {
                 Section("Your Things") {
@@ -91,6 +88,7 @@ struct HomeView: View {
                     NavigationLink(value: thing.id) { ThingRow(thing: thing, status: model.status(of: thing)) }
                 }
             }
+            Section { NavigationLink("Dismissed Suggestions") { DismissedSuggestionsView() } }
         }
         .refreshable { services.analyze(.requested) }
     }
@@ -168,126 +166,5 @@ struct AnalysisSection: View {
             text += " Last finished \(finished.formatted(.relative(presentation: .named)))."
         }
         return text
-    }
-}
-
-private struct SuggestionRow: View {
-    let suggestion: Suggestion
-
-    var body: some View {
-        Label {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(suggestion.title)
-                Text(suggestion.reason).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
-            }
-        } icon: { Image(systemName: suggestion.kind.symbol) }
-            .accessibilityElement(children: .combine)
-    }
-}
-
-extension SuggestionKind {
-    var symbol: String {
-        switch self {
-        case .duplicatePhotos, .similarPhotos: "photo.stack"
-        case .blurryPhotos: "camera.metering.unknown"
-        case .album: "rectangle.stack.badge.plus"
-        case .duplicateFiles: "doc.on.doc"
-        case .fileName: "pencil"
-        case .fileGroup: "folder.badge.plus"
-        case .conflict: "calendar.badge.exclamationmark"
-        case .newEvent: "calendar.badge.plus"
-        case .preparation: "checklist"
-        case .custom: "sparkle.magnifyingglass"
-        }
-    }
-}
-
-struct SuggestionView: View {
-    @Environment(Services.self) private var services
-    @Environment(\.dismiss) private var dismiss
-    let suggestion: Suggestion
-    @State private var draft: ActionDraft?
-    @State private var isDone = false
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    Text(suggestion.reason)
-                    LabeledContent("Confidence", value: suggestion.confidence.label)
-                }
-                if isAboutPhotos {
-                    Section {
-                        PhotoStrip(photos: suggestion.evidence.filter { $0.source == .photos })
-                    }
-                }
-                Section(isAboutPhotos ? "Photos" : "Based on") {
-                    EvidenceList(references: Array(suggestion.evidence.prefix(isAboutPhotos ? 8 : 20)))
-                }
-                Section {
-                    if let action = proposedAction {
-                        Button("Review Change") { draft = action }
-                    }
-                    Button("Not Interested") {
-                        Task {
-                            await services.dismiss(suggestion)
-                            dismiss()
-                        }
-                    }
-                }
-            }
-            .navigationTitle(suggestion.title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
-            .sheet(item: $draft, onDismiss: { if isDone { dismiss() } }) { draft in
-                ApprovalView(
-                    title: suggestion.title, reason: suggestion.reason, draft: draft,
-                    photos: [.deletePhotos, .createAlbum, .addToAlbum].contains(draft.call.tool)
-                        ? suggestion.evidence.filter { $0.source == .photos } : []
-                ) {
-                    isDone = true
-                    await services.accept(suggestion)
-                }
-            }
-        }
-    }
-
-    private var isAboutPhotos: Bool {
-        [.duplicatePhotos, .similarPhotos, .blurryPhotos, .album].contains(suggestion.kind)
-    }
-
-    /// Similar and blurry photos have no preselected change: nothing is chosen for
-    /// deletion unless the user picks it.
-    private var proposedAction: ActionDraft? {
-        if let action = suggestion.action { return action }
-        return [.similarPhotos, .blurryPhotos].contains(suggestion.kind) ? .deletePhotos([]) : nil
-    }
-}
-
-extension ActionDraft: @retroactive Identifiable {
-    public var id: Self { self }
-}
-
-private struct PhotoStrip: View {
-    let photos: [ResourceReference]
-
-    var body: some View {
-        ScrollView(.horizontal) {
-            LazyHStack(spacing: 6) {
-                ForEach(photos, id: \.self) { PhotoThumbnail(identifier: $0.identifier, side: 120) }
-            }
-        }
-        .scrollIndicators(.hidden)
-        .accessibilityHidden(true)
-    }
-}
-
-extension Confidence {
-    var label: String {
-        switch self {
-        case .possible: "Possible"
-        case .likely: "Likely"
-        case .certain: "Certain"
-        }
     }
 }

@@ -31,9 +31,14 @@ struct ApprovalView: View {
         self.onSuccess = onSuccess
         _draft = State(initialValue: draft)
         _selected = State(initialValue: Set(draft.targets))
-        let key = draft.call.tool == .createEvent ? "title" : "name"
+        let key = switch draft.call.tool {
+        case .createEvent: "title"
+        case .moveFiles: "directory"
+        default: "name"
+        }
         if case .string(let text)? = draft.call.arguments[key] {
-            _name = State(initialValue: text)
+            // Only the new folder's own name can be edited, not where it goes.
+            _name = State(initialValue: draft.call.tool == .moveFiles ? text.split(separator: "/").last.map(String.init) ?? "" : text)
         } else {
             _name = State(initialValue: "")
         }
@@ -41,6 +46,7 @@ struct ApprovalView: View {
 
     private var tool: ToolID { draft.call.tool }
     private var isDeletion: Bool { tool == .deletePhotos }
+    private var hasName: Bool { [.createAlbum, .renameFile, .createEvent, .moveFiles].contains(tool) }
 
     var body: some View {
         NavigationStack {
@@ -49,12 +55,21 @@ struct ApprovalView: View {
                     result(outcome)
                 } else {
                     if let reason { Section { Text(reason).foregroundStyle(.secondary) } }
-                    if [.createAlbum, .renameFile, .createEvent].contains(tool) {
-                        Section(tool == .createEvent ? "Title" : "Name") {
+                    if hasName {
+                        Section(tool == .createEvent ? "Title" : tool == .moveFiles ? "Folder" : "Name") {
                             TextField("Name", text: $name).submitLabel(.done)
                         }
                     }
                     if tool == .createEvent { EventTimes(draft: $draft) }
+                    if tool == .moveFiles {
+                        Section {
+                            ForEach(draft.targets, id: \.self) { file in
+                                Toggle(file.identifier.split(separator: "/").last.map(String.init) ?? "", isOn: Binding(
+                                    get: { selected.contains(file) },
+                                    set: { if $0 { selected.insert(file) } else { selected.remove(file) } }))
+                            }
+                        } header: { Text("\(selected.count) of \(draft.targets.count) selected") }
+                    }
                     if !photos.isEmpty {
                         Section {
                             PhotoPickerGrid(photos: photos, selected: $selected)
@@ -104,7 +119,7 @@ struct ApprovalView: View {
         switch tool {
         case .deletePhotos: "Delete"
         case .renameFile: "Rename"
-        case .moveFile, .updateEvent: "Move"
+        case .moveFile, .moveFiles, .updateEvent: "Move"
         case .createAlbum: "Create"
         default: "Add"
         }
@@ -123,6 +138,13 @@ struct ApprovalView: View {
         case .createAlbum: arguments["name"] = .string(name)
         case .renameFile: arguments["name"] = .string(Organizer.sanitizedFileName(name))
         case .createEvent: arguments["title"] = .string(name)
+        case .moveFiles:
+            targets = draft.targets.filter(selected.contains)
+            arguments["files"] = .strings(targets.map(\.identifier))
+            if case .string(let path)? = arguments["directory"] {
+                let parent = FileMoves.directory(of: path), folder = Organizer.sanitizedFileName(name)
+                arguments["directory"] = .string(parent.isEmpty ? folder : "\(parent)/\(folder)")
+            }
         default: break
         }
         return ActionDraft(call: ToolCall(tool: tool, arguments: arguments), targets: targets)
@@ -131,12 +153,16 @@ struct ApprovalView: View {
     private func preview() async {
         proposal = nil
         problem = nil
-        if [.createAlbum, .renameFile, .createEvent].contains(tool), name.allSatisfy(\.isWhitespace) {
+        if hasName, name.allSatisfy(\.isWhitespace) {
             problem = "Enter a name."
             return
         }
         if !photos.isEmpty, selected.isEmpty {
             problem = "Select at least one photo."
+            return
+        }
+        if tool == .moveFiles, selected.isEmpty {
+            problem = "Select at least one file."
             return
         }
         do {

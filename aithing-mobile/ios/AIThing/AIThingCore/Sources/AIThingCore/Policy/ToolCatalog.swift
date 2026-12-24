@@ -15,6 +15,7 @@ extension ToolID {
     public static let deletePhotos = ToolID(rawValue: "photos.delete")
     public static let renameFile = ToolID(rawValue: "files.rename")
     public static let moveFile = ToolID(rawValue: "files.move")
+    public static let moveFiles = ToolID(rawValue: "files.moveTogether")
     public static let createEvent = ToolID(rawValue: "calendar.createEvent")
     public static let updateEvent = ToolID(rawValue: "calendar.updateEvent")
 }
@@ -55,6 +56,8 @@ extension CapabilityRegistry {
                        parameters: ["folder": .init(.string), "file": .init(.string), "name": .init(.string)]),
         ToolDefinition(id: .moveFile, thing: .files, source: .files, effect: .modify,
                        parameters: ["folder": .init(.string), "file": .init(.string), "directory": .init(.string)]),
+        ToolDefinition(id: .moveFiles, thing: .files, source: .files, effect: .modify,
+                       parameters: ["folder": .init(.string), "files": .init(.strings), "directory": .init(.string)]),
         ToolDefinition(id: .createEvent, thing: .calendar, source: .nativeCalendar, effect: .modify,
                        parameters: ["title": .init(.string), "start": .init(.date), "end": .init(.date),
                                     "allDay": .init(.boolean), "notes": .init(.string, required: false)]),
@@ -121,13 +124,24 @@ public struct ActionDraft: Hashable, Codable, Sendable {
             targets: [file])
     }
 
+    /// Files that are in the same folder now and go to the same one. They are approved
+    /// together, with every move listed.
+    public static func move(_ files: [ResourceReference], together directory: String) -> ActionDraft {
+        ActionDraft(
+            call: ToolCall(tool: .moveFiles, arguments: [
+                "folder": .string(files.first?.account ?? ""), "files": .strings(files.map(\.identifier)),
+                "directory": .string(directory)]),
+            targets: files)
+    }
+
+    /// `evidence` is what the event was found in, such as an email.
     public static func createEvent(
-        title: String, start: Date, end: Date, allDay: Bool, notes: String? = nil
+        title: String, start: Date, end: Date, allDay: Bool, notes: String? = nil, evidence: [ResourceReference] = []
     ) -> ActionDraft {
         var arguments: [String: ArgumentValue] = [
             "title": .string(title), "start": .date(start), "end": .date(end), "allDay": .boolean(allDay)]
         arguments["notes"] = notes.map(ArgumentValue.string)
-        return ActionDraft(call: ToolCall(tool: .createEvent, arguments: arguments), targets: [])
+        return ActionDraft(call: ToolCall(tool: .createEvent, arguments: arguments), targets: evidence)
     }
 
     public static func moveEvent(_ event: ResourceReference, start: Date, end: Date) -> ActionDraft {

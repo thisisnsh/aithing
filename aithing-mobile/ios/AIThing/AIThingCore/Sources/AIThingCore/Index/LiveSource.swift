@@ -16,6 +16,11 @@ extension LiveSource {
     }
 }
 
+/// A mailbox that can be looked through for things that need attention.
+public protocol MailSource: LiveSource {
+    func recent(anyOf words: [String], since: Date, limit: Int) async throws -> [(resource: Resource, text: String)]
+}
+
 /// Text that strangers wrote can try to give a model orders. The model has no way to
 /// act on them, and this is a second line of defense. It can't catch everything.
 public enum Screening {
@@ -46,7 +51,7 @@ public enum Screening {
 // MARK: - Gmail
 
 /// Searches Gmail through Google's MCP server. Read-only.
-public struct GmailSource: LiveSource {
+public struct GmailSource: MailSource {
     private let session: GoogleSession
     private let client: MCPClient
 
@@ -119,6 +124,27 @@ public struct GmailSource: LiveSource {
         }
     }
 
+    /// Recent conversations with any of these words, read in full. Advertising is left out.
+    public func recent(anyOf words: [String], since: Date, limit: Int) async throws -> [(resource: Resource, text: String)] {
+        let any = "{\(words.flatMap(Self.words).joined(separator: " "))}"
+        let query = "\(any) after:\(Self.day(since)) -category:promotions -category:social"
+        let found: Found = try await client.call("search_threads", Search(query: query, pageSize: min(limit, 50)))
+        let account = await session.credentials?.email ?? ""
+        let items = (found.threads ?? []).prefix(limit).compactMap { Self.resource($0, account: account) }
+        let texts = await withTaskGroup(of: (String, String).self) { group in
+            for item in items {
+                let id = item.reference.identifier
+                group.addTask {
+                    let thread: Thread? = try? await client.call("get_thread", Get(threadId: id, messageFormat: "PLAIN_TEXT"))
+                    return (id, thread.map(Self.text) ?? "")
+                }
+            }
+            return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
+        }
+        try Task.checkCancellation()
+        return items.map { ($0, texts[$0.reference.identifier] ?? "") }
+    }
+
     public func resource(_ reference: ResourceReference) async throws -> Resource? {
         let thread: Thread = try await client.call("get_thread", Get(threadId: reference.identifier, messageFormat: "PLAIN_TEXT"))
         return Self.resource(thread, account: reference.account)
@@ -151,12 +177,9 @@ public struct GmailSource: LiveSource {
     /// word is letters and digits only, so nothing in a question can act as an operator.
     /// All the words count more than the dates, because models sometimes make up a date.
     static func queries(_ text: String, after: Date?, before: Date?) -> [String] {
-        let format = Date.VerbatimFormatStyle(
-            format: "\(year: .defaultDigits)/\(month: .twoDigits)/\(day: .twoDigits)",
-            locale: Locale(identifier: "en_US_POSIX"), timeZone: .current, calendar: Calendar(identifier: .gregorian))
         var filters: [String] = []
-        if let after { filters.append("after:\(after.formatted(format))") }
-        if let before { filters.append("before:\(before.formatted(format))") }
+        if let after { filters.append("after:\(day(after))") }
+        if let before { filters.append("before:\(day(before))") }
         if Library.keywords(text).contains("unread") { filters.append("is:unread") }
         let words = words(text)
         if words.isEmpty { return [(["in:inbox"] + filters).joined(separator: " ")] }
@@ -165,6 +188,12 @@ public struct GmailSource: LiveSource {
         if words.count > 1 { queries.append(any) }
         if !filters.isEmpty { queries = queries.flatMap { [([$0] + filters).joined(separator: " "), $0] } }
         return queries
+    }
+
+    private static func day(_ date: Date) -> String {
+        date.formatted(Date.VerbatimFormatStyle(
+            format: "\(year: .defaultDigits)/\(month: .twoDigits)/\(day: .twoDigits)",
+            locale: Locale(identifier: "en_US_POSIX"), timeZone: .current, calendar: Calendar(identifier: .gregorian)))
     }
 
     // MARK: Results
