@@ -74,12 +74,13 @@ struct ModelsPage: View {
 
     private func remove(_ item: ModelStore.Installed) {
         Task {
-            do { try await services.models.remove(item.id) } catch { model.alert = error.localizedDescription }
+            do { try await services.models.remove(item.id) } catch { model.fail(error) }
             await services.indexer.refreshCounts()
         }
     }
 
     private func add(_ result: Result<URL, any Error>) {
+        Usage.tap("import_model", on: "models")
         isWorking = true
         Task {
             defer { isWorking = false }
@@ -202,6 +203,7 @@ struct SpeedPage: View {
     }
 
     private func run() {
+        Usage.tap("start", on: "speed")
         isRunning = true
         results = []
         problem = nil

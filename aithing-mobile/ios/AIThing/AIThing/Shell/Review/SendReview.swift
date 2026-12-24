@@ -42,7 +42,7 @@ struct SendReview: View {
                 }
             }
             Note("Nothing from Google is ever sent, and no contacts unless you attach one.")
-            Button(isShowingAll ? "Hide the Exact Text" : "Show the Exact Text") { withAnimation { isShowingAll.toggle() } }.buttonStyle(.soft).padding(.top, 14)
+            Button(isShowingAll ? "Hide the Exact Text" : "Show the Exact Text") { Usage.tap("exact_text", on: "send_review"); withAnimation { isShowingAll.toggle() } }.buttonStyle(.soft).padding(.top, 14)
             if isShowingAll {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(Engine.sharedText(request.question, chosen)).font(.footnote.monospaced()).textSelection(.enabled)
@@ -53,11 +53,12 @@ struct SendReview: View {
             }
         } bottom: {
             Button("Send") {
+                Usage.tap(left.isEmpty ? "send" : "send_fewer", on: "send_review")
                 send(chosen)
                 dismiss()
             }
             .buttonStyle(.main)
-            PlainWideButton(title: "Not now") { dismiss() }
+            PlainWideButton(title: "Not now") { Usage.tap("not_now", on: "send_review"); dismiss() }
         }
     }
 

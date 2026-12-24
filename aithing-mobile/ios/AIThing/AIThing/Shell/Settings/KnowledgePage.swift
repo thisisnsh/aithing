@@ -34,6 +34,7 @@ struct KnowledgePage: View {
         }
         .confirmationDialog("Forget everything it learned about you?", isPresented: $isForgetting, titleVisibility: .visible) {
             Button("Forget", role: .destructive) {
+                Usage.log(.dataDeleted("everything_learned"))
                 change {
                     try await services.library.deleteAllMemories()
                     try await services.library.resetFeedback()
@@ -48,7 +49,7 @@ struct KnowledgePage: View {
 
     private func change(_ action: @escaping () async throws -> Void) {
         Task {
-            do { try await action() } catch { model.alert = error.localizedDescription }
+            do { try await action() } catch { model.fail(error) }
             await load()
             await services.refreshHome()
         }
@@ -96,8 +97,8 @@ struct KnownPersonPage: View {
         Page(title: memory.person ?? "Someone", detail: memory.confidence == .possible ? "A guess with little to go by." : "A guess.") {
             Text(memory.text).font(.title3).padding(.bottom, 16)
             HStack(spacing: 8) {
-                Button("Correct This") { isEditing = true }.buttonStyle(.soft)
-                Button("Forget") { act { try await services.library.deleteMemory(memory.id) } }.buttonStyle(.softDelete)
+                Button("Correct This") { Usage.tap("correct_guess", on: "known_person"); isEditing = true }.buttonStyle(.soft)
+                Button("Forget") { Usage.log(.dataDeleted("person")); act { try await services.library.deleteMemory(memory.id) } }.buttonStyle(.softDelete)
             }
             Note("After Forget, they aren’t suggested here again. Your events and files stay as they are.")
             GroupTitle("Based on")
@@ -114,7 +115,7 @@ struct KnownPersonPage: View {
                 try await action()
                 await services.refreshHome()
                 dismiss()
-            } catch { model.alert = error.localizedDescription }
+            } catch { model.fail(error) }
         }
     }
 }
@@ -134,6 +135,7 @@ private struct FactEditor: View {
                 .padding(18).background(.group, in: .rect(cornerRadius: 24))
             if !isNew {
                 Button("Delete") {
+                    Usage.log(.dataDeleted("fact"))
                     delete()
                     dismiss()
                 }
@@ -141,6 +143,7 @@ private struct FactEditor: View {
             }
         } bottom: {
             Button("Save") {
+                Usage.tap(isNew ? "add_fact" : "change_fact", on: "knowledge")
                 memory.kind = .confirmed
                 memory.confidence = .certain
                 memory.updated = .now

@@ -73,7 +73,7 @@ struct ThingEditor: View {
         // Going back would throw the changes away without a word.
         .navigationBarBackButtonHidden(thing != saved)
         .confirmationDialog("Leave without saving?", isPresented: $isLeaving, titleVisibility: .visible) {
-            Button("Discard Changes", role: .destructive) { dismiss() }
+            Button("Discard Changes", role: .destructive) { Usage.tap("discard", on: "own_thing_editor"); dismiss() }
         }
         .confirmationDialog("Delete “\(saved.name)”?", isPresented: $isDeleting, titleVisibility: .visible) {
             Button("Delete", role: .destructive, action: delete)
@@ -105,6 +105,7 @@ struct ThingEditor: View {
     }
 
     private func draft() {
+        Usage.tap("fill_in", on: "own_thing_editor")
         isDrafting = true
         problem = nil
         Task {
@@ -171,6 +172,7 @@ struct ThingEditor: View {
     }
 
     private func add(_ feature: ThingFeature) {
+        Usage.tap("add_feature", on: "own_thing_editor")
         // Google needs a run by hand, so it's a choice and not where a feature starts.
         let readable = feature.sources.intersection(model.scope.readableSources), local = feature.sources.filter { !$0.isLive }
         let start = readable.filter { !$0.isLive }.isEmpty ? (readable.isEmpty ? (local.isEmpty ? feature.sources : local) : readable) : readable.filter { !$0.isLive }
@@ -284,7 +286,7 @@ struct ThingEditor: View {
 
     private func delete() {
         Task {
-            do { try await services.delete(saved) } catch { return model.alert = error.localizedDescription }
+            do { try await services.delete(saved) } catch { return model.fail(error) }
             router.path.removeAll { if case .editor(let thing) = $0 { thing.id == saved.id } else { $0 == .ownThing(saved.id) } }
         }
     }

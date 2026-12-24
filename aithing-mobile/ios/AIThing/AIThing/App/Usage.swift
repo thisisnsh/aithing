@@ -87,6 +87,10 @@ final class Usage {
         for (name, value) in profile.properties { Analytics.setUserProperty(value.text, forName: name) }
     }
 
+    /// Set in Xcode's scheme, to check that crash reports arrive. It's CueCard's name for it too.
+    static let canTestCrash = ProcessInfo.processInfo.environment["CRASHLYTICS_TEST_CRASH"] == "1"
+    static func crash() { fatalError("A crash on purpose") }
+
     // MARK: Visits
 
     private var wasOpened = false
@@ -143,7 +147,7 @@ extension Route {
         case .dismissed: .screen("put_away")
         case .privacy: .screen("privacy")
         case .acknowledgments: .screen("acknowledgments")
-        case .feedback(let kind): .screen(kind.screen)
+        case .feedback(let kind, _): .screen(kind.screen)
         }
     }
 }

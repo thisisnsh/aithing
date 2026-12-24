@@ -17,7 +17,7 @@ struct ChatPage: View {
                     if chat.isEmpty {
                         Button("Past chats", systemImage: "clock") { router.push(.chats) }.tipSpot(.askHistory)
                     } else {
-                        Button("New chat", systemImage: "square.and.pencil") { router.newChat(chat.conversation.model) }
+                        Button("New chat", systemImage: "square.and.pencil") { Usage.tap("new_chat", on: "chat"); router.newChat(chat.conversation.model) }
                     }
                 }
             }
@@ -27,6 +27,7 @@ struct ChatPage: View {
 
 private struct ChatContent: View {
     @Environment(Services.self) private var services
+    @Environment(Router.self) private var router
     @Bindable var chat: ChatModel
 
     var body: some View {
@@ -35,10 +36,7 @@ private struct ChatContent: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 18) {
                         ForEach(chat.messages) { message in
-                            MessageView(
-                                message: message, isWriting: message.id == chat.messages.last?.id && chat.activity != nil,
-                                missingAccounts: chat.missingAccounts[message.id] ?? [], rating: chat.ratings[message.id],
-                                rate: { chat.rate(message.id, isGood: $0, reason: $1) }) { chat.settle($0, in: message.id) }
+                            answer(message)
                         }
                         if let activity = chat.activity, activity != .writing { LoadingRow("\(label(activity))") }
                     }
@@ -55,6 +53,15 @@ private struct ChatContent: View {
         .task { await chat.load() }
         .sheet(item: $chat.review) { review in SendReview(request: review) { chat.approve($0, of: review) } }
         .sheet(item: $chat.thingRun) { run in SendReview(request: run.request) { chat.approve($0, of: run) } }
+    }
+
+    private func answer(_ message: ChatMessage) -> some View {
+        MessageView(
+            message: message, isWriting: message.id == chat.messages.last?.id && chat.activity != nil,
+            missingAccounts: chat.missingAccounts[message.id] ?? [], rating: chat.ratings[message.id],
+            rate: { chat.rate(message.id, isGood: $0, reason: $1) },
+            report: { router.push(.feedback(.problem, facts: chat.report(message.id))) }
+        ) { chat.settle($0, in: message.id) }
     }
 
     private func label(_ activity: ChatModel.Activity) -> String {
@@ -143,7 +150,7 @@ struct ChatsPage: View {
                     else { Text("No chat has these words.").font(.subheadline).foregroundStyle(.secondaryText) }
                 }
                 ForEach(chats) { chat in
-                    Button { router.showChat(chat) } label: {
+                    Button { Usage.tap("old_chat", on: "chats"); router.showChat(chat) } label: {
                         ItemRow(title: chat.title, detail: chat.updated.formatted(.relative(presentation: .named)))
                     }
                     .buttonStyle(.row)
@@ -160,6 +167,7 @@ struct ChatsPage: View {
     }
 
     private func delete(_ chat: Conversation) {
+        Usage.log(.dataDeleted("chat"))
         Task {
             do { try await services.library.deleteConversation(chat.id) } catch { return services.app.fail("The chat couldn’t be deleted.", error) }
             withAnimation { chats?.removeAll { $0.id == chat.id } }

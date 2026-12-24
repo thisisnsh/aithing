@@ -260,7 +260,10 @@ private struct TipOverlay: View {
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .topTrailing) {
-            Button("Close Tips", systemImage: "xmark") { queue = nil }
+            Button("Close Tips", systemImage: "xmark") {
+                Usage.tap("close_tips", on: "tips")
+                queue = nil
+            }
                 .labelStyle(.iconOnly).font(.footnote.weight(.semibold)).foregroundStyle(.secondaryText)
                 .frame(width: 44, height: 44).contentShape(.rect)
         }

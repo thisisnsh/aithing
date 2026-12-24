@@ -88,6 +88,7 @@ struct Composer: View {
                 Menu("Run a Thing", systemImage: "square.stack.3d.up") {
                     ForEach(things) { thing in
                         Button(thing.name, systemImage: thing.symbol) {
+                            Usage.tap("run_own_thing", on: "ask")
                             chat.send("Run \(thing.name)")
                             onSend()
                         }
@@ -95,7 +96,8 @@ struct Composer: View {
                 }
             }
             if chat.remote?.model.capabilities.contains(.webSearch) == true {
-                Toggle("Web Search", systemImage: "globe", isOn: $chat.usesWebSearch)
+                Toggle("Web Search", systemImage: "globe", isOn: Binding(
+                    get: { chat.usesWebSearch }, set: { isOn in Usage.tap(isOn ? "web_on" : "web_off", on: "ask"); chat.usesWebSearch = isOn }))
             }
         }
         .labelStyle(.iconOnly).font(.title3).foregroundStyle(.ink).frame(width: 44, height: 44).contentShape(.circle)
@@ -110,7 +112,7 @@ struct Composer: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(chat.attachments) { item in
-                        chip("Remove \(item.name)", remove: { chat.attachments.removeAll { $0.id == item.id } }) {
+                        chip("Remove \(item.name)", remove: { Usage.tap("remove_attachment", on: "ask"); chat.attachments.removeAll { $0.id == item.id } }) {
                             if let image = item.image.flatMap(UIImage.init) {
                                 Image(uiImage: image).resizable().scaledToFill().frame(width: 32, height: 32).clipShape(.rect(cornerRadius: 9)).accessibilityHidden(true)
                             } else { Image(systemName: "doc.text").accessibilityHidden(true) }
@@ -118,7 +120,7 @@ struct Composer: View {
                         }
                     }
                     if chat.usesWebSearch {
-                        chip("Turn off web search", remove: { chat.usesWebSearch = false }) {
+                        chip("Turn off web search", remove: { Usage.tap("web_off", on: "ask"); chat.usesWebSearch = false }) {
                             Image(systemName: "globe").accessibilityHidden(true)
                             Text("Web search")
                         }
@@ -189,9 +191,7 @@ struct ModelMenu: View {
                 }
                 ForEach(model.settings.providers.filter(\.isEnabled)) { provider in
                     ForEach(provider.models) { remote in
-                        choice(
-                            provider.modelID(remote), provider.models.count == 1 ? provider.name : remote.name,
-                            provider.environment == .cloud ? "\(provider.name). You approve what you attach." : "\(provider.name). Your server.", provider.environment.symbol)
+                        choice(provider.modelID(remote), provider.models.count == 1 ? provider.name : remote.name, detail(provider), provider.environment.symbol)
                     }
                 }
             }
@@ -221,10 +221,19 @@ struct ModelMenu: View {
         return remote.provider.models.count == 1 ? remote.provider.name : remote.model.name
     }
 
+    private func detail(_ provider: Provider) -> String {
+        provider.name + (provider.environment == .cloud ? ". You approve what you attach." : ". Your server.")
+    }
+
+    private func choose(_ id: ModelID?) {
+        Usage.tap("choose_model", on: "ask")
+        if chat.canSwitch(to: id) { chat.switchModel(to: id) } else { switching = .some(id) }
+    }
+
     private func choice(_ id: ModelID?, _ title: String, _ detail: String, _ symbol: String) -> some View {
         Toggle(isOn: Binding(
             get: { chat.conversation.model == id },
-            set: { _ in if chat.canSwitch(to: id) { chat.switchModel(to: id) } else { switching = .some(id) } })
+            set: { _ in choose(id) })
         ) {
             Text(title)
             Text(detail)

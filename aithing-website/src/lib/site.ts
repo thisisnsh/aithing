@@ -2,7 +2,7 @@ export const site = {
   name: 'AI Thing',
   url: 'https://aithing.dev',
   repo: 'https://github.com/thisisnsh/aithing',
-  email: 'help@aithing.dev',
+  email: 'support@aithing.dev',
 };
 
 /** Pages that aren't in a collection. Their social images are made from this list. */

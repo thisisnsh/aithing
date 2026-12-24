@@ -63,7 +63,7 @@ struct DeletionReview: View {
 
     @ViewBuilder private var shortcuts: some View {
         if !sharpest.isEmpty {
-            Button("Select all but the sharpest") { select(review.allButSharpest(sharpest, draft.targets)) }.buttonStyle(.soft)
+            Button("Select all but the sharpest") { Usage.tap("all_but_sharpest", on: "photo_review"); select(review.allButSharpest(sharpest, draft.targets)) }.buttonStyle(.soft)
         } else if !isGrouped {
             Button(draft.targets.count == items.count ? "Select none" : "Select all") { select(draft.targets.count == items.count ? [] : items) }.buttonStyle(.soft)
         }

@@ -28,8 +28,9 @@ struct ActivityPage: View {
         }
         .confirmationDialog("Clear the activity?", isPresented: $isClearing, titleVisibility: .visible) {
             Button("Clear", role: .destructive) {
+                Usage.log(.dataDeleted("activity"))
                 Task {
-                    do { try await services.library.deleteActivity() } catch { model.alert = error.localizedDescription }
+                    do { try await services.library.deleteActivity() } catch { model.fail(error) }
                     await load()
                 }
             }

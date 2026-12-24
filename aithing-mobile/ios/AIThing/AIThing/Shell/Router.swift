@@ -19,7 +19,7 @@ enum Route: Hashable {
     /// Someone it made a guess about.
     case person(Memory)
     case settings, models, speed, connections, knowledge, activity, dismissed, privacy, acknowledgments
-    case feedback(FeedbackKind)
+    case feedback(FeedbackKind, facts: String? = nil)
 }
 
 /// Where the user is. Things ask it to open something, and never each other.

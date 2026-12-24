@@ -70,6 +70,7 @@ final class MailInterface: ThingInterface {
 
     /// The user is done with it.
     func putAway(_ finding: MailFinding, _ data: ThingData) async {
+        Usage.tap("put_away_mail", on: "mail")
         settle(finding)
         if data.isWatched(.gmail) { await data.putAway(Clue.mail(finding.id)) }
     }

@@ -43,7 +43,7 @@ struct HomeView: View {
                 .accessibilityLabel("Menu")
             }
             ToolbarItem(placement: .principal) { ModelMenu(chat: router.chat).tipSpot(.homeModel) }
-            ToolbarItem(placement: .topBarTrailing) { Button("New Chat", systemImage: "square.and.pencil") { router.showNewChat() } }
+            ToolbarItem(placement: .topBarTrailing) { Button("New Chat", systemImage: "square.and.pencil") { Usage.tap("new_chat", on: "home"); router.showNewChat() } }
         }
         .tips(.home, isAvailable: router.isClear && router.path.isEmpty)
     }

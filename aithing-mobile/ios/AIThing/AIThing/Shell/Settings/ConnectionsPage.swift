@@ -72,10 +72,10 @@ private struct ChatGPTRow: View {
                 leading: RowSymbol("cloud")
             ) {
                 if isWorking { ProgressView() } else if account == nil {
-                    Button("Connect") { isConfirming = true }.buttonStyle(.soft).accessibilityLabel("Connect ChatGPT")
+                    Button("Connect") { Usage.tap("connect_chatgpt", on: "connections"); isConfirming = true }.buttonStyle(.soft).accessibilityLabel("Connect ChatGPT")
                 } else {
                     Menu("Options for ChatGPT", systemImage: "ellipsis") {
-                        Button("Manage Usage", systemImage: "arrow.up.forward") { openURL(ChatGPT.manageUsage) }
+                        Button("Manage Usage", systemImage: "arrow.up.forward") { Usage.tap("manage_usage", on: "connections"); openURL(ChatGPT.manageUsage) }
                         Button("Disconnect", role: .destructive, action: disconnect)
                     }
                     .labelStyle(.iconOnly).foregroundStyle(.ink).frame(minWidth: 44, minHeight: 44).contentShape(.rect)
@@ -221,6 +221,7 @@ private struct ServerEditor: View {
     private var enteredKey: String? { key.isEmpty ? nil : key }
 
     private func findModels() {
+        Usage.tap("find_models", on: "server")
         guard let (url, _) = try? checked.get() else { return }
         provider.baseURL = url
         isWorking = true
@@ -237,6 +238,7 @@ private struct ServerEditor: View {
     }
 
     private func save() {
+        Usage.tap("save_server", on: "server")
         guard let (url, _) = try? checked.get() else { return }
         do {
             // A key belongs to the server it was entered for.

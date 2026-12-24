@@ -318,6 +318,11 @@ final class AppModel {
         Usage.log(.problem(UsageWord(stringLiteral: file), UsageWord(error)))
     }
 
+    func fail(_ error: any Error, in file: StaticString = #fileID) {
+        alert = error.localizedDescription
+        Usage.log(.problem(UsageWord(stringLiteral: file), UsageWord(error)))
+    }
+
     // MARK: Providers
 
     func saveProvider(_ provider: Provider) {

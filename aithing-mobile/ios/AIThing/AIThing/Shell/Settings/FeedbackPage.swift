@@ -32,7 +32,7 @@ enum FeedbackKind: Hashable {
     fileprivate var detail: String {
         switch self {
         case .feedback: "What do you like, and what gets in your way?"
-        case .problem: "What happened, and what did you expect?"
+        case .problem: "The first answer is enough. The others help to find it."
         case .idea: "What should AI Thing do for you?"
         }
     }
@@ -52,14 +52,22 @@ struct FeedbackPage: View {
     @Environment(\.openURL) private var openURL
     @Environment(Router.self) private var router
     let kind: FeedbackKind
+    /// What a bad answer was like, in numbers. Never the question or the answer.
+    var facts: String?
     @State private var text = ""
+    @State private var expected = ""
+    @State private var steps = ""
     @State private var thing: ThingID?
     @State private var hasNoMail = false
 
     var body: some View {
         Page(title: kind.title, detail: kind.detail) {
             VStack(alignment: .leading, spacing: 0) {
-                TextField("Write it here", text: $text, axis: .vertical).lineLimit(5...14).padding(.vertical, 14).field()
+                if kind == .problem {
+                    question("What happened?", "Write it here", $text)
+                    question("What did you expect?", "If it isn’t clear", $expected)
+                    question("How can we make it happen too?", "What you tapped, step by step", $steps)
+                } else { field("Write it here", $text, lines: 5) }
                 GroupTitle("What is it about?")
                 CardGroup {
                     Menu {
@@ -70,10 +78,10 @@ struct FeedbackPage: View {
                     } label: { LinkRow(title: "About", value: topic) }.buttonStyle(.plain).accessibilityValue(topic)
                 }
                 GroupTitle("Also in the email")
-                Text(Self.device).font(.subheadline).foregroundStyle(.secondaryText)
+                Text(also).font(.subheadline).foregroundStyle(.secondaryText)
                 Note("Nothing else is added. You can change the email before you send it.")
                 if hasNoMail {
-                    Problem("There is no mail app on this iPhone. Copy the text and send it to help@aithing.dev.").padding(.top, 14)
+                    Problem("There is no mail app on this iPhone. Copy the text and send it to \(AppLinks.address).").padding(.top, 14)
                     Button("Copy Text") {
                         UIPasteboard.general.string = message
                         router.toast = Toast(text: "Copied")
@@ -84,11 +92,25 @@ struct FeedbackPage: View {
         } bottom: {
             Button("Write Email", action: write).buttonStyle(.main).disabled(text.allSatisfy(\.isWhitespace))
         }
-        .onAppear { Usage.log(.feedback(kind.word, "opened")) }
+        .onAppear { Usage.log(.feedback(kind.word, "opened", isAboutAnswer: facts != nil)) }
+    }
+
+    @ViewBuilder private func question(_ title: LocalizedStringKey, _ hint: LocalizedStringKey, _ text: Binding<String>) -> some View {
+        GroupTitle(title)
+        field(hint, text, lines: 2).accessibilityLabel(Text(title))
+    }
+
+    private func field(_ hint: LocalizedStringKey, _ text: Binding<String>, lines: Int) -> some View {
+        TextField(hint, text: text, axis: .vertical).lineLimit(lines...14).padding(.vertical, 14).field()
     }
 
     private var topic: String { thing.flatMap { Things.registry.contract($0)?.name } ?? "AI Thing in general" }
-    private var message: String { "\(text)\n\nAbout: \(topic)\n\(Self.device)" }
+    private var also: String { [facts, Self.device].compactMap(\.self).joined(separator: "\n") }
+    private var message: String {
+        func part(_ title: String, _ text: String) -> String? { text.allSatisfy(\.isWhitespace) ? nil : "\(title)\n\(text)" }
+        let written = kind == .problem ? [part("What happened:", text), part("What I expected:", expected), part("Steps:", steps)].compactMap(\.self).joined(separator: "\n\n") : text
+        return "\(written)\n\nAbout: \(topic)\n\(also)"
+    }
 
     static let device: String = {
         var system = utsname()
@@ -102,11 +124,11 @@ struct FeedbackPage: View {
         guard let link = AppLinks.email(subject: kind.subject, body: message) else { return }
         openURL(link) { isOpen in
             hasNoMail = !isOpen
-            if isOpen { Usage.log(.feedback(kind.word, "sent", topic: UsageWord(thing))) }
+            if isOpen { Usage.log(.feedback(kind.word, "sent", topic: UsageWord(thing), isAboutAnswer: facts != nil)) }
         }
     }
 }
 
 #Preview("Feedback") { NavigationStack { FeedbackPage(kind: .feedback) }.previewed() }
 #Preview("Idea, dark") { NavigationStack { FeedbackPage(kind: .idea) }.previewed().preferredColorScheme(.dark) }
-#Preview("Problem, large text") { NavigationStack { FeedbackPage(kind: .problem) }.previewed().dynamicTypeSize(.accessibility2) }
+#Preview("Problem, large text") { NavigationStack { FeedbackPage(kind: .problem, facts: "Answer from a small model, 12 seconds, 4 sources. It missed something.") }.previewed().dynamicTypeSize(.accessibility2) }

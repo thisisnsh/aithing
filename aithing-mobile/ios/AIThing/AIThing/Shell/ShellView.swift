@@ -72,7 +72,7 @@ private struct RouteView: View {
         case .activity: ActivityPage()
         case .privacy: PrivacyPage()
         case .acknowledgments: AcknowledgmentsPage()
-        case .feedback(let kind): FeedbackPage(kind: kind)
+        case .feedback(let kind, let facts): FeedbackPage(kind: kind, facts: facts)
         }
     }
 }

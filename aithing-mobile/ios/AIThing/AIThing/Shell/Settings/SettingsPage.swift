@@ -34,20 +34,31 @@ struct SettingsPage: View {
                 }
             }
             .padding(.top, 24)
+            if Usage.canTestCrash {
+                Button("Crash Now", action: Usage.crash).buttonStyle(.softDelete).padding(.top, 24)
+                Note("For checking that crash reports arrive.")
+            }
             CardGroup {
                 Button {
                     Usage.tap("replay_tips", on: "settings")
                     model.update { $0.seenTips = [] }
                     router.path = []
                 } label: { LinkRow(title: "Replay tips", hasChevron: false) }.buttonStyle(.row).accessibilityHint("Goes to Home and shows them again")
-                Link(destination: AppLinks.privacyPolicy) { LinkRow(title: "Privacy policy", hasChevron: false) }
-                Link(destination: AppLinks.source) { LinkRow(title: "Source code", hasChevron: false) }
+                web("Privacy policy", AppLinks.privacyPolicy, "privacy_policy")
+                web("Source code", AppLinks.source, "source_code")
                 link("Acknowledgments", nil, .acknowledgments)
             }
             .buttonStyle(.row).padding(.top, 24)
             Text("Free and open source, version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "–")")
                 .font(.footnote).foregroundStyle(.secondaryText).frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.top, 22)
         }
+    }
+
+    private func web(_ title: String, _ url: URL, _ word: UsageWord) -> some View {
+        Button {
+            Usage.tap(word, on: "settings")
+            openURL(url)
+        } label: { LinkRow(title: title, hasChevron: false) }.buttonStyle(.row).accessibilityHint("Opens the browser")
     }
 
     private func link(_ title: String, _ value: String?, _ route: Route) -> some View {
@@ -122,7 +133,7 @@ struct AcknowledgmentsPage: View {
     ]
 
     var body: some View {
-        Page(title: "Acknowledgments", detail: "AI Thing is free software under the GNU General Public License, version 3.") {
+        Page(title: "Acknowledgments", detail: "AI Thing is free software under the GNU General Public License, version 3, with an exception for Google Analytics.") {
             CardGroup { ForEach(items, id: \.name) { item in Link(destination: URL(string: item.url)!) { ItemRow(title: item.name, detail: item.license) }.buttonStyle(.row) } }
             Note("Each model lists its own license.")
         }

@@ -48,6 +48,7 @@ struct Initials: View {
 
 /// Addresses, numbers and the birthday. Tapping one writes or calls.
 struct ContactDetails: View {
+    @Environment(\.openURL) private var openURL
     let person: Person
 
     var body: some View {
@@ -66,7 +67,10 @@ struct ContactDetails: View {
 
     @ViewBuilder private func line(symbol: String, _ line: Person.Line, link: String, hint: LocalizedStringKey) -> some View {
         if let url = URL(string: link) {
-            Link(destination: url) { row(symbol: symbol, line.value, line.label) }.buttonStyle(.row).accessibilityHint(hint)
+            Button {
+                Usage.tap(url.scheme == "tel" ? "call" : "write_mail", on: "contact")
+                openURL(url)
+            } label: { row(symbol: symbol, line.value, line.label) }.buttonStyle(.row).accessibilityRemoveTraits(.isButton).accessibilityAddTraits(.isLink).accessibilityHint(hint)
         } else { row(symbol: symbol, line.value, line.label) }
     }
 

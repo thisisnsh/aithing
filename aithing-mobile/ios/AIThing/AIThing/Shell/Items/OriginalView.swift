@@ -36,6 +36,7 @@ struct OriginalView: View {
 
 /// What is known about an item in an account, and the way to it.
 struct AccountItem: View {
+    @Environment(\.openURL) private var openURL
     let item: Resource
 
     private var facts: [(name: String, value: String)] {
@@ -67,7 +68,10 @@ struct AccountItem: View {
             }
         } bottom: {
             if let url = item.details["url"].flatMap(URL.init) {
-                Link(destination: url) { Text("Open in \(item.reference.source.name)") }.buttonStyle(.main)
+                Button("Open in \(item.reference.source.name)") {
+                    Usage.tap("open_in_other_app", on: "item")
+                    openURL(url)
+                }.buttonStyle(.main)
             }
         }
     }

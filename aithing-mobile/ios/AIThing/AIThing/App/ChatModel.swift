@@ -18,6 +18,8 @@ final class ChatModel {
     private(set) var activity: Activity?
     /// What the user thinks of answers. Not saved.
     private(set) var ratings: [ChatMessage.ID: Bool] = [:]
+    /// How each answer went, in numbers, for a report about it. Not saved.
+    private var facts: [ChatMessage.ID: String] = [:]
     /// Accounts that couldn't be read for an answer, if there are several. Not saved.
     private(set) var missingAccounts: [ChatMessage.ID: [String]] = [:]
     /// Items the user chose to include. They stay with the conversation until removed,
@@ -125,7 +127,13 @@ final class ChatModel {
         if isGood { services.app.wentWell() }
     }
 
+    /// What a report about an answer says. Never the question or the answer.
+    func report(_ id: ChatMessage.ID) -> String { facts[id] ?? "An answer from an earlier chat." }
+
     private func count(_ reply: ChatMessage, _ start: Date, wasStopped: Bool) {
+        let sources = reply.evidence.count == 1 ? "1 source" : "\(reply.evidence.count) sources"
+        let model = local == nil && remote == nil ? "Answer without a model" : "Answer from \(usageModel.text)"
+        facts[reply.id] = "\(model), \(Int(Date.now.timeIntervalSince(start))) seconds, \(sources)."
         let isEmpty = reply.evidence.isEmpty && remote == nil && (local == nil || reply.text.isEmpty)
         Usage.log(.answerFinished(
             wasStopped ? "stopped" : reply.failure != nil ? "failed" : isEmpty ? "nothing_found" : "answered", model: usageModel,

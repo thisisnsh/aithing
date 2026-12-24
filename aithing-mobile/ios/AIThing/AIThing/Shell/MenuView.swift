@@ -95,7 +95,7 @@ struct MenuList: View {
                 }
                 .buttonStyle(.glass)
                 Spacer()
-                Button("New Chat", systemImage: "square.and.pencil") { newChat() }
+                Button("New Chat", systemImage: "square.and.pencil") { Usage.tap("new_chat", on: "menu"); newChat() }
                     .labelStyle(.iconOnly).font(.body.weight(.medium)).frame(width: 46, height: 46).contentShape(.circle)
                     .buttonStyle(.row).glassEffect(.regular.interactive(), in: .circle)
             }

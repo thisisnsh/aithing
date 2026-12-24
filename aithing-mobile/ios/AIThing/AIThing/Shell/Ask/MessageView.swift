@@ -15,6 +15,7 @@ struct MessageView: View {
     var rating: Bool?
     /// Nil where an answer can't be rated.
     var rate: ((Bool, UsageWord?) -> Void)?
+    var report: () -> Void = {}
     /// A change was made, so it isn't offered again.
     var settle: (CustomThing.Change) -> Void = { _ in }
 
@@ -60,7 +61,7 @@ struct MessageView: View {
                         button: changes == 0 ? "Open" : "Review") { router.push(.ownThing(thing.id)) }
                 }
                 if let line { Text(line).font(.footnote).foregroundStyle(.secondaryText).fixedSize(horizontal: false, vertical: true) }
-                if let rate, !message.text.isEmpty, message.failure == nil, model.settings.sharesUsage { RatingButtons(rating: rating, rate: rate).padding(.top, -8) }
+                if let rate, !message.text.isEmpty, message.failure == nil, model.settings.sharesUsage { RatingButtons(rating: rating, rate: rate, report: report).padding(.top, -8) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -98,23 +99,28 @@ struct MessageView: View {
 private struct RatingButtons: View {
     let rating: Bool?
     let rate: (Bool, UsageWord?) -> Void
+    let report: () -> Void
 
     var body: some View {
         HStack(spacing: 0) {
-            Button("Good answer", systemImage: rating == true ? "hand.thumbsup.fill" : "hand.thumbsup") { rate(true, nil) }
-                .frame(width: 44, height: 44).contentShape(.rect).accessibilityAddTraits(rating == true ? .isSelected : [])
-            Menu("Bad answer", systemImage: rating == false ? "hand.thumbsdown.fill" : "hand.thumbsdown") {
-                Button("It’s wrong") { rate(false, "wrong") }
-                Button("It missed something") { rate(false, "missed") }
-                Button("Not what I asked") { rate(false, "off_topic") }
-                Button("Too slow") { rate(false, "slow") }
-                Button("Something else") { rate(false, "other") }
+            Group {
+                Button("Good answer", systemImage: rating == true ? "hand.thumbsup.fill" : "hand.thumbsup") { rate(true, nil) }
+                    .frame(width: 44, height: 44).contentShape(.rect).accessibilityAddTraits(rating == true ? .isSelected : [])
+                Menu("Bad answer", systemImage: rating == false ? "hand.thumbsdown.fill" : "hand.thumbsdown") {
+                    Button("It’s wrong") { rate(false, "wrong") }
+                    Button("It missed something") { rate(false, "missed") }
+                    Button("Not what I asked") { rate(false, "off_topic") }
+                    Button("Too slow") { rate(false, "slow") }
+                    Button("Something else") { rate(false, "other") }
+                }
+                .frame(width: 44, height: 44).contentShape(.rect).accessibilityAddTraits(rating == false ? .isSelected : [])
             }
-            .frame(width: 44, height: 44).contentShape(.rect).accessibilityAddTraits(rating == false ? .isSelected : [])
-            if rating != nil { Text("Thanks").font(.footnote).padding(.leading, 6) }
+            .disabled(rating != nil)
+            if rating == true { Text("Thanks").font(.footnote).padding(.leading, 6) }
+            if rating == false { Button("Tell Us More", action: report).labelStyle(.titleOnly).font(.footnote.weight(.semibold)).padding(.leading, 6).frame(minHeight: 44).contentShape(.rect) }
         }
         .labelStyle(.iconOnly).font(.subheadline).foregroundStyle(.secondaryText).buttonStyle(.plain)
-        .padding(.leading, -12).disabled(rating != nil)
+        .padding(.leading, -12)
     }
 }
 

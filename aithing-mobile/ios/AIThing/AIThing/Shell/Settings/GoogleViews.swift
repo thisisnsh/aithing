@@ -207,6 +207,7 @@ struct GoogleConnectView: View {
     }
 
     private func connect() {
+        Usage.tap("connect_google", on: "connect")
         guard let client else { return }
         isWorking = true
         problem = nil

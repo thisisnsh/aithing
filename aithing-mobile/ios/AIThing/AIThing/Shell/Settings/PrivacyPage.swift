@@ -90,6 +90,7 @@ struct PrivacyPage: View {
             } label: { LinkRow(title: "Keep chats for", value: period(model.settings.historyDays)) }
                 .buttonStyle(.plain).accessibilityValue(period(model.settings.historyDays))
             ShareLink(item: PersonalExport(library: services.library), preview: SharePreview("AI Thing Data")) { LinkRow(title: "Export My Data") }.buttonStyle(.row)
+                .simultaneousGesture(TapGesture().onEnded { Usage.tap("export", on: "privacy") })
             Button { asking = .rebuild } label: { LinkRow(title: "Rebuild the Index", hasChevron: false) }.buttonStyle(.row)
             destructive("Delete All Chats", .chats)
             destructive("Erase All App Data", .everything)

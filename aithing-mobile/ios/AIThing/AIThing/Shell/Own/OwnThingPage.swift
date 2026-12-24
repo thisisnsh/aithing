@@ -100,12 +100,17 @@ struct OwnThing: View {
                             await services.settle(change, of: thing.id)
                         }
                     }
-                    .contextMenu { Button("Not Now", systemImage: "hand.thumbsdown") { Task { await services.settle(change, of: thing.id) } } }
-                    .accessibilityAction(named: "Not now") { Task { await services.settle(change, of: thing.id) } }
+                    .contextMenu { Button("Not Now", systemImage: "hand.thumbsdown") { putAway(change) } }
+                    .accessibilityAction(named: "Not now") { putAway(change) }
                 }
             }
             Note("Nothing changes until you approve it.")
         }
+    }
+
+    private func putAway(_ change: CustomThing.Change) {
+        Usage.tap("put_away_change", on: "own_thing")
+        Task { await services.settle(change, of: thing.id) }
     }
 
     private func run() {
@@ -116,7 +121,7 @@ struct OwnThing: View {
             }
             isPreparing = true
             defer { isPreparing = false }
-            do { review = try await services.prepare(thing) } catch { model.alert = error.localizedDescription }
+            do { review = try await services.prepare(thing) } catch { model.fail(error) }
         }
     }
 
@@ -124,7 +129,7 @@ struct OwnThing: View {
         var changed = thing
         change(&changed)
         let saved = changed
-        Task { do { try await services.save(saved) } catch { model.alert = error.localizedDescription } }
+        Task { do { try await services.save(saved) } catch { model.fail(error) } }
     }
 }
 
