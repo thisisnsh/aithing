@@ -21,7 +21,8 @@ enum ThingPlace {
     case review
     /// The card for an item below an answer.
     case source
-    /// A block in the result of one of the user's own Things.
+    /// What a feature found for one of the user's own Things. Without a design, items become
+    /// rows and suggestions look as they do on Home.
     case result
     /// Part of a page of another Thing, which asked for it by feature.
     case borrowed

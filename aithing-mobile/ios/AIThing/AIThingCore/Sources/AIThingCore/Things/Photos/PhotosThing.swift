@@ -28,17 +28,20 @@ public struct PhotosThing: ThingModule {
         ThingFeature(id: .findPhotos, name: "Find photos", symbol: "magnifyingglass", sources: [.photos], work: .search),
         ThingFeature(
             id: .duplicatePhotos, name: "Identical copies", symbol: "square.on.square", sources: [.photos],
-            work: .suggestions([.duplicatePhotos]), subject: "removing duplicate photos"),
+            work: .suggestions([.duplicatePhotos]), subject: "removing duplicate photos",
+            phrases: #"\b(duplicate|identical)\b.{0,30}\b(photo|picture|image)s?\b|\b(photo|picture|image)s?\b.{0,30}\b(duplicates?|copies)\b"#),
         ThingFeature(
             id: .similarPhotos, name: "Similar photos", symbol: "photo.stack", sources: [.photos],
-            work: .suggestions([.similarPhotos]), subject: "tidying similar photos"),
+            work: .suggestions([.similarPhotos]), subject: "tidying similar photos",
+            phrases: #"\b(similar|look-?alike|alike)\b.{0,30}\b(photo|picture|shot)s?\b|\b(photo|picture|shot)s?\b.{0,30}\b(similar|alike)\b"#),
         ThingFeature(
             id: .blurryPhotos, name: "Blurry photos", symbol: "camera.metering.unknown", sources: [.photos],
-            work: .suggestions([.blurryPhotos])),
+            work: .suggestions([.blurryPhotos]), phrases: #"\bblurr?(y|ed)\b"#),
         ThingFeature(
             id: .albums, name: "Albums", symbol: "rectangle.stack", sources: [.photos], work: .suggestions([.album]), subject: "photo albums"),
         ThingFeature(
-            id: .screenshots, name: "Screenshots", symbol: "camera.viewfinder", sources: [.photos], work: .suggestions([.screenshots])),
+            id: .screenshots, name: "Screenshots", symbol: "camera.viewfinder", sources: [.photos], work: .suggestions([.screenshots]),
+            settings: [.choice(name: "Type", ScreenshotCategory.allCases.map { .init(id: $0.rawValue, name: $0.name) }), .period]),
     ]
 
     public let tools = [
@@ -52,6 +55,21 @@ public struct PhotosThing: ThingModule {
                        parameters: ["photos": .init(.strings)],
                        approval: ApprovalLabel { $0 == 0 ? "Select Photos to Delete" : $0 == 1 ? "Delete 1 Photo" : "Delete \($0) Photos" }),
     ]
+
+    /// Screenshots of one type, or all, newest first.
+    public func found(by picked: CustomThing.Feature, in context: FeatureContext) async throws -> [SearchHit]? {
+        guard picked.feature == .screenshots else { return nil }
+        let start = picked.days.map { context.now.addingTimeInterval(-Double($0) * 86_400) } ?? .distantPast
+        let shots = try await context.items.resources(.photos).filter { $0.kind == .screenshot && $0.created ?? .distantPast >= start }
+            .sorted { $0.created ?? .distantPast > $1.created ?? .distantPast }
+        var found: [SearchHit] = []
+        for shot in shots where found.count < context.limit {
+            let text = try await context.items.text(of: shot, limit: 4_000)
+            guard picked.choice == nil || ScreenshotCategory(text: text).rawValue == picked.choice else { continue }
+            found.append(SearchHit(resource: shot, excerpt: String(text.prefix(600)), score: 0, similarity: nil, matchedKeywords: false))
+        }
+        return found
+    }
 
     /// Albums made from an event need events, which the context has only if the user allowed them.
     public func suggestions(from context: SuggestionContext) async throws -> [Suggestion] {

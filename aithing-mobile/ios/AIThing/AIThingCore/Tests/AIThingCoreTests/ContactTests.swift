@@ -96,7 +96,7 @@ private func event(_ guests: [Guest]) -> Resource {
     }
 
     @Test func contactsStayOnTheIPhone() {
-        var thing = CustomThing(name: "N", instructions: "I", steps: [.init(source: .contacts, query: "ana")])
+        var thing = CustomThing(name: "N", instructions: "I", features: [.search(.contacts, "ana")])
         #expect(throws: Never.self) { try thing.validate(things: appThings) }
         thing.environment = .cloud
         #expect(throws: CustomThing.Problem.neverLeaves(.contacts)) { try thing.validate(things: appThings) }

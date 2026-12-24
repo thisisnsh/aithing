@@ -47,6 +47,22 @@ struct AgendaSection: View {
     }
 }
 
+/// Some events, by day.
+struct AgendaList: View {
+    let events: [Resource]
+    let data: ThingData
+
+    var body: some View {
+        let sorted = events.sorted { $0.created ?? .distantFuture < $1.created ?? .distantFuture }
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(sorted.enumerated()), id: \.element.id) { index, event in
+                let isSameDay = index > 0 && sorted[index - 1].created.map { day in event.created.map { Calendar.current.isDate(day, inSameDayAs: $0) } ?? false } ?? false
+                AgendaRow(event: event, day: isSameDay ? nil : event.created, account: data.accountName(of: event.reference))
+            }
+        }
+    }
+}
+
 struct AgendaRow: View {
     @Environment(Router.self) private var router
     @ScaledMetric(relativeTo: .title2) private var dayWidth = 44.0

@@ -61,14 +61,7 @@ struct MessageView: View {
     }
 
     private var formatted: AttributedString {
-        guard var text = try? AttributedString(
-            markdown: message.text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
-        else { return AttributedString(message.text) }
-        // An email could talk the model into a link that carries what it read elsewhere.
-        // The sources are listed below the answer, so it needs no links of its own.
-        if message.environment == .onDevice { text.link = nil }
-        guard message.provider == nil else { return text }
-        return Citation.replacing(in: text, sources: message.evidence.count) { numbers in
+        AnswerText.formatted(message.text, isOnDevice: message.environment == .onDevice, sources: message.provider == nil ? message.evidence.count : 0) { numbers in
             var mark = AttributedString("\u{00A0}" + numbers.map(String.init).joined(separator: "\u{202F}"))
             mark.font = .footnote.weight(.semibold)
             mark.foregroundColor = .secondary
@@ -92,6 +85,22 @@ struct MessageView: View {
             parts.append(message.evidence.isEmpty ? "Answers can be wrong." : "Answers can be wrong, so check the sources.")
         }
         return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+}
+
+/// What a model wrote, ready to show.
+enum AnswerText {
+    /// `mark` draws the numbers of the sources, which are left out without it.
+    static func formatted(
+        _ written: String, isOnDevice: Bool, sources: Int, mark: ([Int]) -> AttributedString = { _ in AttributedString() }
+    ) -> AttributedString {
+        guard var text = try? AttributedString(
+            markdown: written, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
+        else { return AttributedString(written) }
+        // An email could talk the model into a link that carries what it read elsewhere.
+        // The sources are listed below the answer, so it needs no links of its own.
+        if isOnDevice { text.link = nil }
+        return sources == 0 ? text : Citation.replacing(in: text, sources: sources, mark: mark)
     }
 }
 

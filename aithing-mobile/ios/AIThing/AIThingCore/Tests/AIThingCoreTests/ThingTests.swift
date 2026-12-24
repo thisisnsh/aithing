@@ -39,8 +39,8 @@ private final class Writer: LanguageModel, @unchecked Sendable {
 private let now = Engine.date("2026-12-24")!
 private let cloud = ModelDestination(providerID: "p", environment: .cloud)
 
-private func thing(_ steps: [CustomThing.Step] = [.init(source: .files, query: "lease")], _ change: (inout CustomThing) -> Void = { _ in }) -> CustomThing {
-    var thing = CustomThing(name: "Home", instructions: "Summarize", steps: steps)
+private func thing(_ features: [CustomThing.Feature] = [.search(.files, "lease")], _ change: (inout CustomThing) -> Void = { _ in }) -> CustomThing {
+    var thing = CustomThing(name: "Home", instructions: "Summarize", features: features)
     change(&thing)
     return thing
 }
@@ -57,18 +57,18 @@ private func filled() async throws -> Library {
 @Suite struct ThingRuleTests {
     @Test func aModelElsewhereNeedsAPersonAndNoGoogle() throws {
         try thing([]) { $0.environment = .cloud }.validate(things: appThings)
-        #expect(throws: CustomThing.Problem.noSteps) { try thing([]).validate(things: appThings) }
+        #expect(throws: CustomThing.Problem.noFeatures) { try thing([]).validate(things: appThings) }
         for trigger in [CustomThing.Trigger.daily, .sourceChange] {
             #expect(throws: CustomThing.Problem.needsPerson) { try thing { $0.environment = .selfHosted; $0.trigger = trigger }.validate(things: appThings) }
         }
         for source in SourceKind.google {
             #expect(throws: CustomThing.Problem.neverLeaves(source)) {
-                try thing([.init(source: source, query: "x")]) { $0.environment = .cloud }.validate(things: appThings)
+                try thing([.search(source, "x")]) { $0.environment = .cloud }.validate(things: appThings)
             }
         }
-        #expect(throws: CustomThing.Problem.needsSearch(.newAlbum, .photos)) { try thing { $0.proposals = [.newAlbum] }.validate(things: appThings) }
+        #expect(throws: CustomThing.Problem.needsFeature(.newAlbum, .photos)) { try thing { $0.proposals = [.newAlbum] }.validate(things: appThings) }
         try thing { $0.proposals = [.addEvent, .renameFile, .moveFile] }.validate(things: appThings)
-        #expect(throws: CustomThing.Problem.unsupportedVersion) { try thing { $0.version = 3 }.validate(things: appThings) }
+        #expect(throws: CustomThing.Problem.unsupportedVersion) { try thing { $0.version = 4 }.validate(things: appThings) }
     }
 
     @Test func olderThingsStillOpen() async throws {
@@ -179,7 +179,7 @@ private func filled() async throws -> Library {
     private func changes(
         _ json: String, _ proposals: Set<CustomThing.Proposal>, albums: [PhotoAlbum] = [], sources: [SourceKind] = [.files]
     ) async throws -> [CustomThing.Change] {
-        let thing = thing(sources.map { .init(source: $0, query: "lease") }) { $0.proposals = proposals }
+        let thing = thing(sources.map { .search($0, "lease") }) { $0.proposals = proposals }
         return try await Engine(library: try await filled()).run(
             thing, scope: fullScope, model: Writer(json: json), embedder: nil, albums: albums, now: now).changes ?? []
     }
@@ -229,7 +229,7 @@ private func filled() async throws -> Library {
             {"source":"files","query":" "},{"source":"moon","query":"x"}],"instructions":"List my week","runs":"daily","changes":["addEvent","newAlbum","erase"]}
             """))
         try thing.validate(things: appThings)
-        #expect(thing.steps == [.init(source: .nativeCalendar, query: "events", days: 7)])
+        #expect(thing.summary == [#"calendar.upcoming events 7 ["nativeCalendar"]"#])
         #expect(thing.trigger == .daily && thing.symbol == "briefcase" && thing.proposals == [.addEvent] && thing.purpose == "Each morning, my week")
         #expect(thing.environment == .onDevice)
     }
@@ -243,7 +243,7 @@ private func filled() async throws -> Library {
                 "instructions":"Add up","runs":"daily","changes":[]}
                 """)))
         try thing.validate(things: appThings)
-        #expect(thing.steps == [.init(source: .files, query: "receipts"), .init(source: .photos, query: "receipts", days: 30)])
+        #expect(thing.summary == [#"files.find receipts 0 ["files"]"#, #"photos.find receipts 30 ["photos"]"#])
         #expect(thing.trigger == .manual && thing.proposals == [.newAlbum])
     }
 

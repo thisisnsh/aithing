@@ -24,7 +24,8 @@ public struct FilesThing: ThingModule {
     public let features = [
         ThingFeature(id: .findFiles, name: "Find files", symbol: "magnifyingglass", sources: [.files, .googleDrive], work: .search),
         ThingFeature(
-            id: .duplicateFiles, name: "Identical files", symbol: "doc.on.doc", sources: [.files], work: .suggestions([.duplicateFiles])),
+            id: .duplicateFiles, name: "Identical files", symbol: "doc.on.doc", sources: [.files], work: .suggestions([.duplicateFiles]),
+            phrases: #"\b(duplicate|identical)\b.{0,30}\b(file|document|pdf)s?\b|\b(file|document|pdf)s?\b.{0,30}\b(duplicates?|copies)\b"#),
         ThingFeature(
             id: .fileNames, name: "Better names", symbol: "pencil", sources: [.files], work: .suggestions([.fileName]),
             subject: "clearer file names"),

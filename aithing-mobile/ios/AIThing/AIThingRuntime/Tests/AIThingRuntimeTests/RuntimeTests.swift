@@ -244,10 +244,12 @@ struct RuntimeTests {
             "Find receipts in my screenshots from the last month, add up what I spent and put them in an album",
             "Look through my email for bills and add their due dates to my calendar",
             "Whenever I add new files, suggest clearer names for scans",
+            "Every day, show me identical photos and blurry ones",
+            "Tell me whose birthday is next and find photos of cake",
         ] {
             let thing = try #require(try await engine.draftThing(from: text, scope: scope, model: language(model)))
             print("DRAFT \(model)\n  \(text)\n  \(thing.name) [\(thing.symbol)] \(thing.trigger) \(thing.proposals.map(\.rawValue))")
-            for step in thing.steps { print("   - \(step.source) “\(step.query)” \(step.days ?? 0)") }
+            for step in thing.features { print("   - \(step.feature.rawValue) “\(step.words)” \(step.days ?? 0)") }
             print("   > \(thing.instructions)")
         }
     }
@@ -260,7 +262,7 @@ struct RuntimeTests {
         try await library.index(file, chunks: [IndexedChunk(text: "Passport renewal appointment. Bring your old passport. March 3, \(year) at 10:30 AM, City Hall.")], space: nil)
         let thing = CustomThing(
             name: "Passport", instructions: "Tell me when my passport appointment is, add it to my calendar and give the scan a clear name",
-            steps: [.init(source: .files, query: "passport")])
+            features: [CustomThing.Feature(.findFiles, words: "passport")])
         var asking = thing
         asking.proposals = [.renameFile, .addEvent]
         let run = try await Engine(library: library).run(asking, scope: scope, model: language(model), embedder: nil)

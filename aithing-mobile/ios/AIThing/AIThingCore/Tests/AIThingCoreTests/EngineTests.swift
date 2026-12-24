@@ -138,7 +138,7 @@ private final class ScriptedModel: LanguageModel, @unchecked Sendable {
     @Test func customThingStaysInItsSources() async throws {
         let library = try await library()
         let engine = Engine(library: library)
-        var thing = CustomThing(name: "Rent", instructions: "Summarize", steps: [.init(source: .files, query: "rent")])
+        var thing = CustomThing(name: "Rent", instructions: "Summarize", features: [.search(.files, "rent")])
         let run = try await engine.run(thing, scope: fullScope, model: ScriptedModel(), embedder: nil)
         #expect(run.evidence.map(\.identifier) == ["lease"])
         #expect(try await library.activity().first?.kind == .workflow)
@@ -147,7 +147,7 @@ private final class ScriptedModel: LanguageModel, @unchecked Sendable {
         await #expect(throws: EngineError.plan(.sourceNotAuthorized(.files))) {
             try await engine.run(thing, scope: noFiles, model: nil, embedder: nil)
         }
-        thing.steps = [.init(source: .gmail, query: "x")]
+        thing.features = [.search(.gmail, "x")]
         thing.trigger = .daily
         await #expect(throws: EngineError.customThing(.needsManualRun(.gmail))) {
             try await engine.run(thing, scope: fullScope, model: nil, embedder: nil)

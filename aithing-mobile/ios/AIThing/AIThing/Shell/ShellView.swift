@@ -49,8 +49,8 @@ private struct RouteView: View {
         case .dismissed: DismissedPage()
         case .thing(let id): if let thing = Things.registry.contract(id) { ThingPage(thing: thing) }
         case .part(let id, let name): Things.interface(id)?.part(name, ThingData(services, thing: id))
-        case .ownThing(let id): CustomThingView(id: id)
-        case .editor(let thing): CustomThingEditor(thing: thing)
+        case .ownThing(let id): OwnThingPage(id: id)
+        case .editor(let thing): ThingEditor(thing: thing)
         case .chat: ChatPage()
         case .chats: ChatsPage()
         case .settings: SettingsView()

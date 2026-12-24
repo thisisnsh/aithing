@@ -22,17 +22,19 @@ public struct CalendarThing: ThingModule {
         summary: "What’s next, and what to bring", sources: [.nativeCalendar, .googleCalendar, .googleTasks])
 
     public let features = [
-        ThingFeature(id: .upcomingEvents, name: "Upcoming events", symbol: "calendar", sources: [.nativeCalendar, .googleCalendar], work: .search),
-        ThingFeature(id: .tasks, name: "Tasks", symbol: "checklist", sources: [.googleTasks], work: .search),
+        ThingFeature(id: .upcomingEvents, name: "Upcoming events", symbol: "calendar", sources: [.nativeCalendar, .googleCalendar], work: .search,
+            settings: [.words(isOptional: true), .period]),
+        ThingFeature(id: .tasks, name: "Tasks", symbol: "checklist", sources: [.googleTasks], work: .search,
+            settings: [.words(isOptional: true), .period]),
         ThingFeature(
             id: .overlaps, name: "Overlapping events", symbol: "calendar.badge.exclamationmark", sources: [.nativeCalendar],
-            work: .suggestions([.conflict]), importance: 2),
+            work: .suggestions([.conflict]), importance: 2, phrases: #"\b(overlap\w*|conflict\w*|double[- ]book\w*|clash\w*)\b"#),
         ThingFeature(
             id: .foundEvents, name: "Events found in files", symbol: "calendar.badge.plus", sources: [.nativeCalendar],
             work: .suggestions([.newEvent]), importance: 1.5, subject: "adding events found in documents"),
         ThingFeature(
             id: .preparation, name: "Get ready", symbol: "bag", sources: [.nativeCalendar],
-            work: .suggestions([.preparation]), importance: 2),
+            work: .suggestions([.preparation]), importance: 2, phrases: #"\bget(ting)? ready\b|\bprepar(e|ation)\b"#),
     ]
 
     public let tools = [

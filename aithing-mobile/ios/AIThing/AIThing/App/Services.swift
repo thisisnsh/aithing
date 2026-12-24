@@ -394,6 +394,11 @@ final class Services {
         customThings = try await library.customThings()
     }
 
+    /// What a feature finds right now, for the editor. Nil if only Google could tell.
+    func preview(_ feature: CustomThing.Feature) async throws -> [ResourceReference]? {
+        try await engine.preview(feature, scope: app.scope, embedder: models.embedder())
+    }
+
     enum ThingProblem: Error, LocalizedError {
         case modelMissing
 
@@ -462,7 +467,7 @@ final class Services {
     /// Searches here and collects what would be sent. Sends nothing.
     func prepare(_ thing: CustomThing) async throws -> RemoteRun {
         guard let choice = thing.model.flatMap(remote), choice.provider.environment == thing.environment else { throw ThingProblem.modelMissing }
-        let prepared = try await engine.prepareRemote(thing, scope: app.scope, embedder: models.embedder())
+        let prepared = try await engine.prepareRemote(thing, scope: app.scope, embedder: models.embedder(), localModel: localModel(.workflow))
         return RemoteRun(thing: thing, prepared: prepared, request: DisclosureRequest(
             question: prepared.question, items: prepared.context, provider: choice.provider, model: choice.model.name,
             usesWebSearch: thing.usesWebSearch && choice.model.capabilities.contains(.webSearch), isFound: true))

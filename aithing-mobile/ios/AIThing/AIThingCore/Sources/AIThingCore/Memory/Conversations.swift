@@ -167,7 +167,7 @@ extension Library {
             try deleteConversation(conversation.id)
         }
         for var thing in try customThings() {
-            guard let run = thing.lastRun, isAffected(run.evidence, run.date) else { continue }
+            guard let run = thing.lastRun, isAffected(run.shown, run.date) else { continue }
             thing.lastRun = nil
             try save(thing)
         }

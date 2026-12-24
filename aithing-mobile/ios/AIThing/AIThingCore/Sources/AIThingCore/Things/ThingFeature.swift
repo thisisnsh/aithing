@@ -20,6 +20,26 @@ public struct ThingFeature: Identifiable, Sendable {
         case companion
     }
 
+    /// What a custom Thing has to know to use it.
+    public enum Setting: Hashable, Sendable {
+        /// What to look for. Without them, some features need a period.
+        case words(isOptional: Bool)
+        case period
+        /// One of a few, or all of them.
+        case choice(name: String, [Choice])
+    }
+
+    public struct Choice: Identifiable, Hashable, Sendable {
+        /// Saved, so it is never renamed.
+        public let id: String
+        public let name: String
+
+        public init(id: String, name: String) {
+            self.id = id
+            self.name = name
+        }
+    }
+
     public let id: FeatureID
     public let name: String
     /// The name of an SF Symbol, for wherever the feature has no design of its own.
@@ -30,9 +50,13 @@ public struct ThingFeature: Identifiable, Sendable {
     public let importance: Double
     /// What the user keeps accepting or turning down, as in "suggestions for photo albums".
     public let subject: String?
+    public let settings: [Setting]
+    /// How a description of a new Thing asks for this in plain English, as a regular expression.
+    let phrases: String?
 
     public init(
-        id: FeatureID, name: String, symbol: String, sources: Set<SourceKind>, work: Work, importance: Double = 1, subject: String? = nil
+        id: FeatureID, name: String, symbol: String, sources: Set<SourceKind>, work: Work, importance: Double = 1, subject: String? = nil,
+        settings: [Setting]? = nil, phrases: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -41,6 +65,16 @@ public struct ThingFeature: Identifiable, Sendable {
         self.work = work
         self.importance = importance
         self.subject = subject
+        self.settings = settings ?? (work == .search ? [.words(isOptional: false), .period] : [])
+        self.phrases = phrases
+    }
+
+    /// Whether a custom Thing can have it. One that adds to another Thing's page has nothing
+    /// to show on its own.
+    public var isPickable: Bool { work != .companion }
+
+    public func needsWords(_ picked: CustomThing.Feature) -> Bool {
+        settings.contains(.words(isOptional: false)) || (settings.contains(.words(isOptional: true)) && picked.days == nil)
     }
 
     public var kinds: Set<SuggestionKind> {

@@ -61,6 +61,8 @@ final class PhotosInterface: ThingInterface {
             guard let offer = context.offer, offer.feature == .albums, let first = offer.items.first else { return nil }
             return PhotoThumbnail(identifier: first.identifier, side: 42).erased
         case .source: return context.resources.first.map { PhotoThumbnail(identifier: $0.reference.identifier, side: 148, fills: true).erased }
+        case .result where context.feature?.id == .findPhotos || context.feature?.id == .screenshots:
+            return PhotoGrid(photos: context.resources).erased
         case .page: return ScreenshotTypes(photos: self, data: context.data).erased
         case .review:
             guard let draft = context.draft else { return nil }

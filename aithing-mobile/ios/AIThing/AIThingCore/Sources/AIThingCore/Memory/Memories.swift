@@ -103,7 +103,7 @@ extension Library {
         }
         let customThings = try customThings().map { thing in
             var copy = thing
-            if let run = thing.lastRun, !isExportable(run.evidence) { copy.lastRun = nil }
+            if let run = thing.lastRun, !isExportable(run.shown) { copy.lastRun = nil }
             return copy
         }
         let encoder = JSONEncoder()

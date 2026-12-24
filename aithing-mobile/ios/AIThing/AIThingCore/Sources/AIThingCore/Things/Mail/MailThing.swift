@@ -12,12 +12,22 @@ public struct MailThing: ThingModule {
 
     public let features = [
         ThingFeature(id: .findMail, name: "Find mail", symbol: "magnifyingglass", sources: [.gmail], work: .search),
-        ThingFeature(id: .checkMail, name: "Check mail", symbol: "envelope.open", sources: [.gmail], work: .search),
+        ThingFeature(id: .checkMail, name: "Check mail", symbol: "envelope.open", sources: [.gmail], work: .search, settings: []),
     ]
 
     public let tools = [
         ToolDefinition(id: .searchMail, thing: .mail, source: .gmail, effect: .read, parameters: ToolDefinition.search)
     ]
+
+    /// The same look as on the page of Mail: bookings, deadlines and questions to answer.
+    public func found(by picked: CustomThing.Feature, in context: FeatureContext) async throws -> [SearchHit]? {
+        guard picked.feature == .checkMail else { return nil }
+        let check = try await context.engine.checkMail(scope: context.scope, model: context.model, now: context.now)
+        return check.findings.prefix(context.limit).map { finding in
+            let date = finding.date.map { ", \($0.formatted(date: .complete, time: finding.hasTime ? .shortened : .omitted))" } ?? ""
+            return SearchHit(resource: finding.resource, excerpt: finding.title + date, score: 0, similarity: nil, matchedKeywords: false)
+        }
+    }
 }
 
 extension MailThing {

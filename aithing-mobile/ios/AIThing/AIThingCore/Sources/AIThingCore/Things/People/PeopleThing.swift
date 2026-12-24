@@ -27,11 +27,12 @@ public struct PeopleThing: ThingModule {
         summary: "Contacts, guests and birthdays", sources: [.contacts, .googleContacts])
 
     public let features = [
-        ThingFeature(id: .findPeople, name: "Find people", symbol: "magnifyingglass", sources: [.contacts, .googleContacts], work: .search),
+        ThingFeature(id: .findPeople, name: "Find people", symbol: "magnifyingglass", sources: [.contacts, .googleContacts], work: .search,
+            settings: [.words(isOptional: false)]),
         ThingFeature(id: .whosComing, name: "Who’s coming", symbol: "person.2", sources: [.contacts], work: .companion),
         ThingFeature(
             id: .birthdays, name: "Birthdays", symbol: "gift", sources: [.contacts], work: .suggestions([.birthday]), importance: 1.5,
-            subject: "birthdays"),
+            subject: "birthdays", phrases: #"\bbirthdays?\b"#),
     ]
 
     public let tools = [

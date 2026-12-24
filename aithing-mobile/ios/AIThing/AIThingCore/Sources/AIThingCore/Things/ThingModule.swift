@@ -17,6 +17,9 @@ public protocol ThingModule: Sendable {
     /// Something to do that follows from an answer in Ask, from the items it cites. What a
     /// question asks for outright goes through `changes` instead.
     func followUps(to cited: [SearchHit], in context: SuggestionContext) async throws -> [CustomThing.Change]
+    /// What a feature finds for a custom Thing. Nil leaves it to the shared way: a search, or
+    /// the suggestions that are open.
+    func found(by picked: CustomThing.Feature, in context: FeatureContext) async throws -> [SearchHit]?
     /// The kinds worth working out even when iOS gives only seconds, such as two events at once.
     var urgentKinds: Set<SuggestionKind> { get }
     func urgentSuggestions(from context: SuggestionContext) async throws -> [Suggestion]
@@ -28,6 +31,7 @@ extension ThingModule {
     public var changes: [ThingChange] { [] }
     public func suggestions(from context: SuggestionContext) async throws -> [Suggestion] { [] }
     public func followUps(to cited: [SearchHit], in context: SuggestionContext) async throws -> [CustomThing.Change] { [] }
+    public func found(by picked: CustomThing.Feature, in context: FeatureContext) async throws -> [SearchHit]? { nil }
     public var urgentKinds: Set<SuggestionKind> { [] }
     public func urgentSuggestions(from context: SuggestionContext) async throws -> [Suggestion] { [] }
 
@@ -63,6 +67,11 @@ public struct ThingRegistry: Sendable {
             if let feature = module.features.first(where: { $0.id == id }) { return (module.contract, feature) }
         }
         return nil
+    }
+
+    /// The feature that searches a source.
+    public func search(of source: SourceKind) -> ThingFeature? {
+        modules.flatMap(\.features).first { $0.work == .search && $0.sources.contains(source) }
     }
 
     /// The Thing a suggestion belongs to. Nil for the user's own Things.

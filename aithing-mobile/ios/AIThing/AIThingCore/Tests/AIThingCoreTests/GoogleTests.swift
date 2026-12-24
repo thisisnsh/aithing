@@ -584,7 +584,7 @@ private struct PlannedModel: LanguageModel {
         try await library.save(ChatMessage(role: .assistant, text: "Rent is 5", evidence: [mail]), in: used.id)
         try await library.save(ChatMessage(role: .user, text: "So 5 in total?", created: .now + 1), in: used.id)
         try await library.save(ChatMessage(role: .assistant, text: "Hi", evidence: [item("f").reference]), in: other.id)
-        var thing = CustomThing(name: "Bills", instructions: "Sum", steps: [.init(source: .gmail, query: "bill")])
+        var thing = CustomThing(name: "Bills", instructions: "Sum", features: [.search(.gmail, "bill")])
         thing.lastRun = CustomThing.Run(text: "Rent is 5", evidence: [mail])
         try await library.save(thing)
 
@@ -603,7 +603,7 @@ private struct PlannedModel: LanguageModel {
             let conversation = Conversation(title: account), mail = ResourceReference(source: .gmail, account: account, identifier: "t")
             try await library.save(conversation)
             try await library.save(ChatMessage(role: .assistant, text: "x", evidence: [mail]), in: conversation.id)
-            var thing = CustomThing(name: account, instructions: "Sum", steps: [.init(source: .gmail, query: "bill")])
+            var thing = CustomThing(name: account, instructions: "Sum", features: [.search(.gmail, "bill")])
             thing.lastRun = CustomThing.Run(text: "x", evidence: [mail])
             try await library.save(thing)
         }

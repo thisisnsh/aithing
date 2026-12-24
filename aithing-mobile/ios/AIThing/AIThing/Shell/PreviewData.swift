@@ -60,6 +60,25 @@ enum PreviewData {
             ContextItem(content: .attachment, derivedFrom: [], text: "Lisbon notes\nAdapter, sunscreen, train"),
         ], provider: Provider(id: ChatGPT.providerID, kind: .chatGPT, name: "ChatGPT", baseURL: URL(string: "https://example.com")!, environment: .cloud), model: "ChatGPT")
 
+    /// One of the user's own Things after a run. It has a feature from a later version too.
+    static let receipts: CustomThing = {
+        var thing = CustomThing(
+            name: "Receipts", symbol: "creditcard", purpose: "Find receipts in my photos and files, and tell me what I spent.", instructions: "List what I spent.",
+            features: [
+                .init(.screenshots, days: 30, choice: "receipt"), .init(.findFiles, words: "receipt, invoice", sources: [.files]), .init(.duplicatePhotos),
+                .init(FeatureID(rawValue: "finance.total")),
+            ])
+        thing.proposals = [.newAlbum]
+        thing.lastRun = .init(
+            text: "Four receipts from December: dinner at **Trattoria**, two shops, and the pharmacy.", evidence: [], changes: [
+                .init(title: "Put the photos in an album", detail: "4 photos, called Receipts", draft: .createAlbum(named: "Receipts", photos: Array(photos.prefix(4)))),
+            ], results: [
+                .init(id: thing.features[0].id, items: Array(photos.prefix(4))), .init(id: thing.features[1].id, items: []),
+                .init(id: thing.features[2].id, items: [], failure: "A source this needs is off or can’t be read."),
+            ], model: "Qwen3.5 2B")
+        return thing
+    }()
+
     static let offers = [
         Offer(id: "1", thing: .photos, feature: .similarPhotos, title: "9 recent photos look alike", detail: "Photos, taken within minutes of each other",
               reason: "Taken within minutes of each other on Sunday.", items: photos),

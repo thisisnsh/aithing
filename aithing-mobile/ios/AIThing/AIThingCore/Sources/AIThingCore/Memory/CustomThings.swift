@@ -1,9 +1,11 @@
 import Foundation
 
-/// A workflow the user puts together from existing tools. It is data, never code.
+/// A Thing the user puts together from features of the others. It is data, never code.
 public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
-    /// 2 added models elsewhere, web search and changes to propose.
-    public static let currentVersion = 2
+    /// 2 added models elsewhere, web search and changes to propose. 3 replaced searches with
+    /// features, which can do more than search.
+    public static let currentVersion = 3
+    public static let mostFeatures = 6
 
     public enum Trigger: String, CaseIterable, Codable, Sendable {
         case manual
@@ -11,19 +13,6 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
         case sourceChange
         /// About once a day, at a time iOS chooses (CT-05).
         case daily
-    }
-
-    public struct Step: Hashable, Codable, Sendable {
-        public var source: SourceKind
-        public var query: String
-        /// Looks this many days back, and for calendars this many days ahead.
-        public var days: Int?
-
-        public init(source: SourceKind, query: String, days: Int? = nil) {
-            self.source = source
-            self.query = query
-            self.days = days
-        }
     }
 
     /// A change it may put in front of the user. There is none that deletes anything.
@@ -64,7 +53,8 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
     public var symbol: String
     public var purpose: String
     public var instructions: String
-    public var steps: [Step]
+    /// In the order their results are shown.
+    public var features: [Feature]
     public var trigger: Trigger
     public var autonomy: Autonomy
     public var notifies: Bool
@@ -83,10 +73,19 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
         public let evidence: [ResourceReference]
         public let failure: String?
         public var changes: [Change]?
+        /// What each feature found. Nil in runs from before there were features.
+        public let results: [Result]?
+        /// Who wrote the text. Nil in older runs and without a model.
+        public let model: String?
+
+        /// Everything it shows, including what was left out of the review.
+        var shown: [ResourceReference] { evidence + (results ?? []).flatMap(\.items) }
 
         public init(
-            date: Date = .now, text: String, evidence: [ResourceReference], failure: String? = nil, changes: [Change]? = nil
+            date: Date = .now, text: String, evidence: [ResourceReference], failure: String? = nil, changes: [Change]? = nil, results: [Result]? = nil, model: String? = nil
         ) {
+            self.model = model
+            self.results = results
             self.changes = changes
             self.date = date
             self.text = text
@@ -97,7 +96,7 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
 
     public init(
         id: UUID = UUID(), name: String = "", symbol: String = "sparkle.magnifyingglass", purpose: String = "",
-        instructions: String = "", steps: [Step] = [], trigger: Trigger = .manual,
+        instructions: String = "", features: [Feature] = [], trigger: Trigger = .manual,
         autonomy: Autonomy = .suggest, notifies: Bool = false, isEnabled: Bool = true, model: ModelID? = nil
     ) {
         self.id = id
@@ -106,7 +105,7 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
         self.symbol = symbol
         self.purpose = purpose
         self.instructions = instructions
-        self.steps = steps
+        self.features = features
         self.trigger = trigger
         self.autonomy = autonomy
         self.notifies = notifies
@@ -115,8 +114,11 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
     }
 
     public enum Problem: Error, Equatable {
-        case missingName, missingInstructions, noSteps, tooManySteps, unsupportedVersion
-        case emptyQuery(SourceKind)
+        case missingName, missingInstructions, noFeatures, tooManyFeatures, unsupportedVersion
+        /// It doesn't know what to look for.
+        case needsWords(FeatureID)
+        /// Every connector it could use was turned off for it.
+        case needsSource(FeatureID)
         /// Google content may only be read for something the user is doing.
         case needsManualRun(SourceKind)
         /// Google content never goes to a model elsewhere, whatever the user agrees to, and
@@ -124,18 +126,22 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
         case neverLeaves(SourceKind)
         /// A model elsewhere needs a review before each run, so it can't run on its own.
         case needsPerson
-        case needsSearch(Proposal, SourceKind)
+        case needsFeature(Proposal, SourceKind)
     }
 
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decode(UUID.self, forKey: .id)
-        version = try values.decode(Int.self, forKey: .version)
+        let saved = try values.decode(Int.self, forKey: .version)
+        version = max(saved, 3)
         name = try values.decode(String.self, forKey: .name)
         symbol = try values.decode(String.self, forKey: .symbol)
         purpose = try values.decode(String.self, forKey: .purpose)
         instructions = try values.decode(String.self, forKey: .instructions)
-        steps = try values.decode([Step].self, forKey: .steps)
+        if saved < 3 {
+            enum Old: String, CodingKey { case steps }
+            features = try decoder.container(keyedBy: Old.self).decode([SavedSearch].self, forKey: .steps).map(\.feature)
+        } else { features = try values.decode([Feature].self, forKey: .features) }
         trigger = try values.decode(Trigger.self, forKey: .trigger)
         autonomy = try values.decode(Autonomy.self, forKey: .autonomy)
         notifies = try values.decode(Bool.self, forKey: .notifies)
@@ -155,31 +161,22 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
         guard !isBlank(instructions) else { throw .missingInstructions }
         let isElsewhere = environment != .onDevice
         // A model elsewhere can work from the instructions alone, such as to plan a trip.
-        guard !steps.isEmpty || isElsewhere else { throw .noSteps }
-        guard steps.count <= 6 else { throw .tooManySteps }
+        let known = known(in: things)
+        guard !known.isEmpty || isElsewhere else { throw .noFeatures }
+        guard features.count <= Self.mostFeatures else { throw .tooManyFeatures }
         guard !isElsewhere || trigger == .manual else { throw .needsPerson }
+        let all = sources(in: things)
         for change in things.changes where proposals.contains(change.id) {
-            if let source = change.source, !steps.contains(where: { $0.source == source }) { throw .needsSearch(change.id, source) }
+            if let source = change.source, !all.contains(source) { throw .needsFeature(change.id, source) }
         }
-        for step in steps {
-            guard step.source.isSearchableForOthers || !isElsewhere else { throw .neverLeaves(step.source) }
-            guard !step.source.isLive || trigger == .manual else { throw .needsManualRun(step.source) }
-            guard !isBlank(step.query) else { throw .emptyQuery(step.source) }
-        }
-    }
-
-    /// The same tool calls the engine validates for any other request (CT-09).
-    public func calls(tools: CapabilityRegistry, now: Date = .now) -> [ToolCall] {
-        steps.compactMap { step in
-            guard let tool = tools.searchTool(for: step.source) else { return nil }
-            var arguments: [String: ArgumentValue] = ["query": .string(step.query)]
-            if let days = step.days {
-                let span = Double(days) * 86_400
-                let isCalendar = step.source.isCalendar
-                arguments["after"] = .date(isCalendar ? now : now.addingTimeInterval(-span))
-                if isCalendar { arguments["before"] = .date(now.addingTimeInterval(span)) }
+        for (picked, _, feature) in known {
+            let sources = picked.sources(of: feature)
+            guard !sources.isEmpty else { throw .needsSource(feature.id) }
+            for source in sources.sorted(by: { $0.rawValue < $1.rawValue }) {
+                guard source.isSearchableForOthers || !isElsewhere else { throw .neverLeaves(source) }
+                guard !source.isLive || trigger == .manual else { throw .needsManualRun(source) }
             }
-            return ToolCall(tool: tool, arguments: arguments)
+            guard !feature.needsWords(picked) || !isBlank(picked.words) else { throw .needsWords(feature.id) }
         }
     }
 }

@@ -17,6 +17,30 @@ struct PhotoFan: View {
     }
 }
 
+/// Photos to look at. The first nine, and the others when asked for.
+struct PhotoGrid: View {
+    @Environment(Router.self) private var router
+    @Environment(\.zoom) private var zoom
+    @Environment(\.dynamicTypeSize) private var size
+    let photos: [Resource]
+    @State private var showsAll = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: size.isAccessibilitySize ? 2 : 3), spacing: 8) {
+                ForEach(showsAll ? photos : Array(photos.prefix(9))) { photo in
+                    Button { router.item = photo } label: {
+                        PhotoThumbnail(identifier: photo.reference.identifier, side: 128, isFlexible: true).clipShape(.rect(cornerRadius: 18, style: .continuous))
+                    }
+                    .buttonStyle(.row).zoomSource(AnyHashable(photo.reference), in: zoom)
+                    .accessibilityLabel(photo.created.map { "\(photo.title), \($0.formatted(date: .long, time: .shortened))" } ?? photo.title)
+                }
+            }
+            if photos.count > 9, !showsAll { Button("Show All \(photos.count)") { withAnimation { showsAll = true } }.buttonStyle(.soft) }
+        }
+    }
+}
+
 /// A photo that can be marked for deletion. A marked one shrinks and darkens.
 struct PhotoTile: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -76,6 +100,7 @@ private struct LargePhoto: View {
     }
 }
 
+#Preview("Grid") { PhotoGrid(photos: PreviewData.photos.map { Resource(reference: $0, revision: "", kind: .photo, title: "Photo") }).padding(20).previewed() }
 #Preview("Fan") { PhotoFan(photos: Array(PreviewData.photos.prefix(3))).padding(20).themed() }
 #Preview("Tiles, dark") {
     HStack {

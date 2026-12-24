@@ -52,12 +52,12 @@ public enum TipPage: String, CaseIterable, Sendable {
             Tip(.askHistory, "Past chats", "They’re kept on this iPhone. You can search them and delete them there."),
         ]
         case .intelligence: [
-            Tip(.intelligenceNewThing, "Make your own Thing", "Save a set of searches and instructions, and run them whenever you like."),
+            Tip(.intelligenceNewThing, "Make your own Thing", "Pick features from other Things, say what you want to know, and run it whenever you like."),
             Tip(.intelligenceModels, "Add a model", "Models write answers and find items by meaning, without a connection."),
         ]
         case .thing: [
             Tip(.thingDescribe, "Say it in your own words", "Describe what you want, and a model on this iPhone fills in the rest. Check it before you save."),
-            Tip(.thingSearches, "What it looks for", "Add up to six searches. The Thing can read only the sources you pick here."),
+            Tip(.thingSearches, "What it can do", "Add up to six features from your other Things. It reads only what they need.", revision: 2),
             Tip(.thingInstructions, "What it does with them", "Say what you want to know, as you would to a person."),
             Tip(.thingRun, "When it runs", "Run it yourself, or let it run after your items change."),
         ]

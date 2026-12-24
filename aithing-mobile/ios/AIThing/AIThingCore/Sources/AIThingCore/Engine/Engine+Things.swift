@@ -8,6 +8,7 @@ public struct RemoteThingRun: Sendable {
     /// One item for each thing that was found, for the review.
     public let context: [ContextItem]
     let hits: [ContextItem.ID: SearchHit]
+    let results: [CustomThing.Result]
 }
 
 extension Engine {
@@ -20,8 +21,8 @@ extension Engine {
         do { try thing.validate(things: things) } catch { throw EngineError.customThing(error) }
         guard thing.environment == .onDevice else { throw EngineError.needsReview }
         guard model.map({ $0.descriptor.environment == .onDevice }) ?? true else { throw EngineError.conversationBelongsElsewhere }
-        let results = try await search(for: thing, scope: scope, embedder: embedder, now: now)
-        let hits = results.hits
+        let found = try await look(for: thing, scope: scope, model: model, embedder: embedder, now: now)
+        let hits = found.hits
         var text = hits.isEmpty ? "Nothing matched." : "Found \(hits.count) items."
         var changes: [CustomThing.Change] = []
         if let model, !hits.isEmpty {
@@ -37,44 +38,120 @@ extension Engine {
         }
         try await record(thing, model: model?.descriptor.name, now: now)
         return CustomThing.Run(
-            date: now, text: text, evidence: hits.map(\.id), failure: hits.isEmpty ? results.failures.first?.reason : nil,
-            changes: changes.isEmpty ? nil : changes)
+            date: now, text: text, evidence: hits.map(\.id), failure: hits.isEmpty ? found.failure : nil,
+            changes: changes.isEmpty ? nil : changes, results: found.results,
+            model: hits.isEmpty ? nil : model?.descriptor.name)
     }
 
-    private func search(
-        for thing: CustomThing, scope: AccessScope, embedder: (any Embedder)?, now: Date
-    ) async throws -> SearchResults {
-        guard !thing.steps.isEmpty else { return SearchResults() }
-        let scope = scope.restricted(to: Set(thing.steps.map(\.source)))
+    /// Everything the features found, and which of them found what.
+    struct Findings {
+        var hits: [SearchHit] = []
+        var results: [CustomThing.Result] = []
+        var failure: String?
+    }
+
+    private func look(
+        for thing: CustomThing, scope: AccessScope, model: (any LanguageModel)?, embedder: (any Embedder)?, now: Date
+    ) async throws -> Findings {
         let limit = things.changes.filter { thing.proposals.contains($0.id) }.map(\.items).max() ?? 12
-        return try await run(thing.calls(tools: registry, now: now), scope: scope, embedder: embedder, limit: limit)
+        let items = SuggestionContext(library: library, scope: scope, now: now)
+        var findings = Findings(), found: [[SearchHit]] = [], errors: [any Error] = []
+        for (picked, owner, feature) in thing.known(in: things) {
+            try Task.checkCancellation()
+            do {
+                let results = try await look(
+                    for: picked, of: feature, owner: owner.id,
+                    in: FeatureContext(items: items, scope: scope, model: model, engine: self, limit: limit), embedder: embedder)
+                found.append(results.hits)
+                let failure = results.hits.isEmpty ? results.failures.first?.reason : nil
+                findings.failure = findings.failure ?? failure
+                findings.results.append(.init(id: picked.id, items: results.hits.map(\.id), failure: failure))
+            } catch {
+                try Task.checkCancellation()
+                errors.append(error)
+                findings.failure = findings.failure ?? error.localizedDescription
+                findings.results.append(.init(id: picked.id, items: [], failure: error.localizedDescription))
+            }
+        }
+        // One that fails doesn't take the others with it.
+        if let error = errors.first, found.isEmpty { throw error }
+        // A model reads only the first few, so the features take turns.
+        var seen: Set<ResourceReference> = []
+        for rank in 0..<(found.map(\.count).max() ?? 0) {
+            for hits in found where rank < hits.count && seen.insert(hits[rank].id).inserted { findings.hits.append(hits[rank]) }
+        }
+        return findings
+    }
+
+    /// What a feature would find now, to show while a Thing is being put together. Google is
+    /// left out, because it's searched only when the user runs something. Nil if there is
+    /// nothing left to look in.
+    public func preview(
+        _ picked: CustomThing.Feature, scope: AccessScope, embedder: (any Embedder)?, limit: Int = 9, now: Date = .now
+    ) async throws -> [ResourceReference]? {
+        guard let (owner, feature) = things.feature(picked.feature) else { return nil }
+        let sources = picked.sources(of: feature).filter { !$0.isLive }
+        guard !sources.isEmpty else { return nil }
+        var picked = picked
+        picked.choose(sources, of: feature)
+        let context = FeatureContext(
+            items: SuggestionContext(library: library, scope: scope, now: now), scope: scope, model: nil, engine: self, limit: limit)
+        return try await look(for: picked, of: feature, owner: owner.id, in: context, embedder: embedder).hits.map(\.id)
+    }
+
+    private func look(
+        for picked: CustomThing.Feature, of feature: ThingFeature, owner: ThingID, in context: FeatureContext, embedder: (any Embedder)?
+    ) async throws -> SearchResults {
+        let sources = picked.sources(of: feature)
+        do {
+            guard context.scope.enabledThings.contains(owner) else { throw PlanViolation.thingDisabled(owner) }
+            if let closed = sources.sorted(by: { $0.rawValue < $1.rawValue }).first(where: { !context.scope.readableSources.contains($0) }),
+               sources.isDisjoint(with: context.scope.readableSources) || feature.work == .search { throw PlanViolation.sourceNotAuthorized(closed) }
+        } catch let violation as PlanViolation { throw EngineError.plan(violation) }
+        if let hits = try await things.module(owner)?.found(by: picked, in: context) { return SearchResults(hits: hits) }
+        guard case .suggestions(let kinds) = feature.work else {
+            return try await run(
+                picked.calls(in: feature, tools: registry, now: context.now), scope: context.scope.restricted(to: sources), embedder: embedder, limit: context.limit)
+        }
+        // What the Thing has already worked out, with one item of each suggestion first.
+        let open = try await library.pendingSuggestions(scope: context.scope, now: context.now).filter { kinds.contains($0.kind) }
+        var hits: [SearchHit] = [], seen: Set<ResourceReference> = []
+        for rank in 0..<min(open.map(\.evidence.count).max() ?? 0, 60) where hits.count < 60 {
+            for suggestion in open where rank < suggestion.evidence.count && seen.insert(suggestion.evidence[rank]).inserted {
+                guard let resource = try await library.resource(suggestion.evidence[rank]) else { continue }
+                hits.append(SearchHit(
+                    resource: resource, excerpt: "\(suggestion.title). \(suggestion.reason)", score: 0, similarity: nil, matchedKeywords: false))
+            }
+        }
+        return SearchResults(hits: hits)
     }
 
     private func record(_ thing: CustomThing, model: String?, now: Date) async throws {
         try await library.record(ActivityEntry(
             kind: .workflow, outcome: .succeeded, summary: "Ran \(thing.name)",
-            tools: thing.calls(tools: registry, now: now).map(\.tool), sources: Set(thing.steps.map(\.source)).sorted { $0.rawValue < $1.rawValue },
-            model: model))
+            tools: thing.known(in: things).filter { $0.feature.work == .search }.flatMap { $0.picked.calls(in: $0.feature, tools: registry, now: now).map(\.tool) },
+            sources: thing.sources(in: things).sorted { $0.rawValue < $1.rawValue }, model: model))
     }
 
     // MARK: Running elsewhere
 
     /// Searches on the iPhone and collects what the run would send. Sends nothing.
+    /// `localModel` is for features that need one to find anything.
     public func prepareRemote(
-        _ thing: CustomThing, scope: AccessScope, embedder: (any Embedder)?, now: Date = .now
+        _ thing: CustomThing, scope: AccessScope, embedder: (any Embedder)?, localModel: (any LanguageModel)? = nil, now: Date = .now
     ) async throws -> RemoteThingRun {
         do { try thing.validate(things: things) } catch { throw EngineError.customThing(error) }
-        let found = try await search(for: thing, scope: scope, embedder: embedder, now: now).hits
+        let found = try await look(for: thing, scope: scope, model: localModel, embedder: embedder, now: now)
         let question = "Today is \(now.formatted(date: .complete, time: .omitted)).\n\n\(thing.instructions)"
         var context: [ContextItem] = [], hits: [ContextItem.ID: SearchHit] = [:]
-        for (index, hit) in found.prefix(10).enumerated() {
+        for (index, hit) in found.hits.filter(\.id.source.isSearchableForOthers).prefix(10).enumerated() {
             let text = Self.describe([hit], now: now)
             let item = ContextItem(
                 content: .excerpt, derivedFrom: [hit.id.source], text: "[\(index + 1)]" + text.dropFirst("[1]".count))
             context.append(item)
             hits[item.id] = hit
         }
-        return RemoteThingRun(question: question, context: context, hits: hits)
+        return RemoteThingRun(question: question, context: context, hits: hits, results: found.results)
     }
 
     /// `items` are what the user left in on the review screen. The consent is required
@@ -103,7 +180,9 @@ extension Engine {
             changes = (try? await self.changes(thing.proposals, asking: thing.instructions, answer: text, hits: hits, albums: albums, model: localModel, now: now)) ?? []
         }
         try await record(thing, model: model.descriptor.name, now: now)
-        return CustomThing.Run(date: now, text: text, evidence: hits.map(\.id), changes: changes.isEmpty ? nil : changes)
+        return CustomThing.Run(
+            date: now, text: text, evidence: hits.map(\.id), changes: changes.isEmpty ? nil : changes, results: prepared.results,
+            model: model.descriptor.name)
     }
 
     // MARK: Changes to propose
@@ -187,10 +266,12 @@ extension Engine {
             struct Search: Decodable { let source, query: String; let days: Int? }
             let name, icon, instructions, runs: String
             let searches: [Search]
-            let changes: [String]?
+            let changes, looks: [String]?
         }
         // Mail is always offered. Without access, the Thing says that it needs it.
         let offered = SourceKind.allCases.filter { !$0.isLive || $0 == .gmail || scope.readableSources.contains($0) }
+        // What other Things work out already, and only have to be asked for.
+        let ready = things.modules.flatMap(\.features).filter { !$0.kinds.isEmpty }
         func list(_ values: [String]) -> String { values.map { "\"\($0)\"" }.joined(separator: ",") }
         let schema = """
             {"type":"object","additionalProperties":false,"required":["name","icon","searches","instructions","runs","changes"],"properties":{\
@@ -198,7 +279,8 @@ extension Engine {
             "searches":{"type":"array","maxItems":4,"items":{"type":"object","additionalProperties":false,"required":["source","query"],"properties":{\
             "source":{"type":"string","enum":[\(list(offered.map(\.modelName)))]},"query":{"type":"string"},"days":{"type":"integer"}}}},\
             "instructions":{"type":"string"},"runs":{"type":"string","enum":["manual","change","daily"]},\
-            "changes":{"type":"array","maxItems":5,"items":{"type":"string","enum":[\(list(things.changes.map(\.id.rawValue)))]}}}}
+            "changes":{"type":"array","maxItems":5,"items":{"type":"string","enum":[\(list(things.changes.map(\.id.rawValue)))]}},\
+            "looks":{"type":"array","maxItems":3,"items":{"type":"string","enum":[\(list(ready.map(\.id.rawValue)))]}}}}
             """
         let instructions = """
             The user describes a helper that searches their own items and then writes something about the results. \
@@ -209,46 +291,58 @@ extension Engine {
             "instructions": what to write about the results, as an order.
             "runs": "daily" for every day or morning, "change" for whenever something new arrives, otherwise "manual".
             "changes": only if the user wants something changed: \(things.changes.map { "\"\($0.id.rawValue)\"" }.joined(separator: ", ")). Usually [].
+            "looks": only if the user asks for exactly one of these: \(ready.map { "\"\($0.id.rawValue)\" (\($0.name.lowercased()))" }.joined(separator: ", ")). Usually [].
             Example: "Every morning, tell me what's on this week and which documents I need"
             {"name":"Week Ahead","icon":"briefcase","searches":[{"source":"calendar","query":"events","days":7},\
             {"source":"files","query":"documents tickets reservations"}],"instructions":"List this week's events and the documents \
-            I need for each.","runs":"daily","changes":[]}
+            I need for each.","runs":"daily","changes":[],"looks":[]}
             """
         let data = try await model.json(
             [PromptMessage(.system, instructions), PromptMessage(.user, String(description.prefix(1_000)))], schema: schema, maxTokens: 500)
         guard let draft = try? JSONDecoder().decode(Draft.self, from: data) else { return nil }
         // Small models miss what was said plainly, so clear words count for more.
         let spoken = Spoken(description, things: things)
-        var steps: [CustomThing.Step] = []
+        typealias Search = (source: SourceKind, words: String, days: Int?)
+        var searches: [Search] = []
         for search in draft.searches {
             guard let source = offered.first(where: { $0.modelName == search.source }) else { continue }
             let query = search.query.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !query.isEmpty, !steps.contains(where: { $0.source == source }) else { continue }
-            steps.append(.init(source: source, query: String(query.prefix(120)), days: search.days.flatMap { (1...365).contains($0) ? Self.nearestPeriod($0) : nil }))
+            guard !query.isEmpty, !searches.contains(where: { $0.source == source }) else { continue }
+            searches.append((source, String(query.prefix(120)), search.days.flatMap { (1...365).contains($0) ? Self.nearestPeriod($0) : nil }))
         }
-        if let query = steps.first?.query {
-            for source in SourceKind.allCases where spoken.sources.contains(source) && !steps.contains(where: { $0.source == source }) {
+        if let query = searches.first?.words {
+            for source in SourceKind.allCases where spoken.sources.contains(source) && !searches.contains(where: { $0.source == source }) {
                 guard offered.contains(source) else { continue }
-                steps.append(.init(source: source, query: query))
+                searches.append((source, query, nil))
             }
         }
         // A file's date is when it was saved, which is rarely what a period means.
-        for index in steps.indices where steps[index].days == nil && !steps[index].source.isDatedBySaving { steps[index].days = spoken.days }
+        for index in searches.indices where searches[index].days == nil && !searches[index].source.isDatedBySaving { searches[index].days = spoken.days }
+        // "Identical photos" is something Photos knows, and not words to look for in it.
+        let looks = ready.filter { spoken.isEnglish ? spoken.features.contains($0.id) : draft.looks?.contains($0.id.rawValue) == true }
+        let covered = looks.reduce(into: Set<SourceKind>()) { $0.formUnion($1.sources) }
+        var features = searches.filter { search in
+            !covered.contains(search.source) || spoken.asksForMore(search.words)
+        }.compactMap { search in
+            things.search(of: search.source).map { CustomThing.Feature($0.id, words: search.words, days: search.days, sources: [search.source]) }
+        }
+        features = Array((looks.map { CustomThing.Feature($0.id) } + features).prefix(CustomThing.mostFeatures))
         var thing = CustomThing(
             name: String(draft.name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40)),
             symbol: Self.thingSymbols.contains(draft.icon) ? draft.icon : Self.thingSymbols[0],
             purpose: String(description.trimmingCharacters(in: .whitespacesAndNewlines).prefix(300)),
             instructions: String(draft.instructions.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1_000)),
-            steps: steps)
+            features: features)
         // Google can only be read when the user runs it, so a schedule isn't possible there.
-        if !steps.contains(where: \.source.isLive) {
+        let sources = thing.sources(in: things)
+        if !sources.contains(where: \.isLive) {
             thing.trigger = spoken.trigger ?? (spoken.isEnglish ? .manual : draft.runs == "daily" ? .daily : draft.runs == "change" ? .sourceChange : .manual)
         }
         thing.proposals = spoken.proposals.union((draft.changes ?? []).map(CustomThing.Proposal.init)).filter { proposal in
             guard let change = things.change(proposal) else { return false }
-            return change.source.map { source in steps.contains { $0.source == source } } ?? true
+            return change.source.map(sources.contains) ?? true
         }
-        return thing.steps.isEmpty && thing.instructions.isEmpty ? nil : thing
+        return thing.features.isEmpty && thing.instructions.isEmpty ? nil : thing
     }
 
     /// The periods the editor offers.
@@ -262,8 +356,20 @@ struct Spoken {
     let trigger: CustomThing.Trigger?
     let proposals: Set<CustomThing.Proposal>
     let sources: Set<SourceKind>
+    let features: Set<FeatureID>
     let days: Int?
     let isEnglish: Bool
+    /// The description without what asks for a feature.
+    private let rest: String
+
+    /// Whether these words are also there apart from a feature: "receipts" in "find blurry
+    /// photos and photos of receipts", but not "blurry".
+    func asksForMore(_ words: String) -> Bool {
+        let general: Set = ["photo", "photos", "picture", "pictures", "image", "images", "file", "files", "document", "documents", "event", "events", "calendar"]
+        return words.lowercased().split { !$0.isLetter && !$0.isNumber }.contains {
+            $0.count > 2 && !general.contains(String($0)) && rest.localizedCaseInsensitiveContains($0)
+        }
+    }
 
     init(_ text: String, things: ThingRegistry) {
         func says(_ pattern: String) -> Bool { ThingChange.matches(pattern, text) }
@@ -279,6 +385,9 @@ struct Spoken {
             if let source = things.tools.source(of: change.tool) { sources.remove(source) }
         }
         self.sources = sources
+        let asked = things.modules.flatMap(\.features).filter { $0.phrases.map(says) ?? false }
+        features = Set(asked.map(\.id))
+        rest = asked.compactMap(\.phrases).reduce(text) { $0.replacingOccurrences(of: $1, with: " ", options: [.regularExpression, .caseInsensitive]) }
         days = says(#"\b(today|tomorrow|yesterday)\b"#) ? 1 : says(#"\b(this|last|past|next|coming) week\b"#) ? 7
             : says(#"\b(this|last|past|next|coming) month\b"#) ? 30 : says(#"\b(this|last|past|next|coming) year\b"#) ? 365 : nil
     }

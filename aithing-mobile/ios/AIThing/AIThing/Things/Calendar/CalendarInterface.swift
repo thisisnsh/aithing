@@ -162,6 +162,7 @@ final class CalendarInterface: ThingInterface {
                 title: item.created?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) ?? item.title,
                 lines: [item.kind == .event ? item.hours : nil, item.details["location"]].compactMap(\.self).filter { !$0.isEmpty }).erased
         }
+        case .result where context.feature?.id == .upcomingEvents: AgendaList(events: context.resources, data: context.data).erased
         case .page: AgendaSection(calendar: self, data: context.data).erased
         case .review: context.draft.flatMap { $0.wrappedValue.call.tool == .updateEvent ? MoveReview(calendar: self, context: context, draft: $0).erased : nil }
         case .detail: context.offer.flatMap(preparation).map { PreparationPage(preparation: $0, data: context.data).erased }

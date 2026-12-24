@@ -99,12 +99,12 @@ private struct Says: LanguageModel {
 
     @Test func aCustomThingCanUseItButNeverDelete() async throws {
         let engine = Engine(library: try await library(), things: things)
-        var thing = CustomThing(name: "A", instructions: "B", steps: [.init(source: .photos, query: "fern")])
+        var thing = CustomThing(name: "A", instructions: "B", features: [.search(.photos, "fern")])
         thing.proposals = [.init(rawValue: "labelPlant"), .init(rawValue: "weed"), .init(rawValue: "fromTheFuture")]
         let label = Says(text: #"{"changes":[{"kind":"labelPlant","name":"Fern","items":[1]}]}"#)
-        #expect(try await engine.run(thing, scope: scope([plants.id]), model: label, embedder: nil).changes?.map(\.title) == ["Label Fern"])
+        #expect(try await engine.run(thing, scope: scope([plants.id, .photos]), model: label, embedder: nil).changes?.map(\.title) == ["Label Fern"])
         let weed = Says(text: #"{"changes":[{"kind":"weed","name":"Fern","items":[1]}]}"#)
-        #expect(try await engine.run(thing, scope: scope([plants.id]), model: weed, embedder: nil).changes == nil)
+        #expect(try await engine.run(thing, scope: scope([plants.id, .photos]), model: weed, embedder: nil).changes == nil)
         #expect(Spoken("label my plants", things: things).proposals == [.init(rawValue: "labelPlant")])
     }
 
