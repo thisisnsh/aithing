@@ -24,7 +24,7 @@ aithing-mobile/ios/AIThing/
 ## Connectors, Things and the shell
 
 - **Connectors** bring data in. `Connector` covers what is on the iPhone: the permission, reading, and changing. `LiveSource` covers accounts, which are only searched. Several Things can use the same one.
-- **Things** are modules. `ThingModule` in the core has the features, tools, suggestions and wording. `ThingInterface` in the app has the design. Photos, Files, Calendar, Mail, People, Finance and Notes are built this way.
+- **Things** are modules. `ThingModule` in the core has the features, tools, suggestions and wording. `ThingInterface` in the app has the design. Photos, Files, Calendar, Mail, People, Finance, Notes and Music are built this way.
 - **The shell** is everything else. It asks `Things` what exists and never names one.
 
 `Things.swift` is the only list of Things. `ThingData` gives a Thing what the user allowed it, and Things use each other only by feature ID. For example, Calendar shows who is coming if People is on. A Thing without a design of its own gets plain rows, reviews and results. See [Adding a Thing](ADDING_A_THING.md).
@@ -90,6 +90,10 @@ What the user decides is kept in `clue_choices` and always wins. Clues go when t
 ## Notes
 
 Apple gives apps no way to read Notes. `ReadNotesIntent` is an action for Shortcuts that takes the texts, and optionally their dates. `NoteStore` keeps a copy of each in a file and works out what is new, changed or gone. `AIThingShare` is a share extension: it leaves a text in the folder of the app group `group.com.thisisnsh.aithing`, and `NotesConnector` picks it up when it reads. From there a note is indexed like any other item. `Connector.setup` gives a source its own page for connecting, if neither a permission nor the file picker does it.
+
+## Music
+
+`MusicConnector` reads the library on the iPhone with MusicKit and asks no server. `Song` keeps the title, artist, album, genres, plays and last day played. `Mix` picks songs for a moment by rules. Creating a playlist is the only change.
 
 ## Custom Things
 

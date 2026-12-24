@@ -37,6 +37,7 @@ final class AppModel {
         PhotosConnector(),
         FoldersConnector { [unowned self] in folders },
         NotesConnector(store: notes),
+        MusicConnector(),
     ]
 
     static let shared = AppModel(directory: URL.applicationSupportDirectory.appending(path: "AIThing"))

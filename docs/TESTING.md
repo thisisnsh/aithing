@@ -97,6 +97,11 @@ What to try on an iPhone before a release. Unit tests cover the logic behind mos
 - [ ] **8.11** Make the daily automation. It runs without asking, also with the iPhone locked.
 - [ ] **8.12** Share a text and a web page to AI Thing. They show up in **Notes**.
 
+- [ ] **8.13** Turn on **Music**. The number of songs is right, and covers show.
+- [ ] **8.14** Create a playlist from the page. It shows up in the Music app with all songs.
+- [ ] **8.15** Ask "What do I listen to most?" and "Make a playlist of my jazz songs".
+- [ ] **8.16** Play a song from its page, and open it in Spotify.
+
 ## 9. Ask
 
 - [ ] **9.1** Ask five questions you know the answers to, about photos, files and events. Note wrong answers and wrong sources.

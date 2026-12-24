@@ -7,6 +7,7 @@ enum Things {
     static let interfaces: [any ThingInterface] = [
         PhotosInterface(), FilesInterface(), CalendarInterface(), MailInterface(), PeopleInterface(), FinanceInterface(),
         NotesInterface(),
+        MusicInterface(),
     ]
 
     static let registry = ThingRegistry(interfaces.map(\.module))

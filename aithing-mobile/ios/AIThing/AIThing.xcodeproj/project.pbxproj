@@ -300,6 +300,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "AI Thing";
+				INFOPLIST_KEY_NSAppleMusicUsageDescription = "AI Thing reads the names of your songs and how often you played them, to find songs and suggest playlists. They stay on this iPhone, and playlists need your approval.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "AI Thing reads your events to help you prepare for them. Changes need your approval.";
 				INFOPLIST_KEY_NSContactsUsageDescription = "AI Thing reads names, email addresses, phone numbers, birthdays and photos, so you can look people up and see who’s coming. They stay on this iPhone.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "AI Thing uses your photos to help you search and organize them on this iPhone. Changes need your approval.";
@@ -394,6 +395,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "AI Thing";
+				INFOPLIST_KEY_NSAppleMusicUsageDescription = "AI Thing reads the names of your songs and how often you played them, to find songs and suggest playlists. They stay on this iPhone, and playlists need your approval.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "AI Thing reads your events to help you prepare for them. Changes need your approval.";
 				INFOPLIST_KEY_NSContactsUsageDescription = "AI Thing reads names, email addresses, phone numbers, birthdays and photos, so you can look people up and see who’s coming. They stay on this iPhone.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "AI Thing uses your photos to help you search and organize them on this iPhone. Changes need your approval.";

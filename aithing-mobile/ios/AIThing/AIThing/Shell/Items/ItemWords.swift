@@ -13,6 +13,8 @@ extension ResourceKind {
         case .task: "checklist"
         case .contact: "person.crop.circle"
         case .note: "note.text"
+        case .song: "music.note"
+        case .playlist: "music.note.list"
         }
     }
 
@@ -27,6 +29,8 @@ extension ResourceKind {
         case .task: "Task"
         case .contact: "Contact"
         case .note: "Note"
+        case .song: "Song"
+        case .playlist: "Playlist"
         }
     }
 }
@@ -68,6 +72,7 @@ extension SourceKind {
         case .nativeCalendar: "iPhone calendars"
         case .contacts: "iPhone contacts"
         case .notes: "Notes"
+        case .music: "Music library"
         case .gmail: "Gmail"
         case .googleCalendar: "Google Calendar"
         case .googleDrive: "Google Drive"
@@ -83,6 +88,7 @@ extension SourceKind {
         case .photos: "photo.on.rectangle"
         case .files: "folder"
         case .notes: "note.text"
+        case .music: "music.note"
         case .nativeCalendar, .googleCalendar: "calendar"
         case .gmail: "envelope"
         case .googleDrive: "externaldrive"

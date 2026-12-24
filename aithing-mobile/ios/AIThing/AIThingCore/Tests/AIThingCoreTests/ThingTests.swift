@@ -85,7 +85,7 @@ private func filled() async throws -> Library {
     }
 
     @Test func noProposalDeletes() {
-        #expect(appThings.changes.map(\.id) == [.newAlbum, .addToAlbum, .renameFile, .moveFile, .addEvent])
+        #expect(appThings.changes.map(\.id) == [.newAlbum, .addToAlbum, .renameFile, .moveFile, .addEvent, .newPlaylist])
         #expect(appThings.tools.definition(.deletePhotos)?.deletes == true)
         for change in appThings.changes {
             let tool = appThings.tools.definition(change.tool)

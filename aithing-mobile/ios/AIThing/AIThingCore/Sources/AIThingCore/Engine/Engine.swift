@@ -206,7 +206,7 @@ public struct Engine: Sendable {
         // Sources on the iPhone come first, so they win over a copy from elsewhere.
         let sources = scope.readableSources.sorted { ($0.isLive ? 1 : 0, $0.rawValue) < ($1.isLive ? 1 : 0, $1.rawValue) }
             .filter { source in
-                if source.isSearchedOnlyByName { return named.contains(source) || (!source.isLive && Self.asksAboutPerson(question)) }
+                if source.isSearchedOnlyByName { return named.contains(source) || (source == .contacts && Self.asksAboutPerson(question)) }
                 if named.isEmpty || named.contains(source) { return true }
                 // Asking for email means email. Otherwise everything on the iPhone counts,
                 // and an account is searched only if nothing else was named.
@@ -472,6 +472,7 @@ public struct Engine: Sendable {
                 case .photo, .screenshot, .video: "taken: "
                 case .task: "due: "
                 case .note: "written: "
+                case .song, .playlist: "added: "
                 case .contact: "added: "
                 }
                 parts.append(label + text)

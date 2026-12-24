@@ -8,6 +8,8 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
     case contacts
     /// Copies of notes that the user handed over.
     case notes
+    /// The music library on this iPhone.
+    case music
     case gmail
     case googleCalendar
     case googleDrive
@@ -19,7 +21,7 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
     public var isGoogleDerived: Bool {
         switch self {
         case .gmail, .googleCalendar, .googleDrive, .googleTasks, .googleContacts: true
-        case .photos, .files, .nativeCalendar, .contacts, .notes: false
+        case .photos, .files, .nativeCalendar, .contacts, .notes, .music: false
         }
     }
 
@@ -36,6 +38,7 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
         case .nativeCalendar, .googleCalendar:
             ["calendar", "calendars", "meeting", "meetings", "event", "events", "appointment", "appointments", "schedule"]
         case .notes: ["note", "notes", "memo", "memos"]
+        case .music: ["music", "song", "songs", "playlist", "playlists", "artist", "artists", "band", "bands"]
         case .gmail: ["email", "emails", "emailed", "mail", "mails", "gmail", "inbox"]
         case .googleDrive: ["file", "files", "pdf", "folder", "folders", "drive", "gdrive", "spreadsheet", "spreadsheets"]
         case .googleTasks: ["task", "tasks", "todo", "todos"]
@@ -55,12 +58,14 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
         case .googleTasks: "tasks"
         case .contacts: "contacts"
         case .notes: "notes"
+        case .music: "music"
         case .googleContacts: "googleContacts"
         }
     }
 
-    /// A contact is a name and an address, so it's looked up only when asked for.
-    var isSearchedOnlyByName: Bool { self == .contacts || self == .googleContacts }
+    /// A contact is a name and an address, and a song can be called anything, so they're looked
+    /// up only when asked for.
+    var isSearchedOnlyByName: Bool { self == .contacts || self == .googleContacts || self == .music }
 
     /// Whether what a search finds may go to a model elsewhere, once the user has seen and
     /// approved it. Google's terms rule that out. Contacts are about other people, so they

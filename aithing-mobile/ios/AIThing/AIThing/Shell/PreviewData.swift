@@ -62,6 +62,9 @@ enum PreviewData {
 
     static let note = NoteCopy(id: "1", text: "Lisbon\n- [ ] Pack the camera\n- [ ] Print the tickets\nThe wifi code is on the fridge.", origin: .shortcut, created: day)
 
+    static let song = Song(
+        id: "1", title: "Slow Rain", artist: "The Pines", album: "Weather", genres: ["Jazz"], plays: 41, lastPlayed: day.addingTimeInterval(-200 * 86_400))
+
     static let ledger: Ledger = {
         let start = day
         func clue(_ id: String, _ from: String, _ amount: String?, _ days: Double, _ need: ClueNeed?, every: String? = nil) -> Clue {

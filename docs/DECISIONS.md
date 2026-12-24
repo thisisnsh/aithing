@@ -33,7 +33,7 @@ The specification is still right about goals and limits. These parts of it are o
 | --- | --- |
 | Three tabs: Home, Ask, Intelligence | No tabs. A menu behind Home, and Settings |
 | Mail keeps a local index and searches by meaning (MA-04, MA-05) | Google is searched live and never indexed |
-| Four built-in Things | More. People, Finance and Notes were added, and Music is next |
+| Four built-in Things | More. People, Finance, Notes and Music were added |
 | Custom Things are built from searches and tools | They are built from features of other Things |
 | Visual style, iOS version, runtime and models are open | Decided below |
 
@@ -44,7 +44,7 @@ Use these names the same way in code, docs and the app.
 | Word | Meaning |
 | --- | --- |
 | Connector | Where data comes from: Photos, a folder, Gmail |
-| Thing | A job the app does: Photos, Files, Calendar, Mail, People, Finance, Notes |
+| Thing | A job the app does: Photos, Files, Calendar, Mail, People, Finance, Notes, Music |
 | Feature | One thing a Thing can do, such as finding identical copies |
 | Custom Thing | One the user makes from features. "Your own Things" in the app |
 | Shell | Everything else: Home, menu, Ask, reviews, Settings |
@@ -62,7 +62,7 @@ Use these names the same way in code, docs and the app.
 | No server, analytics or crash reports of our own | The app can then promise that the developer receives nothing | Owner |
 | Every connection is optional | Search and suggestions work offline, and even without a language model | Owner |
 | Code contributions aren't accepted | A policy for this project. It doesn't limit anyone's rights under the GPLv3 | Owner |
-| Notes, Music and Finance are the next Things. No Health, Voice or others for now | Notes and songs are items no other Thing owns. Finance will use features of other Things, have no connector of its own, and do its math in code, not in a model | Owner |
+| Notes, Music and Finance were added. No Health, Voice or others for now | Notes and songs are items no other Thing owns. Finance has no connector of its own, and does its math in code, not in a model | Owner |
 | iPhone only, iOS 26 or later | Liquid Glass, continued background tasks and enough memory for models | Builder |
 
 ## Privacy and changes
@@ -135,6 +135,17 @@ Use these names the same way in code, docs and the app.
 | The app never changes a note. To-dos are ticked off in Notes | It can't, and saying so is better than two versions | Outside |
 | Only to-dos from the last 45 days are suggested | An old list is often forgotten on purpose | Builder |
 | Dates in notes become events through Calendar | Calendar already does this for files | Builder |
+
+### Music
+
+| Decision | Why | Who |
+| --- | --- | --- |
+| Only the library on the iPhone is read, with how often a song was played | It needs no subscription, no server and no account | Owner |
+| Playlists are picked by rules: genre, plays and dates | A small model can't know songs, and the user sees every one before approving | Builder |
+| Spotify is only a link that looks for the song there | Its interface is closed to an app like this | Owner |
+| Songs are searched only when a question is about music | A song can be called anything, so it would turn up everywhere | Builder |
+| An event counts as a concert if its title is an artist with at least five songs, or names one and says so | Many artists are named like places | Builder |
+| A playlist can't be undone, and the approval says so | Apple lets apps create playlists, not delete them | Outside |
 
 ## Linking
 

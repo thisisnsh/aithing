@@ -76,6 +76,14 @@ How things were checked:
 | Copies from the share sheet | Built | Compiled only. By hand |
 | Finding notes, to-dos, links and dates in them | Built | Tests, and in the simulator |
 
+## Music
+
+| What | Status | Notes |
+| --- | --- | --- |
+| Reading songs and playlists | Built | Compiled only: the simulator has no music library. By hand |
+| Playlists for a moment, forgotten favorites, concerts and trips | Built | Tests, and the pages in the simulator with made-up songs |
+| Creating a playlist, and playing in Music | Built | By hand |
+
 ## Mail and Calendar
 
 | ID | Status | Notes |
