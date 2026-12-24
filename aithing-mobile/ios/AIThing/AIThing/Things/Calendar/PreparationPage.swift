@@ -18,6 +18,7 @@ struct PreparationPage: View {
             }
             .buttonStyle(.row).accessibilityHint("Opens the event")
         }
+        data.element(.whosComing, for: [event])
         GroupTitle("May be useful")
         ItemList(references: preparation.related.map(\.id))
         GroupTitle("Summary")

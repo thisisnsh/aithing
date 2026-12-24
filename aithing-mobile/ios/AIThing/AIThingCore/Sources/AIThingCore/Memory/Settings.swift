@@ -50,7 +50,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         appearance = value(.appearance, missing: .system, damaged: .system)
         themeID = value(.themeID, missing: Theme.paper.id, damaged: Theme.paper.id)
         enabledThings = value(.enabledThings, missing: [], damaged: [])
-        pausedSources = value(.pausedSources, missing: [], damaged: [.photos, .files, .nativeCalendar])
+        pausedSources = value(.pausedSources, missing: [], damaged: Set(SourceKind.allCases.filter { !$0.isLive }))
         autonomy = value(.autonomy, missing: defaults.autonomy, damaged: .observe)
         usesPersonalization = value(.usesPersonalization, missing: true, damaged: false)
         notifies = value(.notifies, missing: false, damaged: false)

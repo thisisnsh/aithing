@@ -229,6 +229,7 @@ private func photo(_ id: String, _ offset: Double = 0, hash: String? = nil, at p
 
 /// A mailbox with fixed messages.
 private struct Mailbox: MailSource {
+    func conversations(with addresses: [String], limit: Int) async throws -> [Resource] { [] }
     let messages: [(resource: Resource, text: String)]
     func recent(anyOf words: [String], since: Date, limit: Int) async throws -> [(resource: Resource, text: String)] { messages }
     func search(_ query: String, after: Date?, before: Date?, limit: Int) async throws -> [SearchHit] { [] }
@@ -289,6 +290,7 @@ private final class Reader: LanguageModel, @unchecked Sendable {
 
     @Test func oneMailboxThatFailsDoesNotHideTheOther() async throws {
         struct Broken: MailSource {
+            func conversations(with addresses: [String], limit: Int) async throws -> [Resource] { [] }
             func recent(anyOf words: [String], since: Date, limit: Int) async throws -> [(resource: Resource, text: String)] { throw ProviderError.rateLimited }
             func search(_ query: String, after: Date?, before: Date?, limit: Int) async throws -> [SearchHit] { [] }
             func resource(_ reference: ResourceReference) async throws -> Resource? { nil }

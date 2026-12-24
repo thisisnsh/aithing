@@ -116,6 +116,18 @@ final class CalendarInterface: ThingInterface {
         return found
     }
 
+    /// Events that someone is invited to. The iPhone's calendars know a year ahead, and Google
+    /// is asked for two months.
+    func find(_ feature: FeatureID, _ request: FeatureRequest, _ data: ThingData) async throws -> [Resource] {
+        guard feature == .upcomingEvents else { return [] }
+        let end = Date.now.addingTimeInterval(60 * 86_400)
+        let own = await data.items(SearchFilter(sources: [.nativeCalendar], after: .now), newestFirst: false)
+        let all = own + (await events(data, from: .now, to: end))
+        try Task.checkCancellation()
+        return Array(Schedule.deduplicated(all.filter { $0.isShared(with: request.addresses) && $0.details["canceled"] != "true" })
+            .sorted { ($0.created ?? .distantFuture) < ($1.created ?? .distantFuture) }.prefix(request.limit))
+    }
+
     func accessEnded(_ sources: Set<SourceKind>, account: String) {
         if sources.contains(.googleTasks) { tasks.removeAll { $0.reference.account == account } }
         guard sources.contains(.googleCalendar) else { return }

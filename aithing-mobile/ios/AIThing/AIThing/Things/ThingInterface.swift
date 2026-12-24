@@ -23,6 +23,8 @@ enum ThingPlace {
     case source
     /// A block in the result of one of the user's own Things.
     case result
+    /// Part of a page of another Thing, which asked for it by feature.
+    case borrowed
 }
 
 /// How a Thing looks. Whatever it leaves out gets the shell's plain version, so a new Thing
@@ -51,6 +53,15 @@ protocol ThingInterface {
     func element(_ context: ElementContext) -> AnyView?
     /// Another page of this Thing, opened with `Route.part`.
     func part(_ name: String, _ data: ThingData) -> AnyView?
+    /// Looks something up for another Thing.
+    func find(_ feature: FeatureID, _ request: FeatureRequest, _ data: ThingData) async throws -> [Resource]
+}
+
+/// What one Thing can ask another for.
+struct FeatureRequest: Sendable {
+    /// Everything that has to do with one of these email addresses.
+    let addresses: Set<String>
+    let limit: Int
 }
 
 extension ThingInterface {
@@ -64,6 +75,7 @@ extension ThingInterface {
     func forget() {}
     func element(_ context: ElementContext) -> AnyView? { nil }
     func part(_ name: String, _ data: ThingData) -> AnyView? { nil }
+    func find(_ feature: FeatureID, _ request: FeatureRequest, _ data: ThingData) async throws -> [Resource] { [] }
 }
 
 /// What an element is about.
@@ -77,7 +89,7 @@ struct ElementContext {
     var items: [ResourceReference] = []
     /// For a review: what the button would do. A Thing changes it, never carries it out.
     var draft: Binding<ActionDraft>?
-    /// For a source card and a result.
+    /// For a source card, a result and what another Thing asked for.
     var resources: [Resource] = []
     var feature: ThingFeature?
 }

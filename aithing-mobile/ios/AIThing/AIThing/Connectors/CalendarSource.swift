@@ -48,6 +48,14 @@ final class CalendarSource: @unchecked Sendable {
         let people = event.attendees?.compactMap(\.name).joined(separator: ", ") ?? ""
         let guests = event.attendees?.filter { !$0.isCurrentUser && $0.participantType == .person }.compactMap(\.name) ?? []
         if !guests.isEmpty, guests.count <= Library.mostGuests { details["people"] = guests.joined(separator: "\n") }
+        var invited = event.attendees?.filter { !$0.isCurrentUser && $0.participantType == .person } ?? []
+        if let organizer = event.organizer, !organizer.isCurrentUser, !invited.contains(where: { $0.url == organizer.url }) { invited.append(organizer) }
+        details["guests"] = Guest.encode(invited.map { person in
+            // The address is in the link that writes to them. Some calendars leave it out.
+            let isMail = person.url.scheme?.lowercased() == "mailto"
+            let email = isMail ? String(person.url.absoluteString.dropFirst("mailto:".count)).removingPercentEncoding ?? "" : ""
+            return Guest(name: person.name ?? "", email: email, hasDeclined: person.participantStatus == .declined)
+        })
         let text = [event.title, event.location, people, event.notes].compactMap(\.self).filter { !$0.isEmpty }
             .joined(separator: "\n")
         let modified = Int(event.lastModifiedDate?.timeIntervalSince1970 ?? 0)
@@ -57,7 +65,7 @@ final class CalendarSource: @unchecked Sendable {
                     source: .nativeCalendar, account: event.calendar?.calendarIdentifier ?? "",
                     identifier: "\(id)|\(Int(start.timeIntervalSince1970))"),
                 // The number changes when more is read from an event, so that all are read again.
-                revision: "3-\(modified)-\(Int(end.timeIntervalSince1970))-\(details["declined"] ?? "")\(details["canceled"] ?? "")",
+                revision: "4-\(modified)-\(Int(end.timeIntervalSince1970))-\(details["declined"] ?? "")\(details["canceled"] ?? "")",
                 kind: .event, title: event.title ?? "Event", created: start, modified: event.lastModifiedDate, ends: end,
                 details: details),
             [IndexedChunk(text: String(text.prefix(4_000)))])

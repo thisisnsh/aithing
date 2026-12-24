@@ -205,7 +205,7 @@ private extension SourceKind {
         case .googleDrive: "Names, dates, owners and text of files that match."
         case .googleTasks: "Titles, notes and dates of your tasks."
         case .googleContacts: "Names and email addresses that match, when you ask for one."
-        case .photos, .files, .nativeCalendar: ""
+        default: ""
         }
     }
 }

@@ -116,7 +116,8 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
         case emptyQuery(SourceKind)
         /// Google content may only be read for something the user is doing.
         case needsManualRun(SourceKind)
-        /// Google content never goes to a model elsewhere, whatever the user agrees to.
+        /// Google content never goes to a model elsewhere, whatever the user agrees to, and
+        /// contacts only if the user attaches them.
         case neverLeaves(SourceKind)
         /// A model elsewhere needs a review before each run, so it can't run on its own.
         case needsPerson
@@ -158,7 +159,7 @@ public struct CustomThing: Identifiable, Hashable, Codable, Sendable {
             if let source = change.source, !steps.contains(where: { $0.source == source }) { throw .needsSearch(change.id, source) }
         }
         for step in steps {
-            guard !step.source.isGoogleDerived || !isElsewhere else { throw .neverLeaves(step.source) }
+            guard step.source.isSearchableForOthers || !isElsewhere else { throw .neverLeaves(step.source) }
             guard !step.source.isLive || trigger == .manual else { throw .needsManualRun(step.source) }
             guard !isBlank(step.query) else { throw .emptyQuery(step.source) }
         }

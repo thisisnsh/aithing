@@ -5,6 +5,8 @@ import SwiftUI
 struct Page<Content: View, Bottom: View>: View {
     let title: String
     var detail: String?
+    /// Above the title, such as someone’s photo.
+    var picture: AnyView?
     /// For a page with something else in the middle of its bar.
     var hasBarItem = false
     @ViewBuilder var content: Content
@@ -14,6 +16,7 @@ struct Page<Content: View, Bottom: View>: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
+                if let picture { picture.padding(.bottom, 14) }
                 PageTitle(title: title, detail: detail).padding(.bottom, 18)
                 content
             }
@@ -42,8 +45,8 @@ struct Page<Content: View, Bottom: View>: View {
 }
 
 extension Page where Bottom == EmptyView {
-    init(title: String, detail: String? = nil, @ViewBuilder content: () -> Content) {
-        self.init(title: title, detail: detail, content: content, bottom: { EmptyView() })
+    init(title: String, detail: String? = nil, picture: AnyView? = nil, @ViewBuilder content: () -> Content) {
+        self.init(title: title, detail: detail, picture: picture, content: content, bottom: { EmptyView() })
     }
 }
 

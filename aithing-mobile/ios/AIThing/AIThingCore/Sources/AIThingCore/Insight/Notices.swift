@@ -38,10 +38,12 @@ public enum Notices {
         if let (suggestion, due) = urgent {
             let time = awake(max(now, (last ?? .distantPast).addingTimeInterval(urgentGap)), calendar)
             if time < due {
-                let day = calendar.isDate(due, inSameDayAs: time) ? "today" : "tomorrow"
+                // One that ends with the day, such as a birthday, has no time worth naming.
+                let isWholeDay = due == calendar.startOfDay(for: due), last = isWholeDay ? due.addingTimeInterval(-1) : due
+                let day = calendar.isDate(last, inSameDayAs: time) ? "today" : "tomorrow"
                 return Notice(
                     title: things.thing(for: suggestion.kind)?.name ?? "AI Thing",
-                    body: "Something needs a look before \(due.formatted(date: .omitted, time: .shortened)) \(day).",
+                    body: isWholeDay ? "There’s something for \(day)." : "Something needs a look before \(due.formatted(date: .omitted, time: .shortened)) \(day).",
                     date: time > now ? time : nil, target: .suggestion(suggestion.id))
             }
         }

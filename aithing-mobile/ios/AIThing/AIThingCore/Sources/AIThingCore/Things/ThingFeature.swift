@@ -16,6 +16,8 @@ public struct ThingFeature: Identifiable, Sendable {
         case search
         /// Shows what the Thing has already worked out.
         case suggestions(Set<SuggestionKind>)
+        /// Adds to something that another Thing shows, such as the guests to an event.
+        case companion
     }
 
     public let id: FeatureID

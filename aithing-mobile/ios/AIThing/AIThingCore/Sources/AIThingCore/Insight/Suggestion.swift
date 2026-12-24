@@ -129,7 +129,7 @@ extension Library {
     }
 
     /// Pending suggestions whose sources may all be read right now, best first.
-    public func pendingSuggestions(scope: AccessScope, usesFeedback: Bool = true) throws -> [Suggestion] {
+    public func pendingSuggestions(scope: AccessScope, usesFeedback: Bool = true, now: Date = .now) throws -> [Suggestion] {
         let all = try db.query("SELECT body FROM suggestions WHERE status = 'pending'") {
             try? JSONDecoder().decode(Suggestion.self, from: $0.data(0))
         }.compactMap(\.self)
@@ -137,7 +137,7 @@ extension Library {
         let visible = all.filter { suggestion in
             // One of a Thing that is off waits until it's on again.
             (scope.things.thing(for: suggestion.kind).map { scope.enabledThings.contains($0.id) } ?? true)
-                && suggestion.evidence.allSatisfy { readable.contains($0.source) }
+                && suggestion.evidence.allSatisfy { readable.contains($0.source) } && suggestion.due.map { $0 > now } ?? true
         }
         return (usesFeedback ? try feedback() : FeedbackProfile()).rank(visible, importance: scope.things.importance)
     }

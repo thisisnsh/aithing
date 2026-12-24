@@ -28,6 +28,7 @@ final class AppModel {
     /// Everything on this iPhone that data comes from, in the order it is read.
     @ObservationIgnored private(set) lazy var connectors: [any Connector] = [
         CalendarsConnector(calendar: calendar) { [unowned self] in settings.hiddenCalendars },
+        ContactsConnector(),
         PhotosConnector(),
         FoldersConnector { [unowned self] in folders },
     ]

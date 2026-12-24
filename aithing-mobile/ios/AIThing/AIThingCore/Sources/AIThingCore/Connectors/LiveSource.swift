@@ -19,6 +19,8 @@ extension LiveSource {
 /// A mailbox that can be looked through for things that need attention.
 public protocol MailSource: LiveSource {
     func recent(anyOf words: [String], since: Date, limit: Int) async throws -> [(resource: Resource, text: String)]
+    /// The latest conversations with someone, by their email addresses.
+    func conversations(with addresses: [String], limit: Int) async throws -> [Resource]
 }
 
 /// Text that strangers wrote can try to give a model orders. The model has no way to
@@ -156,6 +158,20 @@ public struct GmailSource: MailSource {
         return items.map { ($0, texts[$0.reference.identifier] ?? "") }
     }
 
+    public func conversations(with addresses: [String], limit: Int) async throws -> [Resource] {
+        guard let query = Self.query(with: addresses) else { return [] }
+        let found: Found = try await client.call("search_threads", Search(query: query, pageSize: min(limit, 50)))
+        let account = await session.credentials?.email ?? ""
+        return (found.threads ?? []).prefix(limit).compactMap { Self.resource($0, account: account) }
+            .sorted { ($0.created ?? .distantPast) > ($1.created ?? .distantPast) }
+    }
+
+    /// Anything that isn't plainly an address is left out, because it could change the search.
+    static func query(with addresses: [String]) -> String? {
+        let plain = addresses.filter { $0.wholeMatch(of: /[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+/) != nil }.prefix(5)
+        return plain.isEmpty ? nil : "{\(plain.flatMap { ["from:\($0)", "to:\($0)"] }.joined(separator: " "))}"
+    }
+
     public func resource(_ reference: ResourceReference) async throws -> Resource? {
         let thread: Thread = try await client.call("get_thread", Get(threadId: reference.identifier, messageFormat: "PLAIN_TEXT"))
         return Self.resource(thread, account: reference.account)
@@ -268,8 +284,8 @@ public struct GoogleCalendarSource: LiveSource {
         struct Time: Decodable, Sendable { let date, dateTime: String? }
         struct Attendee: Decodable, Sendable {
             let isSelf: Bool?
-            let responseStatus: String?
-            enum CodingKeys: String, CodingKey { case isSelf = "self", responseStatus }
+            let responseStatus, email, displayName: String?
+            enum CodingKeys: String, CodingKey { case isSelf = "self", responseStatus, email, displayName }
         }
         let id, summary, description, location, status, htmlLink, availability, updated: String?
         let start, end: Time?
@@ -354,6 +370,9 @@ public struct GoogleCalendarSource: LiveSource {
         details["notes"] = event.description.map(LiveLink.plainText)
         details["free"] = event.availability == "AVAILABILITY_FREE" ? "true" : nil
         details["declined"] = event.attendees?.contains { $0.isSelf == true && $0.responseStatus == "declined" } == true ? "true" : nil
+        details["guests"] = Guest.encode((event.attendees ?? []).filter { $0.isSelf != true }.map {
+            Guest(name: $0.displayName ?? "", email: $0.email ?? "", hasDeclined: $0.responseStatus == "declined")
+        })
         details["url"] = event.htmlLink.flatMap { LiveLink.checked($0, hosts: ["www.google.com", "calendar.google.com"]) }
         if event.recurrence?.isEmpty == false {
             // This describes the whole series, and its date is only when that began.

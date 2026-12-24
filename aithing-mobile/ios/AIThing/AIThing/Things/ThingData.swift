@@ -1,6 +1,6 @@
 import AIThingCore
 import AIThingRuntime
-import Foundation
+import SwiftUI
 
 /// What a Thing may work with in the app. Everything goes through what the user allowed, and
 /// nothing here changes the user's items.
@@ -50,6 +50,25 @@ struct ThingData {
     /// When the index was last brought up to date.
     var lastChecked: Date? { services.indexer.lastFinished }
     func count(_ source: SourceKind) -> Int { canRead(source) ? services.indexer.counts[source]?.items ?? 0 : 0 }
+
+    // MARK: Other Things
+
+    /// A feature of another Thing works while that Thing is on and may read something for it.
+    func canUse(_ feature: FeatureID) -> Bool {
+        Things.registry.feature(feature).map { scope.enabledThings.contains($0.thing.id) && !$0.feature.sources.isDisjoint(with: scope.readableSources) } ?? false
+    }
+
+    func find(_ feature: FeatureID, _ request: FeatureRequest) async throws -> [Resource] {
+        guard canUse(feature), let owner = Things.registry.feature(feature)?.thing.id, let interface = Things.interface(owner) else { return [] }
+        return try await interface.find(feature, request, ThingData(services, thing: owner))
+    }
+
+    /// What another Thing shows about these items. Nil if it's off or has nothing to show.
+    func element(_ feature: FeatureID, for items: [Resource]) -> AnyView? {
+        guard let (thing, feature) = Things.registry.feature(feature), scope.enabledThings.contains(thing.id) else { return nil }
+        return Things.interface(thing.id)?.element(ElementContext(
+            place: .borrowed, data: ThingData(services, thing: thing.id), resources: items, feature: feature))
+    }
 
     // MARK: Sources that are searched live
 

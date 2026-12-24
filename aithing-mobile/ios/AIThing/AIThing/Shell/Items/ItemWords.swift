@@ -46,6 +46,7 @@ extension SourceKind {
         case .photos: "Photos"
         case .files: "Files"
         case .nativeCalendar: "iPhone calendars"
+        case .contacts: "iPhone contacts"
         case .gmail: "Gmail"
         case .googleCalendar: "Google Calendar"
         case .googleDrive: "Google Drive"
@@ -64,7 +65,7 @@ extension SourceKind {
         case .gmail: "envelope"
         case .googleDrive: "externaldrive"
         case .googleTasks: "checklist"
-        case .googleContacts: "person.crop.circle"
+        case .contacts, .googleContacts: "person.crop.circle"
         }
     }
 }

@@ -152,7 +152,7 @@ public struct Engine: Sendable {
         // Sources on the iPhone come first, so they win over a copy from elsewhere.
         let sources = scope.readableSources.sorted { ($0.isLive ? 1 : 0, $0.rawValue) < ($1.isLive ? 1 : 0, $1.rawValue) }
             .filter { source in
-                if source.isSearchedOnlyByName { return named.contains(source) }
+                if source.isSearchedOnlyByName { return named.contains(source) || (!source.isLive && Self.asksAboutPerson(question)) }
                 if named.isEmpty || named.contains(source) { return true }
                 // Asking for email means email. Otherwise everything on the iPhone counts,
                 // and an account is searched only if nothing else was named.
@@ -224,11 +224,17 @@ public struct Engine: Sendable {
         let words = Set(text.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted))
         var found = Set(SourceKind.allCases.filter { !words.isDisjoint(with: $0.words) })
         if ["email address", "e-mail address", "'s email", "’s email"].contains(where: text.lowercased().contains) {
-            found.insert(.googleContacts)
+            found.formUnion([.contacts, .googleContacts])
         }
         // "My Google files" means the ones in Drive.
         if words.contains("google"), found.contains(where: \.isLive) { found = found.filter(\.isLive) }
         return found
+    }
+
+    /// Something a contact may say, without asking for contacts by name.
+    static func asksAboutPerson(_ text: String) -> Bool {
+        let text = text.lowercased().replacingOccurrences(of: "’", with: "'")
+        return ["phone number", "'s number", "'s phone", "'s cell", "mobile number", "birthday", "how old is"].contains(where: text.contains)
     }
 
     static func isGreeting(_ text: String) -> Bool {
@@ -416,7 +422,12 @@ public struct Engine: Sendable {
                 parts.append(label + text)
             }
             if let sender = resource.details["from"], !sender.isEmpty { parts.append("from: \(quoted(sender))") }
-            if let email = resource.details["email"] { parts.append("email address: \(quoted(email))") }
+            if resource.kind == .contact, let person = resource.person {
+                func list(_ lines: [Person.Line]) -> String { lines.prefix(5).map { $0.label.isEmpty ? $0.value : "\($0.value) (\($0.label))" }.joined(separator: ", ") }
+                if !person.emails.isEmpty { parts.append("email address: \(quoted(list(person.emails)))") }
+                if !person.phones.isEmpty { parts.append("phone: \(quoted(list(person.phones)))") }
+                if let birthday = person.birthday { parts.append("birthday: \(birthday.formatted)") }
+            }
             if let names = resource.details["attachments"] { parts.append("attached files, not read: \(quoted(names))") }
             if hasSeveral, resource.reference.source.isLive { parts.append("account: \(resource.reference.account)") }
             if resource.details["completed"] == "true" { parts.append("status: done") }

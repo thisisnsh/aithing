@@ -4,6 +4,8 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
     case photos
     case files
     case nativeCalendar
+    /// The contacts on this iPhone.
+    case contacts
     case gmail
     case googleCalendar
     case googleDrive
@@ -15,7 +17,7 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
     public var isGoogleDerived: Bool {
         switch self {
         case .gmail, .googleCalendar, .googleDrive, .googleTasks, .googleContacts: true
-        case .photos, .files, .nativeCalendar: false
+        case .photos, .files, .nativeCalendar, .contacts: false
         }
     }
 
@@ -34,7 +36,7 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
         case .gmail: ["email", "emails", "emailed", "mail", "mails", "gmail", "inbox"]
         case .googleDrive: ["file", "files", "pdf", "folder", "folders", "drive", "gdrive", "spreadsheet", "spreadsheets"]
         case .googleTasks: ["task", "tasks", "todo", "todos"]
-        case .googleContacts: ["contact", "contacts"]
+        case .contacts, .googleContacts: ["contact", "contacts"]
         }
     }
 
@@ -48,12 +50,18 @@ public enum SourceKind: String, CaseIterable, Codable, Sendable {
         case .googleCalendar: "googleCalendar"
         case .googleDrive: "drive"
         case .googleTasks: "tasks"
-        case .googleContacts: "contacts"
+        case .contacts: "contacts"
+        case .googleContacts: "googleContacts"
         }
     }
 
     /// A contact is a name and an address, so it's looked up only when asked for.
-    var isSearchedOnlyByName: Bool { self == .googleContacts }
+    var isSearchedOnlyByName: Bool { self == .contacts || self == .googleContacts }
+
+    /// Whether what a search finds may go to a model elsewhere, once the user has seen and
+    /// approved it. Google's terms rule that out. Contacts are about other people, so they
+    /// stay here unless the user picks one to attach.
+    public var isSearchableForOthers: Bool { !isGoogleDerived && self != .contacts }
 
     /// Whether its dates say when something was saved, which is rarely what was meant.
     var isDatedBySaving: Bool { self == .files || self == .googleDrive }

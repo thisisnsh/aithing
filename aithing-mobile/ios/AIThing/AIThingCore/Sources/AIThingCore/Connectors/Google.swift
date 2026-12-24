@@ -27,7 +27,7 @@ public enum Google {
         case .googleDrive: "https://drivemcp.googleapis.com/mcp/v1self"
         case .googleTasks: "https://tasksmcp.googleapis.com/mcp/v1"
         case .googleContacts: "https://people.googleapis.com/mcp/v1"
-        case .photos, .files, .nativeCalendar: preconditionFailure("Not a Google source")
+        default: preconditionFailure("Not a Google source")
         }
         return URL(string: address)!
     }
@@ -41,7 +41,7 @@ public enum Google {
         case .googleDrive: [root + "drive.readonly"]
         case .googleTasks: [root + "tasks.readonly"]
         case .googleContacts: [root + "contacts.readonly"]
-        case .photos, .files, .nativeCalendar: []
+        default: []
         }
     }
 

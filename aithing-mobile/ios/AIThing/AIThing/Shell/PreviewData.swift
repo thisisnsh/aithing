@@ -22,6 +22,12 @@ enum PreviewData {
 
     static let events = [event("Dentist", 13.5, 14.5, ["location": "Main Street 4"]), event("Design review", 14, 15)]
 
+    static let person = Person(
+        name: "Maya Ito", emails: [.init("maya@example.com", "work")], phones: [.init("555 0100", "mobile")], birthday: Birthday(month: 5, day: 4))
+    static let lunch = event("Lunch", 12, 13, ["guests": Guest.encode([
+        Guest(name: "Maya Ito", email: "maya@example.com"), Guest(name: "Sam Lee", email: "sam@example.com"), Guest(name: "", email: "kim@example.com"),
+    ]) ?? ""])
+
     static let photos = (1...9).map { ResourceReference(source: .photos, identifier: "preview-\($0)") }
 
     private static func mail(_ subject: String, from sender: String) -> Resource {

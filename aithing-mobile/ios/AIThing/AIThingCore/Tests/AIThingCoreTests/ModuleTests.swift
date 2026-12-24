@@ -138,7 +138,7 @@ private struct Says: LanguageModel {
         // These are in people's databases.
         #expect(Set(appThings.modules.flatMap(\.kinds).map(\.rawValue)) == [
             "duplicatePhotos", "similarPhotos", "blurryPhotos", "album", "screenshots", "duplicateFiles", "fileName", "fileGroup",
-            "conflict", "newEvent", "preparation"])
+            "conflict", "newEvent", "preparation", "birthday"])
         #expect(appThings.contracts.map(\.id.rawValue) == [
             "builtin.photos", "builtin.files", "builtin.calendar", "builtin.mail", "builtin.people"])
     }
@@ -158,8 +158,8 @@ private struct Says: LanguageModel {
         let scope = AccessScope(
             enabledThings: settings.enabledThings, authorizations: Dictionary(uniqueKeysWithValues: connected.map { ($0, .granted) }))
         #expect(scope.readableSources == connected)
-        // Files and Calendar were off, so what they read on the iPhone waits for the user.
-        #expect(settings.pausedSources == [.files, .nativeCalendar])
+        // Files, Calendar and People were off, so what they read on the iPhone waits for the user.
+        #expect(settings.pausedSources == [.files, .nativeCalendar, .contacts])
         #expect(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings)) == settings)
     }
 

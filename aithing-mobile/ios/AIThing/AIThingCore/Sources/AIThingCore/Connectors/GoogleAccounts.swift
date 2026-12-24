@@ -110,7 +110,7 @@ public final class GoogleAccounts: LiveSources, Sendable {
             case .googleDrive: GoogleDriveSource(session: session, transport: transport)
             case .googleTasks: GoogleTasksSource(session: session, transport: transport)
             case .googleContacts: GoogleContactsSource(session: session, transport: transport)
-            case .photos, .files, .nativeCalendar: preconditionFailure("Not a Google source")
+            default: preconditionFailure("Not a Google source")
             }
             state.sources[service] = new
             return new

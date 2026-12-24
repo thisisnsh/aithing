@@ -34,6 +34,8 @@ final class Services {
     @ObservationIgnored private var liveItems: [ResourceReference: Resource] = [:]
     /// Suggestions are looked for once per launch and after something changed.
     @ObservationIgnored private var needsInsights = true
+    /// Some depend on the day, such as birthdays.
+    @ObservationIgnored private var insightsDay: Date?
     @ObservationIgnored private var phraseVectors: (space: EmbeddingSpace, phrases: [String: String], vectors: [String: [Float]])?
 
     init(app: AppModel, directory: URL) throws {
@@ -79,7 +81,8 @@ final class Services {
     func scopeChanged() { needsInsights = true }
 
     private func finishedAnalysis(_ didChange: Bool, _ reason: Indexer.Reason) async {
-        needsInsights = needsInsights || didChange
+        let today = Calendar.current.startOfDay(for: .now)
+        needsInsights = needsInsights || didChange || insightsDay != today
         if reason == .brief, !Task.isCancelled {
             // Working out everything takes longer than iOS gives here, so the rest waits.
             if didChange { await refreshSuggestions(isBrief: true) }
@@ -89,6 +92,7 @@ final class Services {
         guard !Task.isCancelled else { return await refreshHome() }
         if needsInsights {
             needsInsights = false
+            insightsDay = today
             await refreshSuggestions()
         }
         await runDueThings(didChange: didChange)

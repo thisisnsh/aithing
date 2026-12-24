@@ -55,6 +55,28 @@ final class MailInterface: ThingInterface {
     /// Added to the calendar, so it isn't offered again.
     func settle(_ finding: MailFinding) { findings?.removeAll { $0.id == finding.id } }
 
+    /// The latest emails with someone, from every account. Nothing of it is kept.
+    func find(_ feature: FeatureID, _ request: FeatureRequest, _ data: ThingData) async throws -> [Resource] {
+        guard feature == .findMail else { return [] }
+        let reads = data.accounts(.gmail).compactMap { account in
+            (account.source as? any MailSource).map { mail in
+                (account.account, Task { try await mail.conversations(with: request.addresses.sorted(), limit: request.limit) })
+            }
+        }
+        var found: [Resource] = [], failure: (any Error)?
+        for (account, read) in reads {
+            do {
+                found += try await read.value.filter { data.isConnected($0.reference) }
+                data.note(nil, .gmail, account: account)
+            } catch {
+                data.note(error.localizedDescription, .gmail, account: account)
+                failure = error
+            }
+        }
+        if found.isEmpty, let failure { throw failure }
+        return Array(found.sorted { ($0.created ?? .distantPast) > ($1.created ?? .distantPast) }.prefix(request.limit))
+    }
+
     func leftForeground() { stop() }
 
     func accessEnded(_ sources: Set<SourceKind>, account: String) {

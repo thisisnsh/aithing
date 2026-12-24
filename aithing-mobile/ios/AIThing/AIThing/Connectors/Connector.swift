@@ -15,6 +15,8 @@ protocol Connector {
     func request() async -> SourceAuthorization
     /// Brings the index up to date. Returns whether anything changed.
     func read(_ pass: ReadingPass) async throws -> Bool
+    /// Whether its items are also found by what they mean. Without that, only by their words.
+    var isEmbedded: Bool { get }
     /// Vectors for an item, one for each part of it. Nil if it can't be read.
     func vectors(for item: Resource, _ embedder: LocalEmbedder, _ library: Library) async throws -> [[Float]]?
     /// How many items to take at once while making vectors.
@@ -66,6 +68,7 @@ struct ReadingPass {
 
 extension Connector {
     var batch: Int { 16 }
+    var isEmbedded: Bool { true }
     var isPicked: Bool { false }
     func picture(of item: ResourceReference, side: CGFloat) -> AnyView? { nil }
     var hasOwnFrame: Bool { false }

@@ -158,7 +158,7 @@ final class Indexer {
     private func embed(_ reason: Reason, _ connectors: [any Connector]) async throws -> Bool {
         guard let embedder = models.embedder(.background) else { return false }
         var didChange = false
-        for connector in connectors {
+        for connector in connectors where connector.isEmbedded {
             let source = connector.source
             progress = Progress(
                 source: source, isEmbedding: true,
@@ -189,7 +189,7 @@ final class Indexer {
             return
         }
         var waiting = 0
-        for source in counts.keys { waiting += (try? await library.pendingEmbeddingCount(source: source, space: space)) ?? 0 }
+        for source in connectors.filter(\.isEmbedded).map(\.source) { waiting += (try? await library.pendingEmbeddingCount(source: source, space: space)) ?? 0 }
         awaitingEmbedding = waiting
         var problems = 0
         for connector in connectors { problems += (try? await connector.unreadable(library)) ?? 0 }
