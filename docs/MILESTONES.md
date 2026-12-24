@@ -14,7 +14,7 @@ The order follows section 15 of the [specification](SPECIFICATION.md). Status by
 | 8 | Providers and custom Things | MP-09 to MP-33, CT | Built. ChatGPT in beta |
 | 9 | Release hardening | PF, PS, EN-10, EN-11 | Started |
 
-**All built milestones still need testing by hand.** Before a release: test on an iPhone with a real library, run Test Speed on more than one iPhone, sign in to ChatGPT and Google with real accounts, try a real Ollama server, publish a privacy policy, and settle the two license questions below.
+**All built milestones still need [testing by hand](TESTING.md).** Before a release: test on an iPhone with a real library, run Test Speed on more than one iPhone, sign in to ChatGPT and Google with real accounts, try a real Ollama server, publish a privacy policy, and settle the two license questions below.
 
 ## External gates
 
