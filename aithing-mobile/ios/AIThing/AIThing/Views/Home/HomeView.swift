@@ -38,6 +38,14 @@ struct HomeView: View {
             .safeAreaBar(edge: .bottom) { UndoBar() }
         }
         .tips(.home, isAvailable: opened == nil)
+        .task(id: model.destination) {
+            guard let destination = model.destination else { return }
+            if case .suggestion(let id) = destination {
+                if !services.suggestions.contains(where: { $0.id == id }) { await services.refreshHome() }
+                opened = services.suggestions.first { $0.id == id }
+            }
+            model.destination = nil
+        }
     }
 
     private var feed: some View {
@@ -129,7 +137,7 @@ struct AnalysisSection: View {
         Section {
             if let progress = indexer.progress {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(progress.isEmbedding ? "Learning what’s in \(progress.source.name)" : "Reading \(progress.source.name)")
+                    Text(progress.title)
                     if progress.total > 0 {
                         ProgressView(value: Double(min(progress.done, progress.total)), total: Double(progress.total))
                         Text("\(progress.done) of \(progress.total)")
@@ -153,6 +161,11 @@ struct AnalysisSection: View {
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
                 if let reason = indexer.pauseReason { Text(reason) }
+                if let progress = indexer.progress, progress.total >= ContinuedWork.worthwhile {
+                    Text(ContinuedWork.canUseGPU
+                        ? "You can leave the app. iOS shows how it’s going."
+                        : "The first time takes a while. Keep AI Thing open, best while charging. If you leave, reading goes on for as long as iOS allows, and the rest continues when you’re back.")
+                }
                 Text(coverage)
                 if services.models.embedding == nil {
                     Text("Search uses words only until you install the search model in Intelligence.")

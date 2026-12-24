@@ -76,7 +76,7 @@ struct SettingsView: View {
                         get: { model.settings.analyzesInBackground }, set: { value in model.update { $0.analyzesInBackground = value } }))
                     Toggle("Notifications", isOn: Binding(
                         get: { model.settings.notifies }, set: { value in Task { await model.setNotifications(value) } }))
-                } footer: { Text("Background work happens while charging, when iOS allows it. Models run only while the app is open. Notifications don’t show personal details.") }
+                } footer: { Text("Background work looks for changes a few times a day and reads the rest while charging, when iOS allows it. Notifications come at most about once a day, never at night, and don’t show personal details.") }
                 Section {
                     Button("Show Tips Again") {
                         model.update { $0.seenTips = [] }

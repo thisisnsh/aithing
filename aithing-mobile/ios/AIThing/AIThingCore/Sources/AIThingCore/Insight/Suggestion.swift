@@ -42,11 +42,13 @@ public struct Suggestion: Identifiable, Hashable, Codable, Sendable {
     /// Nil when there is nothing to change, such as for a calendar conflict.
     public let action: ActionDraft?
     public let created: Date
+    /// When it stops being useful, such as the start of an event. Nil if it can wait.
+    public let due: Date?
 
     public init(
         id: UUID = UUID(), key: String, kind: SuggestionKind, title: String, reason: String,
         confidence: Confidence, evidence: [ResourceReference], action: ActionDraft? = nil,
-        created: Date = .now
+        created: Date = .now, due: Date? = nil
     ) {
         self.id = id
         self.key = key
@@ -57,6 +59,7 @@ public struct Suggestion: Identifiable, Hashable, Codable, Sendable {
         self.evidence = evidence
         self.action = action
         self.created = created
+        self.due = due
     }
 }
 
@@ -117,7 +120,7 @@ extension Library {
                 let suggestion = old.map {
                     Suggestion(
                         id: $0.id, key: new.key, kind: new.kind, title: new.title, reason: new.reason,
-                        confidence: new.confidence, evidence: new.evidence, action: new.action, created: $0.created)
+                        confidence: new.confidence, evidence: new.evidence, action: new.action, created: $0.created, due: new.due)
                 } ?? new
                 try db.execute(
                     """
@@ -189,7 +192,7 @@ extension Library {
             if remaining.count == memory.evidence.count { continue }
             // An assumption with nothing left behind it is dropped (PI-06).
             if remaining.isEmpty {
-                try deleteMemory(memory.id)
+                try removeMemory(memory.id)
             } else {
                 var updated = memory
                 updated.evidence = remaining

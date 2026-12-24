@@ -101,9 +101,9 @@ How things were checked:
 | PI-10 | Partial | Index entries, suggestions and evidence are removed. Past answers stay until deleted, except those based on Google |
 | PI-11, PI-12 | Built | Tests |
 | PR-01 to PR-04 | Built | Tests and simulator |
-| PR-05, PR-06 | Built | By hand. At most one notification about suggestions a day |
+| PR-05, PR-06 | Built | Tests for when and what. Usually at most one notification a day, sooner for a deadline, never at night. Delivery is by hand |
 | PR-07, PR-08, PR-09 | Built | By hand for heat, Low Power Mode and interruption |
-| PR-10, PR-11 | Built | Background work uses no model and sends nothing |
+| PR-10, PR-11 | Built | Background work uses no language model and sends nothing. Embeddings are made there only in an analysis the user started, on iPhones that allow it. Not seen on an iPhone yet |
 
 ## Models and providers
 

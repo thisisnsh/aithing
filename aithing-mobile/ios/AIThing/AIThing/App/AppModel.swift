@@ -17,6 +17,8 @@ final class AppModel {
     /// A failure to tell the user about. Cleared when they dismiss it.
     var alert: String?
     var isShowingSettings = false
+    /// Where a notification leads. Cleared once it's open.
+    var destination: Notice.Target?
 
     private let directory: URL
     private let settingsStore: ProtectedStore<AppSettings>
@@ -62,7 +64,9 @@ final class AppModel {
             resolveFolders(folders.map(\.folder))
             refreshAuthorizations()
         }
+        services?.indexer.isEmbeddingPaused = false
         Task {
+            await Notifications.removePlanned()
             await services?.models.runtime.resume()
             await services?.refreshChatGPTAccount()
             services?.analyze(.automatic)
@@ -70,14 +74,25 @@ final class AppModel {
         }
     }
 
-    /// iOS ends apps that use the GPU in the background, so model work stops here.
+    /// Before the app reaches the background, so that no GPU work is left there. iOS ends
+    /// apps that use the GPU in the background, unless it agreed to that.
+    func becameInactive() {
+        guard let indexer = services?.indexer else { return }
+        if !indexer.continued.isGoingOn {
+            indexer.stop()
+        } else if !indexer.continued.usesGPU {
+            indexer.isEmbeddingPaused = true
+        }
+    }
+
     func leftForeground() {
         isActive = false
-        services?.indexer.stop()
+        becameInactive()
         services?.stopCheckingMail()
         Task {
-            await services?.models.runtime.suspend()
+            if services?.indexer.continued.usesGPU != true { await services?.models.runtime.suspend() }
             BackgroundWork.schedule(isAllowed: settings.analyzesInBackground)
+            await services?.userLeft()
         }
     }
 
@@ -141,7 +156,7 @@ final class AppModel {
     func advanceOnboarding() {
         update { $0.advanceOnboarding() }
         guard settings.hasCompletedOnboarding else { return }
-        services?.analyze(.automatic)
+        services?.analyze(.automatic, startedByUser: true)
         Task { await services?.refreshHome() }
     }
 
@@ -160,7 +175,7 @@ final class AppModel {
     private func scopeChanged() {
         services?.actions.revokeAll()
         guard settings.hasCompletedOnboarding else { return }
-        services?.analyze(.automatic)
+        services?.analyze(.automatic, startedByUser: isActive)
         Task { await services?.refreshHome() }
     }
 

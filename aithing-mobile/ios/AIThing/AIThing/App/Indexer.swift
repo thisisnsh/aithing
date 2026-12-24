@@ -14,6 +14,8 @@ final class Indexer {
         case automatic
         /// In the background, where iOS doesn't allow GPU work.
         case background
+        /// In the background with only seconds to spend.
+        case brief
     }
 
     struct Progress: Equatable {
@@ -28,7 +30,9 @@ final class Indexer {
         let message: String
     }
 
-    private(set) var progress: Progress?
+    private(set) var progress: Progress? {
+        didSet { continued.show(progress) }
+    }
     private(set) var counts: [SourceKind: Library.Counts] = [:]
     private(set) var awaitingEmbedding = 0
     private(set) var unreadable = 0
@@ -38,14 +42,19 @@ final class Indexer {
     var isRunning: Bool { task != nil }
 
     /// Called after a pass that changed something.
-    var onFinished: (@MainActor (Bool) async -> Void)?
+    var onFinished: (@MainActor (Bool, Reason) async -> Void)?
+
+    /// Set while the GPU may not be used. What needs it waits for the next pass.
+    @ObservationIgnored var isEmbeddingPaused = false
+    @ObservationIgnored private var deadline: Date?
+    @ObservationIgnored private(set) lazy var continued = ContinuedWork { [weak self] in self?.stop() }
 
     private let library: Library
     private let models: ModelStore
     private let calendar: CalendarSource
     private var task: Task<Void, Never>?
     /// Asked for while a pass was running or stopping.
-    private var next: (reason: Reason, input: @MainActor () -> Input)?
+    private var next: (reason: Reason, startedByUser: Bool, input: @MainActor () -> Input)?
 
     struct Input {
         let sources: Set<SourceKind>
@@ -64,18 +73,23 @@ final class Indexer {
         }
     }
 
-    func start(_ reason: Reason, input: @escaping @MainActor () -> Input) {
+    /// `startedByUser` lets it go on after the user leaves the app.
+    func start(_ reason: Reason, startedByUser: Bool, input: @escaping @MainActor () -> Input) {
         guard task == nil else {
-            next = (reason, input)
+            next = (reason, startedByUser || next?.startedByUser == true, input)
             return
         }
+        // Several short checks have to fit in what iOS gives, with time left to act on them.
+        deadline = reason == .brief ? .now.addingTimeInterval(12) : nil
+        continued.begin(startedByUser: startedByUser)
         task = Task {
             await run(reason, input())
+            continued.end(finished: !Task.isCancelled)
             progress = nil
             task = nil
             if let next {
                 self.next = nil
-                start(next.reason, input: next.input)
+                start(next.reason, startedByUser: next.startedByUser, input: next.input)
             }
         }
     }
@@ -97,26 +111,29 @@ final class Indexer {
             if input.sources.contains(.nativeCalendar) { didChange = try await calendars(input) || didChange }
             if input.sources.contains(.photos) { didChange = try await photos(reason) || didChange }
             if input.sources.contains(.files) { didChange = try await files(reason, input.folders) || didChange }
-            if reason != .background { didChange = try await embed(reason, input.sources) || didChange }
-            if input.sources.contains(.photos) { try await findIdenticalPhotos(reason) }
+            if reason == .requested || reason == .automatic { didChange = try await embed(reason, input.sources) || didChange }
+            if input.sources.contains(.photos), reason != .brief { try await findIdenticalPhotos(reason) }
             lastFinished = .now
             try await library.setState(lastFinished, for: "analysis.finished")
         } catch is CancellationError {
-        } catch RuntimeError.stopped {
+        } catch is OutOfTime {
+            // The rest waits for the next pass. What was read already counts.
         } catch let pause as Pause {
             pauseReason = pause.message
         } catch {
             failures.append(Failure(source: progress?.source ?? .files, message: error.localizedDescription))
         }
         await refreshCounts()
-        await onFinished?(didChange)
+        await onFinished?(didChange, reason)
     }
 
     private struct Pause: Error { let message: String }
+    private struct OutOfTime: Error {}
 
     /// Between items: stop if asked, if the iPhone is hot, or to save power (PR-08).
     private func checkpoint(_ reason: Reason) throws {
         try Task.checkCancellation()
+        if let deadline, deadline < .now { throw OutOfTime() }
         let process = ProcessInfo.processInfo
         if process.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue {
             throw Pause(message: "Paused because your iPhone is warm.")
@@ -202,7 +219,8 @@ final class Indexer {
                 if batch.isEmpty { break }
                 for resource in batch {
                     try checkpoint(reason)
-                    try await embed(resource, embedder)
+                    guard !isEmbeddingPaused else { return didChange }
+                    do { try await embed(resource, embedder) } catch RuntimeError.stopped { return didChange }
                     didChange = true
                     progress?.done += 1
                 }

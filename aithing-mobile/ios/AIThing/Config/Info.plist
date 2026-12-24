@@ -5,10 +5,15 @@
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.thisisnsh.aithing.analysis</string>
+		<string>com.thisisnsh.aithing.refresh</string>
+		<string>com.thisisnsh.aithing.ios.analysis.*</string>
 	</array>
+	<key>AIThingBackgroundGPU</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>processing</string>
+		<string>fetch</string>
 	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>

@@ -2,7 +2,6 @@ import AIThingCore
 import AIThingRuntime
 import Foundation
 import Observation
-import UserNotifications
 
 /// Everything that needs the library to be open.
 @MainActor @Observable
@@ -72,7 +71,7 @@ final class Services {
         engine = Engine(library: library, live: live)
         googleAccounts = Self.accounts(account)
         changed.action = { [weak self] in await self?.googleSessionChanged() }
-        indexer.onFinished = { [weak self] didChange in await self?.finishedAnalysis(didChange) }
+        indexer.onFinished = { [weak self] didChange, reason in await self?.finishedAnalysis(didChange, reason) }
         models.onInstalled = { [weak self] in self?.analyze(.automatic) }
         Task {
             try? await library.pruneHistory(olderThan: app.settings.historyDays)
@@ -85,17 +84,23 @@ final class Services {
 
     // MARK: Analysis
 
-    func analyze(_ reason: Indexer.Reason) {
+    /// `startedByUser` for something the user just did, such as turning on a Thing.
+    func analyze(_ reason: Indexer.Reason, startedByUser: Bool = false) {
         guard !app.scope.readableSources.isEmpty else { return }
-        indexer.start(reason) { [unowned app] in
+        indexer.start(reason, startedByUser: startedByUser || reason == .requested) { [unowned app] in
             Indexer.Input(
                 sources: app.scope.readableSources, folders: app.folders.filter(\.isReachable).map(\.folder),
                 hiddenCalendars: app.settings.hiddenCalendars, scope: app.scope)
         }
     }
 
-    private func finishedAnalysis(_ didChange: Bool) async {
+    private func finishedAnalysis(_ didChange: Bool, _ reason: Indexer.Reason) async {
         needsInsights = needsInsights || didChange
+        if reason == .brief, !Task.isCancelled {
+            // Working out everything takes longer than iOS gives here, so the rest waits.
+            if didChange { await refreshConflicts() }
+            return await refreshHome()
+        }
         // A stopped pass is picked up again later, and suggestions wait until then.
         guard !Task.isCancelled else { return await refreshHome() }
         if needsInsights {
@@ -104,6 +109,12 @@ final class Services {
         }
         await runDueThings(didChange: didChange)
         await refreshHome()
+    }
+
+    private func refreshConflicts() async {
+        guard app.scope.readableSources.contains(.nativeCalendar),
+              let events = try? await library.resources(SearchFilter(sources: [.nativeCalendar], after: .now)) else { return }
+        try? await library.replacePending(Schedule.conflictSuggestions(events), of: [.conflict])
     }
 
     private func refreshSuggestions() async {
@@ -500,7 +511,7 @@ final class Services {
             updated.lastRun = try await engine.run(
                 thing, scope: app.scope, model: model, embedder: app.isActive ? models.embedder() : nil, albums: await albums(for: thing))
             if thing.notifies, updated.lastRun?.evidence.isEmpty == false, updated.lastRun?.evidence != thing.lastRun?.evidence {
-                await notify(title: thing.name, body: "There’s something new to look at.")
+                if app.settings.notifies { await Notifications.add(Notice(title: thing.name, body: "There’s something new to look at.", target: .thing(thing.id))) }
             }
         } catch {
             updated.lastRun = CustomThing.Run(text: "", evidence: [], failure: error.localizedDescription)
@@ -589,22 +600,30 @@ final class Services {
 
     // MARK: Notifications
 
-    /// At most one a day for suggestions, with nothing personal on the Lock Screen.
-    func notifyAboutSuggestions() async {
-        guard app.settings.notifies, let first = suggestions.first, first.confidence >= .likely else { return }
-        let last = try? await library.state(Date.self, for: "notified")
-        guard (last ?? .distantPast) < .now.addingTimeInterval(-24 * 3_600) else { return }
-        await notify(title: "AI Thing", body: suggestions.count == 1 ? "You have a new suggestion." : "You have \(suggestions.count) suggestions.")
-        try? await library.setState(Date.now, for: "notified")
+    /// Call when the user has just looked at the app, so what is on Home isn't news.
+    func userLeft() async {
+        guard app.settings.notifies else { return }
+        var history = await noticeHistory()
+        history.sawAll(suggestions)
+        try? await library.setState(history, for: "notices")
+        await planNotifications()
     }
 
-    private func notify(title: String, body: String) async {
+    /// Plans again from scratch, because what was planned may no longer be true.
+    func planNotifications() async {
+        await Notifications.removePlanned()
         guard app.settings.notifies else { return }
-        let content = UNMutableNotificationContent()
-        content.title = title
-        content.body = body
-        try? await UNUserNotificationCenter.current().add(
-            UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+        for reminder in Notices.reminders(briefing?.preparations ?? []) { await Notifications.add(reminder, isPlanned: true) }
+        var history = await noticeHistory()
+        let new = history.new(suggestions)
+        guard let notice = Notices.digest(new, last: history.lastSent()) else { return }
+        await Notifications.add(notice, isPlanned: notice.date != nil)
+        history.planned(new, at: notice.date ?? .now)
+        try? await library.setState(history, for: "notices")
+    }
+
+    private func noticeHistory() async -> NoticeHistory {
+        (try? await library.state(NoticeHistory.self, for: "notices")) ?? NoticeHistory()
     }
 
     // MARK: Erasing

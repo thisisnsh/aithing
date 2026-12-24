@@ -46,7 +46,7 @@ public enum Schedule {
                 key: "conflict|" + [conflict.first, conflict.second].map(\.reference.identifier).sorted().joined(separator: ","),
                 kind: .conflict, title: "“\(conflict.first.title)” overlaps “\(conflict.second.title)”",
                 reason: "Both are on your calendar at \(time).", confidence: .certain,
-                evidence: [conflict.first.reference, conflict.second.reference])
+                evidence: [conflict.first.reference, conflict.second.reference], due: conflict.second.created)
         }
     }
 

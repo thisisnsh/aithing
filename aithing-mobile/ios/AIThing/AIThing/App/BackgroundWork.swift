@@ -1,26 +1,35 @@
 import BackgroundTasks
 import Foundation
 import UIKit
+import UserNotifications
 
 /// Asks iOS for time to look for changes. iOS decides whether and when to give it
 /// (PR-06, PR-10). No model runs here, and nothing is sent anywhere (PR-11).
 enum BackgroundWork {
+    /// Minutes, while charging and not in use.
     static let id = "com.thisisnsh.aithing.analysis"
+    /// A few seconds, some times a day. More often for apps that are used often.
+    static let refreshID = "com.thisisnsh.aithing.refresh"
 
     static func register() {
+        register(id, .background)
+        register(refreshID, .brief)
+    }
+
+    private static func register(_ id: String, _ reason: Indexer.Reason) {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: id, using: .main) { task in
             nonisolated(unsafe) let task = task
             MainActor.assumeIsolated {
                 let work = Task {
                     let app = AppModel.shared
+                    schedule(isAllowed: app.settings.analyzesInBackground)
                     guard app.settings.analyzesInBackground, let services = app.services, !app.isActive else {
                         task.setTaskCompleted(success: app.isActive)
                         return
                     }
-                    schedule(isAllowed: true)
-                    services.analyze(.background)
+                    services.analyze(reason)
                     await services.indexer.waitUntilStopped()
-                    await services.notifyAboutSuggestions()
+                    await services.planNotifications()
                     task.setTaskCompleted(success: !Task.isCancelled)
                 }
                 task.expirationHandler = {
@@ -34,22 +43,23 @@ enum BackgroundWork {
     }
 
     static func schedule(isAllowed: Bool) {
-        guard isAllowed else {
-            BGTaskScheduler.shared.cancelAllTaskRequests()
-            return
-        }
-        let request = BGProcessingTaskRequest(identifier: id)
-        request.earliestBeginDate = .now.addingTimeInterval(4 * 3_600)
-        request.requiresExternalPower = true
-        try? BGTaskScheduler.shared.submit(request)
+        let scheduler = BGTaskScheduler.shared
+        guard isAllowed else { return scheduler.cancelAllTaskRequests() }
+        let processing = BGProcessingTaskRequest(identifier: id)
+        processing.earliestBeginDate = .now.addingTimeInterval(4 * 3_600)
+        processing.requiresExternalPower = true
+        let refresh = BGAppRefreshTaskRequest(identifier: refreshID)
+        refresh.earliestBeginDate = .now.addingTimeInterval(3_600)
+        for request in [processing, refresh] { try? scheduler.submit(request) }
     }
 }
 
-final class AppDelegate: NSObject, UIApplicationDelegate {
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(
         _ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         BackgroundWork.register()
+        UNUserNotificationCenter.current().delegate = self
         return true
     }
 
@@ -63,5 +73,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 
     func applicationDidReceiveMemoryWarning(_ application: UIApplication) {
         Task { await AppModel.shared.services?.models.runtime.unload() }
+    }
+
+    /// The user tapped a notification.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let target = Notifications.target(of: response.notification)
+        await MainActor.run { AppModel.shared.destination = target }
     }
 }

@@ -107,3 +107,7 @@ public enum ThingStatus: Equatable, Sendable {
         return states.contains(.notRequested) ? .needsAccess : .blocked
     }
 }
+
+extension ThingContract {
+    public static func named(_ id: ThingID) -> ThingContract? { builtIn.first { $0.id == id } }
+}

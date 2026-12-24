@@ -16,7 +16,7 @@ struct RootView: View {
                 switch phase {
                 case .active: model.becameActive()
                 // Stops early, so no GPU work is left when the app reaches the background.
-                case .inactive: model.services?.indexer.stop()
+                case .inactive: model.becameInactive()
                 case .background: model.leftForeground()
                 default: break
                 }
@@ -25,6 +25,7 @@ struct RootView: View {
                 WindowLook.apply($1.theme, $1.appearance)
             }
             .appAlert(isActive: !model.isShowingSettings)
+            .onChange(of: model.destination, initial: true) { if $1 != nil { tab = .home } }
     }
 
     private struct Look: Equatable {

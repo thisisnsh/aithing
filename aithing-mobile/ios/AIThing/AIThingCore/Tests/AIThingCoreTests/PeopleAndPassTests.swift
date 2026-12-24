@@ -64,6 +64,14 @@ import Testing
         try await library.remove([item("e0", .nativeCalendar).reference])
         try await library.inferPeople(scope: fullScope, now: now)
         #expect(try await library.memories().map(\.person) == ["Lee"])
+        // Someone whose events all went can come back. Only the user's own removal is for good.
+        try await library.remove([item("e2", .nativeCalendar).reference, item("e3", .nativeCalendar).reference])
+        #expect(try await library.memories().isEmpty)
+        for id in ["e2", "e3"] {
+            try await library.index(item(id, .nativeCalendar, created: now, details: ["people": "Lee"]), chunks: [], space: nil)
+        }
+        try await library.inferPeople(scope: fullScope, now: now)
+        #expect(try await library.memories().map(\.person) == ["Lee"])
         // Without access to the calendar there is nothing to go by.
         try await library.inferPeople(scope: AccessScope(enabledThings: [.files], authorizations: [.files: .granted]), now: now)
         #expect(try await library.memories().isEmpty)

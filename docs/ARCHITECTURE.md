@@ -122,7 +122,26 @@ To build one in, set `GOOGLE_CLIENT_ID` in `Config/Google.xcconfig`, or in `Conf
 
 `Indexer` decides when to run and reads the items. `IndexPass` in the core compares revisions, so only new and changed items are read. Each item is saved when done, and a stopped pass continues later. Items that are only in iCloud are indexed by what is on the iPhone and never downloaded.
 
-iOS ends apps that use the GPU in the background. So background work reads text, metadata and hashes, and embeddings are made while the app is open. Work pauses when the iPhone is hot, and in Low Power Mode unless the user pressed Analyze Now.
+An embedding is 256 numbers of 4 bytes, about 1 KB, stored next to its text in the `chunks` table of `library.sqlite`. 20,000 photos take about 20 MB. A search loads the embeddings of a source into memory once and compares them all, which is fast enough at this size and needs no extra index. Each item notes the model that made its embedding, so vectors from different models never mix. A changed item loses its embedding and waits for a new one.
+
+There is no server, and iOS doesn't let an app keep running. This is when work happens:
+
+| When | What |
+| --- | --- |
+| The app is open | Everything. After the user starts it, the screen stays on until it's done |
+| The user leaves during an analysis they started | It goes on as a [continued processing task](https://developer.apple.com/documentation/backgroundtasks/bgcontinuedprocessingtask) with progress shown by iOS. Embeddings are included on iPhones that let apps use the GPU in the background, and otherwise wait |
+| A few times a day, for seconds | A short check: the calendar first, then as many new photos and files as fit. Finds overlapping events |
+| Charging and not in use, for minutes | Text, metadata, hashes, suggestions and custom Things, without a model |
+
+Embeddings need the GPU. On the processor alone, one photo took 50 seconds and a page of text 31 seconds on a Mac, compared with under a second. Until an item has its embedding, search finds it by its words.
+
+Work pauses when the iPhone is hot, and in Low Power Mode unless the user pressed Analyze Now.
+
+## Notifications
+
+`Notices` in the core decides what to say and when. There is one notification for everything new, at most one a day, and none from 9 PM to 8 AM. Something with a deadline, such as two events that overlap soon, may come sooner. What was on Home when the user left isn't news. The evening before an event with related items, iOS shows a reminder that was planned while the app was open. No notification holds a name or content. Tapping one opens what it's about.
+
+A widget wouldn't help here: iOS runs widgets separately, with too little memory for the models, and they can't keep the app running.
 
 ## People
 
