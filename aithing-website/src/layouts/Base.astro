@@ -3,7 +3,6 @@ import '@fontsource-variable/inter/wght.css';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import Soon from '../components/Soon.astro';
 import { site } from '../lib/site';
 
 interface Props {
@@ -60,7 +59,6 @@ const graph = [...data, breadcrumb].filter(Boolean);
     <Header />
     <main id="main"><slot /></main>
     <Footer />
-    <Soon />
     <script>import '../lib/paint'; import '../lib/reveal';</script>
   </body>
 </html>

@@ -262,12 +262,12 @@ aithing.dev has the app's feel without copying its screens. These rules are for 
 | No italics. Headings are heavy, and the phrase you'd stress is lighter and in color. Typed words are regular, labels small and quiet | Contrast without slanted text | Owner |
 | The headline is “Private super intelligence on your phone, for you.” | It says what it is, where it runs and for whom | Owner |
 | Free, open source, no sign-in, no server and works offline stand in one plain line under the first picture | They're worth showing off, and bullets looked bad | Owner |
-| Until the app is on the App Store, a download button opens a popup that says “Coming soon.” There's no download page and no bar at the top about testing | Simpler, and nobody is misled. The steps for building it are in the README | Owner |
+| Until the app is on the App Store, the main button has Apple's logo, says “Coming soon on iOS” and does nothing. No popup, no download page and no bar at the top about testing | Simpler, and nobody is misled. The steps for building it are in the README | Owner |
 | One word per item in the header. Subheadings fill at least two lines | Shorter ones looked too small | Owner |
 | On the stage, everything in an answer sits on one grid with shared edges, gaps and corners. Only the mess is a mess | It should look designed | Owner |
 | The footer has the logo in pixels on the left, with a heartbeat, in place of the small static one. The beat runs on behind the links | One logo instead of two, and a shorter page | Owner |
-| The header is one bar: logo, links, Download. It lies flat at the top of a page and turns to glass when the page slides under it | Two floating pills looked scattered | Builder |
-| Download buttons have Apple's logo and say “Download for iOS”. The header's says “Download” on narrow phones, where the rest doesn't fit | It says what you get | Owner |
+| The header is one bar: logo, links, “Coming soon on iOS”. It lies flat at the top of a page and turns to glass when the page slides under it | Two floating pills looked scattered | Builder |
+| On narrow phones the header's button says “Coming soon” | The rest doesn't fit | Builder |
 | The logo in the header has one color, with no orange dot | The owner didn't want it | Owner |
 | In the footer's logo, the dot of the i has the accent color | The heartbeat starts there | Builder |
 | The old Mac pages aren't on the site. They're kept in `aithing-og/aithing-website` | The site is about the iPhone app | Owner |
