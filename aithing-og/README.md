@@ -1,42 +1,37 @@
-# AI Thing v1
+# AI Thing
 
-The original [AI Thing](https://aithing.dev) macOS app, written in Swift. Download the [**latest**](https://aithing.dev/latest) release.
+**Reimagining AI Thing.**
 
-AI Thing v1 is a privacy-first AI automation tool that lets AI agents handle complex and repetitive tasks in parallel and in the background.
+[AI Thing](https://aithing.dev) is being rebuilt from the ground up as a cross-platform desktop app for macOS and Windows. This repository is where that happens, in the open.
 
-![summary](https://download.aithing.dev/summary-transparent.png)
+Looking for the original macOS app? See [v1](v1/README.md).
 
-## Features
+## Repository
 
-- **Privacy First**: Everything stays local — your conversations, files, and API keys
-- **BYOK Models**: Use your API keys for frontier Anthropic, OpenAI and Gemini models
-- **Model Switching**: Switch between multiple models in a single conversation
-- **Multiple Agents**: Connect agents like Google Workspace, GitHub, Notion, Asana, and more
-- **MCP Servers**: Bring your own MCP servers (remote or local)
-- **Background Automations**: Set up recurring or one-off automations that run on your schedule
-- **Complex Tasks**: Run tasks that span multiple apps and tools
+| Folder | What it is |
+| --- | --- |
+| [`aithing-desktop`](aithing-desktop) | The new desktop app, built with [Tauri](https://tauri.app) for macOS and Windows |
+| [`aithing-website`](aithing-website) | Website and docs for [aithing.dev](https://aithing.dev) |
+| [`v1`](v1/README.md) | The original Swift macOS app |
 
-## Development
+## Getting started
 
-You need **Xcode** with Swift.
+You need [Node.js](https://nodejs.org) 20+ and [Rust](https://www.rust-lang.org/tools/install).
 
-1. Open `aithing-mac/AIThing.xcodeproj` in Xcode
-2. Wait for Swift Package Manager to resolve dependencies
-3. Build and run (`⌘R`)
-
-```
-aithing-mac/AIThing/
-├── Managers/          # Business logic and core functionality
-│   ├── Automation/    # Automation handling
-│   ├── Context/       # App context and screen capture
-│   ├── Firebase/      # Authentication and storage
-│   ├── Intelligence/  # AI provider integrations
-│   └── Tools/         # OAuth and external tool integrations
-└── Views/             # SwiftUI views
-    ├── ChatView/      # Chat interface components
-    ├── IntelligenceView/  # Main intelligence interface
-    ├── NotchView/     # Notch UI and window management
-    └── SettingsView/  # Settings interface
+```bash
+cd aithing-desktop
+npm install
+npm run tauri dev
 ```
 
-New work is happening in [`aithing-desktop`](../aithing-desktop). See the [main README](../README.md).
+## Contributing
+
+Contributions are welcome — bug fixes, features, docs, ideas. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Support
+
+Questions? Email **[help@aithing.dev](mailto:help@aithing.dev)** or [open an issue](https://github.com/thisisnsh/aithing/issues/new).
+
+## License
+
+See [LICENSE](LICENSE).

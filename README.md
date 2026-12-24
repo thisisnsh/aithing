@@ -1,47 +1,64 @@
+<div align="center">
+
+<img src="aithing-mobile/ios/AIThing/AIThing/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png" width="96" alt="AI Thing icon">
+
 # AI Thing
 
-**Private & Local Intelligence.**
+**Private & Local Intelligence for iPhone.**
 
-AI Thing is being rebuilt as an iPhone app that helps you search, understand and organize what you already have: photos, files, calendar and mail. It's local-first. Models run on your iPhone by default, and there's no AI Thing account or server.
+Search, ask about and organize your photos, files and calendar, with models that run on your phone.
+
+[Website](https://aithing.dev) · [Status](docs/MILESTONES.md) · [Architecture](docs/ARCHITECTURE.md) · [Report a bug](https://github.com/thisisnsh/aithing/issues/new)
+
+</div>
 
 > [!NOTE]
-> **In testing.** The iOS app is built but not released. Gmail and Google Calendar are turned off, and ChatGPT sign-in is in beta. See [milestones](docs/MILESTONES.md) for what has and hasn't been tested.
+> **In testing, not released yet.** You can build it from source today. [Milestones](docs/MILESTONES.md) lists what has and hasn't been tested.
 
 ## What it does
 
-- **Search** your photos, documents and calendar in plain words. Text inside photos, screenshots and scans counts too.
-- **Ask** questions and get answers from a model on your iPhone, with the items they came from.
-- **Organize** duplicates, blurry photos, trips, vague file names, calendar conflicts and dates found in documents. Every change is shown first and needs your approval.
-- **Make your own Things**: saved searches with instructions, run by hand or when iOS allows.
-- **Use other models if you want to**: Ollama, servers that follow the OpenAI format, or your ChatGPT plan. They only get what you type, and attachments you approve.
-
-## Repository
-
-| Folder | What it is |
+| | |
 | --- | --- |
-| [`aithing-mobile/ios`](aithing-mobile/ios) | The iOS app |
-| [`docs`](docs) | Specification, architecture, milestones and requirement status |
-| [`aithing-website`](aithing-website) | Website and docs for [aithing.dev](https://aithing.dev) |
-| [`aithing-og`](aithing-og) | The original macOS app |
+| **Search** | Find photos, documents and events by describing them. Text inside photos, screenshots and scans counts too. |
+| **Ask** | Get answers from a model on your iPhone, with links to the items they came from. |
+| **Organize** | Get suggestions for duplicates, blurry photos, trip albums, vague file names, calendar conflicts and dates found in documents. |
+| **Make your own Things** | Save a set of searches with instructions, and run it by hand or when iOS allows. |
 
-## Building
+## How it treats your data
 
-You need a Mac with Xcode 27 or later and its Metal Toolchain (`xcodebuild -downloadComponent MetalToolchain`). The app needs iOS 26. The first build takes several minutes, because it compiles MLX.
+- **It stays on your iPhone by default.** There's no AI Thing account, server or analytics.
+- **Nothing changes without you.** You see the exact change first, approve it, and it's checked again before it happens.
+- **Other models are optional.** You can connect Ollama, a server that follows the OpenAI format, or your ChatGPT plan (beta). They get what you type, plus attachments you've reviewed. They can't see your library.
+
+Models make mistakes. Answers list their sources so you can check them.
+
+## Build it
+
+You need an iPhone with iOS 26, and a Mac with Xcode 27 and its Metal Toolchain.
 
 ```bash
-open aithing-mobile/ios/AIThing/AIThing.xcodeproj
+xcodebuild -downloadComponent MetalToolchain
+git clone https://github.com/thisisnsh/aithing.git
+open aithing/aithing-mobile/ios/AIThing/AIThing.xcodeproj
 ```
 
-To run on an iPhone, choose your own team under Signing & Capabilities. Models don't run in the simulator, where search matches words only.
+1. Choose your team under **Signing & Capabilities**.
+2. Run it on your iPhone. The first build takes several minutes.
+3. In the app, open **Intelligence > On This iPhone** and get **EmbeddingGemma 2** and **Qwen3.5 2B**.
 
-Run the core tests without a simulator:
+The simulator works too, but models don't run there, so search matches words only.
+
+<details>
+<summary><b>Run the tests</b></summary>
+
+Core tests need no simulator or models:
 
 ```bash
 cd aithing-mobile/ios/AIThing/AIThingCore
 swift test
 ```
 
-Run the model tests on a Mac. They need the models from the [catalog](aithing-mobile/ios/AIThing/AIThingCore/Sources/AIThingCore/Resources/catalog.json) in one folder, and are skipped without them:
+Model tests run on a Mac. They need the models from the [catalog](aithing-mobile/ios/AIThing/AIThingCore/Sources/AIThingCore/Resources/catalog.json) in one folder, and are skipped without them. Use the Release configuration, because unoptimized answers take over 30 seconds.
 
 ```bash
 cd aithing-mobile/ios/AIThing/AIThingRuntime
@@ -49,16 +66,23 @@ TEST_RUNNER_AITHING_MODELS=/path/to/models xcodebuild test -scheme AIThingRuntim
   -configuration Release ENABLE_TESTABILITY=YES ONLY_ACTIVE_ARCH=YES -destination platform=macOS
 ```
 
-Use the Release configuration. Unoptimized, one answer takes over 30 seconds.
+</details>
+
+## In this repository
+
+| Folder | What it is |
+| --- | --- |
+| [`aithing-mobile/ios`](aithing-mobile/ios) | The iPhone app |
+| [`docs`](docs) | [Specification](docs/SPECIFICATION.md), [architecture](docs/ARCHITECTURE.md), [milestones](docs/MILESTONES.md) and [requirement status](docs/REQUIREMENTS.md) |
+| [`aithing-website`](aithing-website) | The website at [aithing.dev](https://aithing.dev) |
+| [`aithing-og`](aithing-og) | The original macOS app |
 
 ## Contributing
 
-AI Thing isn't accepting code contributions right now. Bug reports and ideas are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports and ideas are welcome. Code contributions aren't accepted right now. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Support
-
-Email **[help@aithing.dev](mailto:help@aithing.dev)** or [open an issue](https://github.com/thisisnsh/aithing/issues/new).
+Questions? Email [help@aithing.dev](mailto:help@aithing.dev).
 
 ## License
 
-AI Thing is licensed under the [GNU General Public License v3.0](LICENSE). The original macOS app in `aithing-og` keeps its [MIT license](aithing-og/LICENSE).
+[GNU General Public License v3.0](LICENSE). The original macOS app keeps its [MIT license](aithing-og/LICENSE). Each model has its own license, shown in the app.
