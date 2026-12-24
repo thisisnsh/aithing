@@ -36,6 +36,23 @@ struct ThingData {
         canRead(item.source) ? (try? await services.library.text(of: item, limit: limit)) ?? "" : ""
     }
 
+    /// When the index was last brought up to date.
+    var lastChecked: Date? { services.indexer.lastFinished }
+    func count(_ source: SourceKind) -> Int { canRead(source) ? services.indexer.counts[source]?.items ?? 0 : 0 }
+
+    // MARK: Sources that are searched live
+
+    func accounts(_ source: SourceKind) -> [LiveAccount] { services.liveAccounts(source) }
+    /// An account to name next to an item. Nil if it goes without saying.
+    func accountName(of item: ResourceReference) -> String? { services.accountName(of: item) }
+    func isConnected(_ item: ResourceReference) -> Bool { services.isConnected(item) }
+    /// Keeps items from an account at hand until the app closes, so they can be opened.
+    func remember(_ items: [Resource]) { services.remember(items) }
+    /// Shows a problem next to the account, or clears it.
+    func note(_ problem: String?, _ source: SourceKind, account: String) { services.note(problem, for: .init(source, account)) }
+
+    // MARK: Models
+
     var engine: Engine { services.engine }
     /// Always on this iPhone.
     func model(_ role: ModelRole) -> LocalLanguageModel? { services.localModel(role) }

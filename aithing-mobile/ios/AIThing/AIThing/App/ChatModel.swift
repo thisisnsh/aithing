@@ -28,6 +28,8 @@ final class ChatModel {
     /// What the user agreed to send, and to whom.
     private var consent: DisclosureConsent?
     var usesWebSearch = false
+    /// What is being typed. It stays while the user looks at something else.
+    var text = ""
     /// Set when a server needs the user's agreement to the attached items.
     var review: DisclosureRequest?
     /// Set when a Thing asked for by name uses a model elsewhere.
@@ -113,6 +115,13 @@ final class ChatModel {
         attachments = items
         consent = DisclosureConsent(items: Set(items), destination: review.provider.destination)
         send(review.question)
+        text = ""
+    }
+
+    /// Sends what was typed. It stays in the field while something waits for approval.
+    func submit() {
+        send(text)
+        if review == nil, !isPreparingThing { text = "" }
     }
 
     func send(_ text: String) {
@@ -168,17 +177,17 @@ final class ChatModel {
             let names = services.customThings.map(\.name)
             reply(to: question, ChatMessage(
                 role: .assistant, text: "", failure: "You don’t have a Thing called “\(name)”."
-                    + (names.isEmpty ? " You can make one in Intelligence." : " You have \(names.formatted(.list(type: .and))).")))
+                    + (names.isEmpty ? " You can make one from the menu." : " You have \(names.formatted(.list(type: .and))).")))
         case .run(let id):
             guard let thing = services.customThings.first(where: { $0.id == id }) else { return false }
             // Its results would end up in a conversation that a server continues.
             guard remote == nil else {
                 reply(to: question, ChatMessage(
-                    role: .assistant, text: "", failure: "Start a conversation with a model on this iPhone to run “\(thing.name)”, or run it in Intelligence."))
+                    role: .assistant, text: "", failure: "Start a conversation with a model on this iPhone to run “\(thing.name)”, or run it on its own page."))
                 return true
             }
             guard thing.isEnabled else {
-                reply(to: question, ChatMessage(role: .assistant, text: "", failure: "“\(thing.name)” is turned off. You can turn it on in Intelligence."))
+                reply(to: question, ChatMessage(role: .assistant, text: "", failure: "“\(thing.name)” is turned off. You can turn it on on its page."))
                 return true
             }
             activity = .running(thing.name)
@@ -200,6 +209,7 @@ final class ChatModel {
 
     func approve(_ items: [ContextItem], of run: Services.RemoteRun) {
         guard activity == nil else { return }
+        text = ""
         activity = .running(run.thing.name)
         task = Task {
             let result = await services.run(run, sending: items)

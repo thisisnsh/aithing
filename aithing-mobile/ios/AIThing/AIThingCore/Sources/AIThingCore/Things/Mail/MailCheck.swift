@@ -16,6 +16,15 @@ public struct MailFinding: Identifiable, Hashable, Sendable {
 
     public var id: ResourceReference { resource.reference }
 
+    public init(resource: Resource, kind: Kind, title: String, date: Date?, hasTime: Bool, isOnCalendar: Bool) {
+        self.resource = resource
+        self.kind = kind
+        self.title = title
+        self.date = date
+        self.hasTime = hasTime
+        self.isOnCalendar = isOnCalendar
+    }
+
     /// An event to approve. Follow-ups and messages without a date have none.
     public var draft: ActionDraft? {
         guard let date, kind != .followUp, !isOnCalendar else { return nil }

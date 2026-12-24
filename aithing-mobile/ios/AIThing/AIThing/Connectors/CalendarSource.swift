@@ -37,6 +37,7 @@ final class CalendarSource: @unchecked Sendable {
         var details = ["calendar": event.calendar?.title ?? ""]
         details["location"] = event.location
         details["externalID"] = event.calendarItemExternalIdentifier
+        if event.calendar?.allowsContentModifications == false { details["fixed"] = "true" }
         if event.isAllDay { details["allDay"] = "true" }
         if event.availability == .free { details["free"] = "true" }
         if event.status == .canceled { details["canceled"] = "true" }
@@ -56,7 +57,7 @@ final class CalendarSource: @unchecked Sendable {
                     source: .nativeCalendar, account: event.calendar?.calendarIdentifier ?? "",
                     identifier: "\(id)|\(Int(start.timeIntervalSince1970))"),
                 // The number changes when more is read from an event, so that all are read again.
-                revision: "2-\(modified)-\(Int(end.timeIntervalSince1970))-\(details["declined"] ?? "")\(details["canceled"] ?? "")",
+                revision: "3-\(modified)-\(Int(end.timeIntervalSince1970))-\(details["declined"] ?? "")\(details["canceled"] ?? "")",
                 kind: .event, title: event.title ?? "Event", created: start, modified: event.lastModifiedDate, ends: end,
                 details: details),
             [IndexedChunk(text: String(text.prefix(4_000)))])

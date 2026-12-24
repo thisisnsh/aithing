@@ -63,7 +63,8 @@ private struct Themed: ViewModifier {
         content
             .scrollContentBackground(.hidden)
             .background { Rectangle().fill(.screen).ignoresSafeArea() }
-            .tint(theme.palette(scheme).tint.color)
+            // Symbols in bars and links are plain. The tint is for what a screen is about.
+            .tint(theme.palette(scheme).text.color)
     }
 }
 

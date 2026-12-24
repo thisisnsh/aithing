@@ -108,4 +108,73 @@ import Testing
         let tool = appThings.tools.definition(.deletePhotos)
         #expect(tool?.approval(0) == "Select Photos to Delete" && tool?.approval(1) == "Delete 1 Photo" && tool?.approval(4) == "Delete 4 Photos")
     }
+
+    private func event(_ id: String, _ start: Double, _ end: Double, _ details: [String: String] = [:], source: SourceKind = .nativeCalendar) -> Resource {
+        let day = Calendar.current.startOfDay(for: now).addingTimeInterval(86_400)
+        return Resource(
+            reference: .init(source: source, identifier: id), revision: "", kind: .event, title: id, created: day.addingTimeInterval(start * 3_600),
+            ends: day.addingTimeInterval(end * 3_600), details: details)
+    }
+
+    @Test func anOverlapOffersToMoveWhatCanMove() throws {
+        let dentist = event("Dentist", 13.5, 14.5), review = event("Design review", 14, 15)
+        let offer = appThings.offers(from: Schedule.conflictSuggestions([dentist, review]), in: context([dentist, review]))[0]
+        let time = review.created!.formatted(date: .omitted, time: .shortened)
+        #expect(offer.title == "Dentist overlaps Design review" && offer.detail == "Calendar, tomorrow at \(time)")
+        #expect(offer.heading == .init("Move Design review", "It shares 30 minutes with Dentist tomorrow."))
+        #expect(offer.draft?.targets == [review.reference] && offer.due == review.created)
+
+        let fixed = event("Design review", 14, 15, ["fixed": "true"])
+        let other = appThings.offers(from: Schedule.conflictSuggestions([dentist, fixed]), in: context([dentist, fixed]))[0]
+        #expect(other.heading.title == "Move Dentist")
+        let both = event("Dentist", 13.5, 14.5, ["fixed": "true"])
+        #expect(appThings.offers(from: Schedule.conflictSuggestions([both, fixed]), in: context([both, fixed]))[0].draft == nil)
+    }
+
+    @Test func theSameOverlapEveryWeekIsOneLine() throws {
+        let events = [0.0, 168, 336].flatMap { week in
+            [("A", 9.0), ("B", 9.5)].map { name, start in
+                let one = event(name, week + start, week + start + 1)
+                return Resource(reference: .init(source: .nativeCalendar, identifier: "\(name)\(week)"), revision: "", kind: .event, title: name, created: one.created, ends: one.ends)
+            }
+        }
+        let offers = appThings.offers(from: Schedule.conflictSuggestions(events).reversed(), in: context(events))
+        #expect(offers.count == 1 && offers[0].detail.hasSuffix(", and 2 more times") && offers[0].draft?.targets == [events[1].reference])
+        #expect(CalendarThing().settled(offers[0], by: try #require(offers[0].draft)) == [offers[0].suggestions[0].id: .accepted])
+    }
+
+    @Test func freeTimesAreFreeOnEveryCalendar() {
+        let review = event("Design review", 14, 15)
+        let day = [event("Dentist", 13.5, 14.5), review, event("Call", 15.5, 16.5, source: .googleCalendar), event("Lunch", 12, 13, ["free": "true"]),
+                   event("Holiday", 0, 24, ["allDay": "true"])]
+        // Tomorrow is a Friday. 14:30 is right after the dentist and ends when the call starts.
+        let start = Calendar.current.startOfDay(for: review.created!)
+        func hours(_ found: [Schedule.FreeTime]) -> [Double] { found.map { $0.start.timeIntervalSince(start) / 3_600 } }
+        let monday = event("Trip", 85, 87)
+        let free = Schedule.freeTimes(for: review, among: day + [monday], now: now)
+        #expect(hours(free) == [14.5, 87, 110])
+        #expect(free.map(\.after) == ["Dentist", "Trip", nil])
+        // Not in the evening, not on the weekend, and not in the past.
+        let late = Schedule.freeTimes(for: review, among: [event("Rest", 15, 20)], now: review.created!, limit: 4)
+        #expect(hours(late) == [86, 110, 134, 158])
+        #expect(Schedule.freeTimes(for: event("Workshop", 7, 21.5), among: day, now: now).isEmpty)
+    }
+
+    @Test func invitationsJoinTheSameList() {
+        func offer(_ id: String, due: Double? = nil) -> Offer {
+            Offer(id: id, thing: nil, feature: nil, title: id, detail: "", due: due.map { now.addingTimeInterval($0 * 3_600) })
+        }
+        let all = ThingRegistry.rank(["a", "b", "c"].map { offer($0) }, with: [offer("mail"), offer("trip", due: 100), offer("over", due: -1), offer("soon", due: 5)], now: now)
+        #expect(all.map(\.id) == ["soon", "a", "b", "trip", "c", "mail"])
+    }
+
+    @Test func mailInvitesAndThenReports() {
+        func finding(_ title: String) -> MailFinding {
+            MailFinding(resource: event(title, 1, 2, source: .gmail), kind: .deadline, title: title, date: nil, hasTime: false, isOnCalendar: false)
+        }
+        let mail = MailThing()
+        #expect(mail.offer(nil).title == "Check mail" && mail.offer(nil).opens == .thing)
+        #expect(mail.offer([]).detail == "Nothing needed you last time")
+        #expect(mail.offer(["A", "B", "C"].map(finding)).detail == "A, B and 1 more")
+    }
 }

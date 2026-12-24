@@ -101,7 +101,7 @@ private struct PersonView: View {
                 Text(memory.text)
                 Button("Correct This", action: edit)
             } footer: { Text(memory.confidence == .possible ? "A guess with little to go by." : "A guess.") }
-            Section("Based On") { EvidenceList(references: memory.evidence) }
+            Section("Based On") { ItemList(references: memory.evidence) }
             Section {
                 Button("Forget This Person", role: .destructive) {
                     forget()

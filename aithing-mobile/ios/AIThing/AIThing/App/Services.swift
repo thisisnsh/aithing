@@ -22,26 +22,18 @@ final class Services {
     private(set) var googleProblems: [Google.Service: String] = [:]
 
     private(set) var suggestions: [Suggestion] = []
-    /// The lines on Home, best first. Several suggestions can be one line.
-    private(set) var offers: [Offer] = []
-    /// Groups waiting in the review of recent photos.
-    private(set) var recentPhotoGroups = 0
-    /// Shown for a moment with a way to undo it.
-    private(set) var lastDismissed: Suggestion?
-    /// What the last look through the mail found. In memory only.
-    private(set) var mailFindings: [MailFinding]?
-    private(set) var mailProgress: (done: Int, total: Int)?
-    private(set) var briefing: Briefing?
+    /// The saved suggestions as lines. Several can be one line.
+    private var saved: [Offer] = []
+    /// Lines without a saved suggestion that the user put away until the next launch.
+    private var hiddenOffers: Set<String> = []
     private(set) var customThings: [CustomThing] = []
     private(set) var runningThings: Set<CustomThing.ID> = []
 
     @ObservationIgnored unowned let app: AppModel
     /// Items from live sources seen since launch. In memory only.
     @ObservationIgnored private var liveItems: [ResourceReference: Resource] = [:]
-    @ObservationIgnored private var liveToday: (events: [Resource], read: Date)?
     /// Suggestions are looked for once per launch and after something changed.
     @ObservationIgnored private var needsInsights = true
-    @ObservationIgnored private var mailTask: Task<Void, any Error>?
     @ObservationIgnored private var phraseVectors: (space: EmbeddingSpace, phrases: [String: String], vectors: [String: [Float]])?
 
     init(app: AppModel, directory: URL) throws {
@@ -141,18 +133,66 @@ final class Services {
     }
 
     func refreshHome() async {
-        let scope = app.scope
-        suggestions = (try? await library.pendingSuggestions(scope: scope, usesFeedback: app.settings.usesPersonalization)) ?? []
+        await refreshOffers()
+        for (interface, data) in activeInterfaces { await interface.refresh(data) }
+    }
+
+    private func refreshOffers() async {
+        suggestions = (try? await library.pendingSuggestions(scope: app.scope, usesFeedback: app.settings.usesPersonalization)) ?? []
+        saved = await offers(from: suggestions)
+    }
+
+    private func offers(from suggestions: [Suggestion]) async -> [Offer] {
         let items = (try? await library.resources(Array(Set(suggestions.flatMap(\.evidence))))) ?? []
-        offers = Things.registry.offers(
+        return Things.registry.offers(
             from: suggestions, in: OfferContext(items: Dictionary(items.map { ($0.reference, $0) }, uniquingKeysWith: { $1 })))
-        recentPhotoGroups = (try? await photoReview(.recent).groups.count) ?? 0
-        // Today's events show at once. Google's follow when it replies, and related items
-        // when the model has loaded.
-        briefing = try? await engine.briefing(scope: scope, embedder: nil, liveEvents: liveToday?.events ?? [])
-        guard app.isActive else { return }
-        let today = await googleEventsToday()
-        briefing = (try? await engine.briefing(scope: app.scope, embedder: models.embedder(), liveEvents: today)) ?? briefing
+    }
+
+    private var activeInterfaces: [(any ThingInterface, ThingData)] {
+        app.scope.activeThings.compactMap { thing in Things.interface(thing.id).map { ($0, ThingData(self, thing: thing.id)) } }
+    }
+
+    /// Everything worth a look, best first, across all Things that are on.
+    var offers: [Offer] {
+        let others = activeInterfaces.flatMap { $0.offers($1) }
+        return ThingRegistry.rank(saved, with: others).filter { !hiddenOffers.contains($0.id) }
+    }
+
+    func dismiss(_ offer: Offer) async {
+        if offer.suggestions.isEmpty { hiddenOffers.insert(offer.id) }
+        await decide(Dictionary(uniqueKeysWithValues: offer.suggestions.map { ($0.id, .dismissed) }))
+    }
+
+    /// Brings back what the user turned down.
+    func restore(_ offer: Offer) async {
+        hiddenOffers.remove(offer.id)
+        await decide(Dictionary(uniqueKeysWithValues: offer.suggestions.map { ($0.id, .pending) }))
+    }
+
+    /// What an approved change means for the suggestions behind it.
+    func settle(_ offer: Offer, by draft: ActionDraft) async {
+        await decide(offer.thing.flatMap(Things.registry.module)?.settled(offer, by: draft)
+            ?? Dictionary(uniqueKeysWithValues: offer.suggestions.map { ($0.id, .accepted) }))
+    }
+
+    func decide(_ decisions: [Suggestion.ID: Suggestion.Status]) async {
+        guard !decisions.isEmpty else { return }
+        do { try await library.decide(decisions) } catch { app.alert = "Your choice couldn’t be saved. \(error.localizedDescription)" }
+        await refreshOffers()
+    }
+
+    func dismissedOffers() async -> [Offer] {
+        await offers(from: (try? await library.dismissedSuggestions(scope: app.scope)) ?? [])
+    }
+
+    /// Pressing Undo is the approval for exactly this reversal.
+    func undo(_ draft: ActionDraft) async -> Toast {
+        do {
+            let proposal = try await actions.proposal(for: draft)
+            let outcome = try await actions.approve(proposal, draft: draft, autonomy: app.settings.autonomy, scope: app.scope)
+            analyze(.automatic)
+            return Toast(text: outcome.message, symbol: outcome.outcome == .succeeded ? "checkmark" : "exclamationmark.triangle")
+        } catch { return Toast(text: "Couldn’t undo. \(error.localizedDescription)", symbol: "exclamationmark.triangle") }
     }
 
     /// A change to start from for an event that the user wants to move. Nil if it's gone.
@@ -160,93 +200,6 @@ final class Services {
         guard reference.source == .nativeCalendar, let event = app.calendar.event(reference.identifier), event.calendar.allowsContentModifications,
               !event.isAllDay else { return nil }
         return .moveEvent(reference, start: event.startDate, end: event.endDate, span: event.hasRecurrenceRules ? .this : nil)
-    }
-
-    func dismiss(_ suggestion: Suggestion) async {
-        try? await library.decide(suggestion.id, .dismissed)
-        lastDismissed = suggestion
-        Task {
-            try? await Task.sleep(for: .seconds(6))
-            if lastDismissed?.id == suggestion.id { lastDismissed = nil }
-        }
-        await refreshHome()
-    }
-
-    /// Brings back a suggestion the user turned down.
-    func restore(_ suggestion: Suggestion) async {
-        try? await library.decide(suggestion.id, .pending)
-        if lastDismissed?.id == suggestion.id { lastDismissed = nil }
-        await refreshHome()
-    }
-
-    func dismissedSuggestions() async -> [Suggestion] {
-        (try? await library.dismissedSuggestions(scope: app.scope)) ?? []
-    }
-
-    // MARK: Photo reviews
-
-    /// Built from all open groups, including kinds that Home has stopped offering.
-    func photoReview(_ scope: PhotoReview.Scope) async throws -> PhotoReview {
-        let open = try await library.pendingSuggestions(scope: app.scope, usesFeedback: false)
-        let hasGroups = open.contains { $0.kind == .duplicatePhotos || $0.kind == .similarPhotos }
-        let photos = Dictionary(
-            (hasGroups ? try await library.resources(SearchFilter(sources: [.photos])) : []).map { ($0.reference, $0) }, uniquingKeysWith: { $1 })
-        return .make(scope, from: open, photos: photos, lastReview: try await library.state(Date.self, for: "photos.reviewed"))
-    }
-
-    /// Photos that were added but not read yet still count as new next time.
-    func finishRecentPhotoReview(startedAt start: Date) async {
-        try? await library.setState(min(start, indexer.lastFinished ?? start), for: "photos.reviewed")
-        await refreshHome()
-    }
-
-    func settle(_ groups: [Suggestion.ID], as status: Suggestion.Status) async {
-        for id in groups { try? await library.decide(id, status) }
-        await refreshHome()
-    }
-
-    // MARK: Mail
-
-    /// Runs only from the button, while the app is open.
-    func checkMail() async throws {
-        guard mailTask == nil else { return }
-        mailProgress = (0, 0)
-        let task = Task {
-            let found = try await engine.checkMail(scope: app.scope, model: localModel(.chat)) { done, total in
-                await MainActor.run { self.mailProgress = (done, total) }
-            }
-            for account in googleAccounts where account.sources.contains(.gmail) {
-                note(found.failures.first { $0.account == account.email }?.reason, for: .init(.gmail, account.email))
-            }
-            let findings = found.findings.filter { isConnected($0.resource.reference) }
-            remember(findings.map(\.resource))
-            mailFindings = findings
-        }
-        mailTask = task
-        defer {
-            mailTask = nil
-            mailProgress = nil
-        }
-        do {
-            try await task.value
-        } catch is CancellationError {}
-    }
-
-    func stopCheckingMail() { mailTask?.cancel() }
-
-    /// Added to the calendar, so it isn't offered again.
-    func settle(_ finding: MailFinding) { mailFindings?.removeAll { $0.id == finding.id } }
-
-    // MARK: Preparing
-
-    func prepare(_ preparation: Briefing.Preparation) async throws -> AsyncThrowingStream<String, any Error>? {
-        guard let model = localModel(.chat) else { return nil }
-        return try await engine.prepare(preparation.event, related: preparation.related, model: model)
-    }
-
-    func accept(_ suggestion: Suggestion) async {
-        try? await library.decide(suggestion.id, .accepted)
-        await refreshHome()
     }
 
     /// Photos that look like this one, best first. Needs the search model.
@@ -360,7 +313,7 @@ final class Services {
     func disconnectGoogle(_ account: String) async throws -> Bool { try await google.disconnect(account) }
 
     /// Whether the account that an item came from still allows reading it.
-    private func isConnected(_ item: ResourceReference) -> Bool {
+    func isConnected(_ item: ResourceReference) -> Bool {
         googleAccounts.contains { $0.email == item.account && $0.sources.contains(item.source) }
     }
 
@@ -376,12 +329,7 @@ final class Services {
             guard !ended.isEmpty else { continue }
             hasEnded = true
             liveItems = liveItems.filter { $0.key.account != account.email || !ended.contains($0.key.source) }
-            liveToday = nil
-            if ended.contains(.gmail) {
-                stopCheckingMail()
-                mailFindings?.removeAll { $0.id.account == account.email }
-                if !now.contains(where: { $0.sources.contains(.gmail) }) { mailFindings = nil }
-            }
+            for interface in Things.interfaces { interface.accessEnded(ended, account: account.email) }
             for source in ended { googleProblems[.init(source, account.email)] = nil }
             do { try await library.forgetAnswers(from: ended, account: account.email) } catch {
                 app.alert = "Some answers based on Google couldn’t be deleted. \(error.localizedDescription)"
@@ -402,30 +350,9 @@ final class Services {
         item.source.isLive && googleAccounts.count > 1 ? item.account : nil
     }
 
-    /// Today's events for Home. Read only while the app is open, at most every five minutes.
-    private func googleEventsToday() async -> [Resource] {
-        guard app.isActive, app.scope.readableSources.contains(.googleCalendar) else { return [] }
-        let start = Calendar.current.startOfDay(for: .now)
-        if let liveToday, liveToday.read > max(start, .now.addingTimeInterval(-300)) { return liveToday.events }
-        let end = Calendar.current.date(byAdding: .day, value: 1, to: start)!
-        let reads = google.accounts(for: .googleCalendar).compactMap { account in
-            (account.source as? GoogleCalendarSource).map { source in
-                (Google.Service(.googleCalendar, account.account), Task { try await source.events(from: start, to: end) })
-            }
-        }
-        var events: [Resource] = []
-        for (service, read) in reads {
-            do {
-                events += try await read.value.filter { isConnected($0.reference) }
-                note(nil, for: service)
-            } catch {
-                note(error.localizedDescription, for: service)
-                events += liveToday?.events.filter { $0.reference.account == service.account } ?? []
-            }
-        }
-        remember(events)
-        liveToday = (events, .now)
-        return events
+    /// The connected accounts of a source that is searched live, if a Thing that is on uses it.
+    func liveAccounts(_ source: SourceKind) -> [LiveAccount] {
+        app.scope.readableSources.contains(source) ? google.accounts(for: source) : []
     }
 
     func remember(_ items: [Resource]) {
@@ -591,7 +518,7 @@ final class Services {
     func planNotifications() async {
         await Notifications.removePlanned()
         guard app.settings.notifies else { return }
-        for reminder in Notices.reminders(briefing?.preparations ?? []) { await Notifications.add(reminder, isPlanned: true) }
+        for reminder in activeInterfaces.flatMap({ interface, _ in interface.reminders }) { await Notifications.add(reminder, isPlanned: true) }
         var history = await noticeHistory()
         let new = history.new(suggestions)
         guard let notice = Notices.digest(new, things: Things.registry, last: history.lastSent()) else { return }
@@ -608,7 +535,7 @@ final class Services {
 
     func eraseAll() async throws {
         indexer.stop()
-        stopCheckingMail()
+        for interface in Things.interfaces { interface.forget() }
         await indexer.waitUntilStopped()
         actions.revokeAll()
         try await library.eraseAll()
@@ -617,15 +544,13 @@ final class Services {
         googleAccounts = []
         googleProblems = [:]
         liveItems = [:]
-        liveToday = nil
         _ = try? await google.disconnectAll()
         Keychain.eraseAll()
         chatGPTAccount = nil
         customThings = []
         suggestions = []
-        lastDismissed = nil
-        mailFindings = nil
-        briefing = nil
+        saved = []
+        hiddenOffers = []
         await indexer.refreshCounts()
     }
 }

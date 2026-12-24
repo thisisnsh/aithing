@@ -5,6 +5,7 @@ import SwiftUI
 struct ShellView: View {
     @Environment(AppModel.self) private var model
     @State private var router: Router
+    @Namespace private var zoom
 
     init(services: Services) { _router = State(initialValue: Router(services: services)) }
 
@@ -23,6 +24,15 @@ struct ShellView: View {
             }
         }
         .animation(.smooth, value: router.toast?.id)
+        .sheet(item: $router.review) { ReviewSheet(request: $0) }
+        .sheet(item: $router.item) { OriginalView(item: $0) }
+        .onChange(of: router.review == nil && router.item == nil) { model.isReviewing = !$1 }
+        .task(id: model.destination) {
+            guard let destination = model.destination else { return }
+            await router.open(destination)
+            model.destination = nil
+        }
+        .environment(\.zoom, zoom)
         .environment(router)
     }
 }
@@ -32,8 +42,10 @@ private struct RouteView: View {
 
     var body: some View {
         switch route {
-        case .suggestions, .offer, .dismissed: DismissedSuggestionsView()
-        case .thing(let id): if let thing = Things.registry.contract(id) { ThingDetailView(thing: thing) }
+        case .suggestions: AllOffersPage()
+        case .offer(let offer): OfferPage(offer: offer)
+        case .dismissed: DismissedPage()
+        case .thing(let id): if let thing = Things.registry.contract(id) { ThingPage(thing: thing) }
         case .ownThing(let id): CustomThingView(id: id)
         case .editor(let thing): CustomThingEditor(thing: thing)
         case .chat, .chats: AskView()

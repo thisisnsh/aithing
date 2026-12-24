@@ -106,6 +106,13 @@ struct ItemRow<Leading: View, Trailing: View>: View {
         self.trailing = trailing()
     }
 
+    /// For details that are worth reading in full.
+    func lines(_ count: Int) -> Self {
+        var row = self
+        row.detailLines = count
+        return row
+    }
+
     /// Marks the detail as something that needs attention.
     func problem(_ isProblem: Bool = true) -> Self {
         var row = self

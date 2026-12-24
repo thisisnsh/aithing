@@ -16,7 +16,8 @@ final class AppModel {
     private(set) var isActive = false
     /// A failure to tell the user about. Cleared when they dismiss it.
     var alert: String?
-    var isShowingSettings = false
+    /// Set while a sheet shows failures itself.
+    var isReviewing = false
     /// Where a notification leads. Cleared once it's open.
     var destination: Notice.Target?
 
@@ -92,7 +93,7 @@ final class AppModel {
     func leftForeground() {
         isActive = false
         becameInactive()
-        services?.stopCheckingMail()
+        for interface in Things.interfaces { interface.leftForeground() }
         Task {
             if services?.indexer.continued.usesGPU != true { await services?.models.runtime.suspend() }
             BackgroundWork.schedule(isAllowed: settings.analyzesInBackground)
@@ -125,7 +126,7 @@ final class AppModel {
         }
     }
 
-    private func connector(_ source: SourceKind) -> (any Connector)? { connectors.first { $0.source == source } }
+    func connector(_ source: SourceKind) -> (any Connector)? { connectors.first { $0.source == source } }
 
     // MARK: Things
 

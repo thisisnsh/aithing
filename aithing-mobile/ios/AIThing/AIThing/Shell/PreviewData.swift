@@ -1,0 +1,56 @@
+import AIThingCore
+import SwiftUI
+
+/// Made-up items for previews.
+@MainActor
+enum PreviewData {
+    static let model: AppModel = {
+        let model = AppModel(directory: .temporaryDirectory.appending(path: "Previews-\(UUID())"))
+        model.update { $0.enabledThings = Set(Things.registry.contracts.map(\.id)) }
+        return model
+    }()
+
+    private static let day = Calendar.current.startOfDay(for: .now).addingTimeInterval(86_400)
+
+    static func event(_ title: String, _ from: Double, _ to: Double, _ details: [String: String] = [:]) -> Resource {
+        Resource(
+            reference: .init(source: .nativeCalendar, identifier: title), revision: "", kind: .event, title: title,
+            created: day.addingTimeInterval(from * 3_600), ends: day.addingTimeInterval(to * 3_600), details: details)
+    }
+
+    static let events = [event("Dentist", 13.5, 14.5, ["location": "Main Street 4"]), event("Design review", 14, 15)]
+
+    static let photos = (1...9).map { ResourceReference(source: .photos, identifier: "preview-\($0)") }
+
+    private static func mail(_ subject: String, from sender: String) -> Resource {
+        Resource(
+            reference: .init(source: .gmail, account: "you@example.com", identifier: subject), revision: "", kind: .message, title: subject,
+            created: .now.addingTimeInterval(-86_400), details: ["from": sender, "url": "https://example.com"])
+    }
+
+    static let findings = [
+        MailFinding(resource: mail("Your booking", from: "Hotel Mar <stay@example.com>"), kind: .reservation, title: "Hotel booked", date: day.addingTimeInterval(9 * 86_400), hasTime: false, isOnCalendar: false),
+        MailFinding(resource: mail("New rent", from: "Landlord"), kind: .deadline, title: "Answer landlord", date: day.addingTimeInterval(5 * 86_400), hasTime: false, isOnCalendar: false),
+        MailFinding(resource: mail("Saturday?", from: "Sam <sam@example.com>"), kind: .followUp, title: "Answer about Saturday", date: nil, hasTime: false, isOnCalendar: false),
+    ]
+
+    static let offers = [
+        Offer(id: "1", thing: .photos, feature: .similarPhotos, title: "9 recent photos look alike", detail: "Photos, taken within minutes of each other",
+              reason: "Taken within minutes of each other on Sunday.", items: photos),
+        Offer(id: "2", thing: .photos, feature: .duplicatePhotos, title: "7 identical copies", detail: "Photos, 31 MB"),
+        Offer(id: "3", thing: .files, feature: .fileNames, title: "Rename scan_0042.pdf", detail: "Files, to Rental agreement 2026.pdf"),
+        Offer(id: "4", thing: .calendar, feature: .overlaps, title: "Dentist overlaps Design review", detail: "Calendar, Monday at 2:00 PM"),
+        MailThing().offer(nil),
+    ]
+}
+
+extension Router {
+    static var preview: Router { Router(services: PreviewData.model.services!) }
+}
+
+extension View {
+    /// Everything the shell puts around a page.
+    func previewed() -> some View {
+        environment(PreviewData.model).environment(PreviewData.model.services!).environment(Router.preview)
+    }
+}

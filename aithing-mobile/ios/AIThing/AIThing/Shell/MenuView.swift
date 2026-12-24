@@ -31,7 +31,7 @@ struct MenuView: View {
         case .off: "Off"
         case .needsAccess, .blocked: "Needs access"
         case .partial, .ready:
-            switch services.offers.count(where: { $0.thing == thing.id }) {
+            switch services.offers.count(where: { $0.thing == thing.id && (!$0.suggestions.isEmpty || $0.due != nil) }) {
             case 0: nil
             case let count: count.formatted()
             }

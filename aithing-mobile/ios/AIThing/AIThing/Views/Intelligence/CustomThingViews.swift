@@ -41,7 +41,7 @@ struct CustomThingView: View {
     @State private var isConfirmingDelete = false
     @State private var review: Services.RemoteRun?
     @State private var isPreparing = false
-    @State private var change: CustomThing.Change?
+    @Environment(Router.self) private var router
 
     var body: some View {
         if let thing = services.customThings.first(where: { $0.id == id }) {
@@ -83,13 +83,17 @@ struct CustomThingView: View {
                     if let changes = run.changes, !changes.isEmpty {
                         Section {
                             ForEach(changes) { change in
-                                Button { self.change = change } label: { Label(change.title, systemImage: change.draft.call.tool.symbol) }
+                                Button {
+                                    router.review = ReviewRequest(
+                                        title: change.title, detail: "Suggested by “\(thing.name)”. Check it before you approve it.", draft: change.draft
+                                    ) { await services.settle(change, of: id) }
+                                } label: { Label(change.title, systemImage: change.draft.call.tool.symbol) }
                                     .tint(.primary)
                                     .swipeActions { Button("Dismiss") { Task { await services.settle(change, of: id) } } }
                             }
                         } header: { Text("Suggested Changes") } footer: { Text("Nothing changes until you approve it.") }
                     }
-                    if !run.evidence.isEmpty { Section("Based On") { EvidenceList(references: Array(run.evidence.prefix(20))) } }
+                    if !run.evidence.isEmpty { Section("Based On") { ItemList(references: Array(run.evidence.prefix(20))) } }
                 }
                 Section("What It Reads") {
                     if thing.steps.isEmpty { Text("Nothing. It works from your instructions.").foregroundStyle(.secondaryText) }
@@ -105,12 +109,6 @@ struct CustomThingView: View {
             .sheet(isPresented: $isEditing) { CustomThingEditor(thing: thing) }
             .sheet(item: $review) { run in
                 DisclosureReview(request: run.request) { items in Task { await services.run(run, sending: items) } }
-            }
-            .sheet(item: $change) { change in
-                ApprovalView(
-                    title: change.title, reason: "Suggested by “\(thing.name)”. Check it before you approve it.", draft: change.draft,
-                    photos: change.draft.call.tool.isAboutPhotos ? change.draft.targets : []
-                ) { await services.settle(change, of: id) }
             }
             .confirmationDialog("Delete “\(thing.name)”?", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {

@@ -4,6 +4,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @State private var tipTargets = TipTargets()
 
     var body: some View {
         content
@@ -19,8 +20,9 @@ struct RootView: View {
             .onChange(of: Look(appearance: model.settings.appearance, isActive: scenePhase == .active), initial: true) {
                 WindowLook.apply($1.appearance)
             }
-            .appAlert(isActive: !model.isShowingSettings)
+            .appAlert(isActive: !model.isReviewing)
             .environment(\.theme, model.settings.theme)
+            .environment(tipTargets)
     }
 
     private struct Look: Equatable {
@@ -29,7 +31,6 @@ struct RootView: View {
     }
 
     @ViewBuilder private var content: some View {
-        @Bindable var model = model
         if let services = model.services {
             Group {
                 if model.settings.hasCompletedOnboarding {
@@ -39,17 +40,10 @@ struct RootView: View {
                 }
             }
             .themed()
-            .sheet(isPresented: $model.isShowingSettings) { SettingsView().appAlert() }
             .environment(services)
         } else {
-            ContentUnavailableView {
-                Label("Data Can’t Be Read", systemImage: "lock.doc")
-            } description: {
-                Text("Your data is still on this iPhone. Unlock it, make sure there is free storage, and try again.")
-            } actions: {
-                Button("Try Again") { model.load() }
-                    .prominentButton()
-            }
+            Page(title: "Your data can’t be read", detail: "It’s still on this iPhone. Unlock it, make sure there is free storage, and try again.") {
+            } bottom: { Button("Try Again") { model.load() }.buttonStyle(.main) }
         }
     }
 }

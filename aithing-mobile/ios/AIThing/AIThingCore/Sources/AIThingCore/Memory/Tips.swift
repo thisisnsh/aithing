@@ -2,7 +2,7 @@ import Foundation
 
 /// A control that a tip points at. Mark its view with `tipSpot(_:)` in the app.
 public enum TipSpot: String, CaseIterable, Sendable {
-    case homeSuggestion, homeAnalyze, homeAsk
+    case homeReview, homeAsk, homeMenu, homeModel
     case changeItems, changeEffect, changeConfirm
     case askField, askAttach, askModel, askHistory
     case intelligenceNewThing, intelligenceModels
@@ -35,9 +35,10 @@ public enum TipPage: String, CaseIterable, Sendable {
     public var tips: [Tip] {
         switch self {
         case .home: [
-            Tip(.homeSuggestion, "Look before you change", "Tap a suggestion to see what it’s based on. Nothing changes until you approve it. Swipe left to dismiss one."),
-            Tip(.homeAnalyze, "Read what’s new", "AI Thing does this when you open it. Tap here to do it now. It can stop at any point and continue later."),
-            Tip(.homeAsk, "Ask a question", "Search your photos, files and events in your own words."),
+            Tip(.homeReview, "Review first", "You see exactly what will happen. Nothing is deleted or moved until you approve it."),
+            Tip(.homeAsk, "Ask across everything", "One question searches every Thing that is on. Answers list their sources.", revision: 2),
+            Tip(.homeMenu, "Things and chats", "Open the menu to see each Thing, make your own, or go back to a chat."),
+            Tip(.homeModel, "Where answers are made", "Answers come from a model on this iPhone. Tap here to use another one you’ve connected."),
         ]
         case .change: [
             Tip(.changeItems, "Leave items out", "Only selected items are part of the change. Tap one to add it or leave it out."),

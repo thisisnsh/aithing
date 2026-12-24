@@ -31,6 +31,8 @@ public struct Offer: Identifiable, Hashable, Sendable {
     public let draft: ActionDraft?
     /// The title of the review and the line below it, if they differ from the ones above.
     public let heading: Heading
+    /// When it is too late for it.
+    public let due: Date?
 
     public struct Heading: Hashable, Sendable {
         public let title: String
@@ -44,7 +46,7 @@ public struct Offer: Identifiable, Hashable, Sendable {
 
     public init(
         id: String, thing: ThingID?, feature: FeatureID?, title: String, detail: String, reason: String? = nil,
-        items: [ResourceReference] = [], suggestions: [Suggestion] = [], draft: ActionDraft? = nil, heading: Heading? = nil, opens: Opens = .review
+        items: [ResourceReference] = [], suggestions: [Suggestion] = [], draft: ActionDraft? = nil, heading: Heading? = nil, opens: Opens = .review, due: Date? = nil
     ) {
         self.id = id
         self.thing = thing
@@ -57,6 +59,7 @@ public struct Offer: Identifiable, Hashable, Sendable {
         self.draft = draft
         self.heading = heading ?? Heading(title, self.reason)
         self.opens = opens
+        self.due = due ?? suggestions.compactMap(\.due).min()
     }
 }
 
@@ -152,5 +155,13 @@ extension ThingRegistry {
         }
         func place(_ offer: Offer) -> Int { offer.suggestions.compactMap { rank[$0.id] }.min() ?? .max }
         return all.sorted { place($0) < place($1) }
+    }
+
+    /// Puts what isn't a saved suggestion into the same list: first if it is about the next
+    /// day, near the top if it has a date, and otherwise at the end.
+    public static func rank(_ offers: [Offer], with others: [Offer], now: Date = .now) -> [Offer] {
+        let dated = others.filter { $0.due.map { $0 > now } ?? false }.sorted { $0.due! < $1.due! }
+        let soon = dated.filter { $0.due! < now.addingTimeInterval(86_400) }, later = dated.filter { $0.due! >= now.addingTimeInterval(86_400) }
+        return soon + offers.prefix(2) + later + offers.dropFirst(2) + others.filter { $0.due == nil }
     }
 }

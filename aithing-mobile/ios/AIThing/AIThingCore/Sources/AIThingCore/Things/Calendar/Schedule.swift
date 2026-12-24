@@ -50,6 +50,67 @@ public enum Schedule {
         }
     }
 
+    /// Only timed events on calendars of this iPhone that the user may change.
+    public static func canMove(_ event: Resource) -> Bool {
+        event.reference.source == .nativeCalendar && !isAllDay(event) && event.details["fixed"] != "true" && event.created != nil && event.ends != nil
+    }
+
+    /// Minutes that two events have in common.
+    static func shared(_ first: Resource, _ second: Resource) -> Int {
+        guard let a = first.created, let b = first.ends, let c = second.created, let d = second.ends else { return 0 }
+        return max(0, Int(min(b, d).timeIntervalSince(max(a, c)) / 60))
+    }
+
+    /// "30 minutes", "2 hours" or "1 hour 15 minutes".
+    static func length(_ minutes: Int) -> String {
+        let hours = minutes / 60, rest = minutes % 60
+        let parts = [hours == 0 ? nil : hours == 1 ? "1 hour" : "\(hours) hours", rest == 0 ? nil : rest == 1 ? "1 minute" : "\(rest) minutes"]
+        return parts.compactMap(\.self).joined(separator: " ")
+    }
+
+    private static func isBusy(_ event: Resource) -> Bool {
+        !isAllDay(event) && !["free", "declined", "canceled"].contains { event.details[$0] == "true" } && event.created != nil && event.ends != nil
+    }
+
+    public struct FreeTime: Hashable, Sendable {
+        public let start: Date
+        public let end: Date
+        /// What ends right before it.
+        public let after: String?
+    }
+
+    /// How far ahead `freeTimes` looks.
+    public static let daysAhead = 7
+
+    /// Up to three other times at which an event of the same length fits: the closest one on
+    /// its own day, and on the days after. `events` has to hold everything on all calendars
+    /// of those days.
+    public static func freeTimes(
+        for event: Resource, among events: [Resource], now: Date = .now, limit: Int = 3, calendar: Calendar = .current
+    ) -> [FreeTime] {
+        guard let start = event.created, let end = event.ends, end > start else { return [] }
+        let length = end.timeIntervalSince(start)
+        let busy = events.filter { isBusy($0) && $0.reference != event.reference }
+        var found: [FreeTime] = []
+        for offset in 0...daysAhead where found.count < limit {
+            guard let wanted = calendar.date(byAdding: .day, value: offset, to: start),
+                  // What is during the week stays there.
+                  calendar.isDateInWeekend(start) || !calendar.isDateInWeekend(wanted),
+                  let opening = calendar.date(bySettingHour: 8, minute: 0, second: 0, of: wanted),
+                  let closing = calendar.date(bySettingHour: 20, minute: 0, second: 0, of: wanted) else { continue }
+            // Whole and half hours, the same time as now, and right after something else ends.
+            var starts = stride(from: 0, to: closing.timeIntervalSince(opening), by: 1_800).map(opening.addingTimeInterval) + [wanted]
+            starts += busy.map { $0.ends! }.filter { calendar.component(.minute, from: $0) % 5 == 0 }
+            let best = starts.filter { from in
+                let to = from.addingTimeInterval(length)
+                return from != start && from > now && from >= opening && to <= closing && !busy.contains { $0.created! < to && $0.ends! > from }
+            }.min { (abs($0.timeIntervalSince(wanted)), $1) < (abs($1.timeIntervalSince(wanted)), $0) }
+            guard let best else { continue }
+            found.append(FreeTime(start: best, end: best.addingTimeInterval(length), after: busy.first { $0.ends == best }?.title))
+        }
+        return found
+    }
+
     /// Multi-day events, or ones that mention travel.
     public static func isTrip(_ event: Resource) -> Bool {
         guard let start = event.created, let end = event.ends else { return false }

@@ -1,0 +1,70 @@
+import AIThingCore
+import SwiftUI
+
+extension ResourceKind {
+    var symbol: String {
+        switch self {
+        case .photo: "photo"
+        case .screenshot: "camera.viewfinder"
+        case .video: "video"
+        case .document: "doc.text"
+        case .event: "calendar"
+        case .message: "envelope"
+        case .task: "checklist"
+        case .contact: "person.crop.circle"
+        }
+    }
+
+    var name: String {
+        switch self {
+        case .photo: "Photo"
+        case .screenshot: "Screenshot"
+        case .video: "Video"
+        case .document: "Document"
+        case .event: "Event"
+        case .message: "Message"
+        case .task: "Task"
+        case .contact: "Contact"
+        }
+    }
+}
+
+extension Resource {
+    /// When an event happens or an item was made, in the user's own format.
+    var when: String {
+        guard let created else { return kind.name }
+        guard kind == .event else { return created.formatted(date: .abbreviated, time: .omitted) }
+        if Schedule.isAllDay(self) { return created.formatted(date: .abbreviated, time: .omitted) + ", all day" }
+        return created.formatted(date: .abbreviated, time: .shortened)
+    }
+}
+
+// The presentation of sources, used wherever one is named.
+extension SourceKind {
+    var name: String {
+        switch self {
+        case .photos: "Photos"
+        case .files: "Files"
+        case .nativeCalendar: "iPhone calendars"
+        case .gmail: "Gmail"
+        case .googleCalendar: "Google Calendar"
+        case .googleDrive: "Google Drive"
+        case .googleTasks: "Google Tasks"
+        case .googleContacts: "Google Contacts"
+        }
+    }
+}
+
+extension SourceKind {
+    var symbol: String {
+        switch self {
+        case .photos: "photo.on.rectangle"
+        case .files: "folder"
+        case .nativeCalendar, .googleCalendar: "calendar"
+        case .gmail: "envelope"
+        case .googleDrive: "externaldrive"
+        case .googleTasks: "checklist"
+        case .googleContacts: "person.crop.circle"
+        }
+    }
+}

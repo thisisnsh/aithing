@@ -183,6 +183,11 @@ public actor Library {
         })
     }
 
+    /// Items from one account of a source, such as a single folder.
+    public func count(source: SourceKind, account: String) throws -> Int {
+        try db.query("SELECT COUNT(*) FROM resources WHERE source = ? AND account = ?", [.text(source.rawValue), .text(account)]) { Int($0.int(0)) }.first ?? 0
+    }
+
     public func storageBytes() -> Int {
         guard let url else { return 0 }
         return ["", "-wal", "-shm"].reduce(0) { total, suffix in

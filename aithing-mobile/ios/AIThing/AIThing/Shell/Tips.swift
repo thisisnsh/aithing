@@ -1,17 +1,16 @@
 import AIThingCore
 import SwiftUI
 
-/// Where the controls of one screen are. UIKit markers also find buttons in a navigation
+/// Where the controls are, on whatever screen. UIKit markers also find buttons in a navigation
 /// bar, which lies outside the SwiftUI layout that holds the tip.
 @MainActor @Observable
 final class TipTargets {
     private let markers = NSHashTable<TipMarkerView>.weakObjects()
-    @ObservationIgnored fileprivate weak var canvas: UIView?
 
     fileprivate func register(_ marker: TipMarkerView) { markers.add(marker) }
 
     /// The visible part of a control, in the coordinates of the screen's own view.
-    fileprivate func frame(of spot: TipSpot) -> CGRect? {
+    fileprivate func frame(of spot: TipSpot, in canvas: UIView?) -> CGRect? {
         guard let canvas, let window = canvas.window else { return nil }
         var top: CGRect?
         for marker in markers.allObjects where marker.spot == spot && marker.window === window {
@@ -25,7 +24,7 @@ final class TipTargets {
         return top
     }
 
-    fileprivate var visible: Set<TipSpot> { Set(TipSpot.allCases.filter { frame(of: $0) != nil }) }
+    fileprivate func visible(in canvas: UIView?) -> Set<TipSpot> { Set(TipSpot.allCases.filter { frame(of: $0, in: canvas) != nil }) }
 }
 
 extension View {
@@ -81,12 +80,14 @@ private final class TipMarkerView: UIView {
 
 /// Covers the same area as the tips, to convert positions into their coordinates.
 private struct TipCanvas: UIViewRepresentable {
-    let targets: TipTargets
+    @MainActor final class Holder { weak var view: UIView? }
+
+    let holder: Holder
 
     func makeUIView(context: Context) -> UIView {
         let view = UIView()
         view.isUserInteractionEnabled = false
-        targets.canvas = view
+        holder.view = view
         return view
     }
 
@@ -98,11 +99,12 @@ private struct TipsModifier: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     let page: TipPage
     let isAvailable: Bool
-    @State private var targets = TipTargets()
+    @Environment(TipTargets.self) private var targets: TipTargets?
+    @State private var canvas = TipCanvas.Holder()
     @State private var queue: TipQueue?
     @State private var visit = 0
 
-    private var canShow: Bool { isAvailable && !model.isShowingSettings }
+    private var canShow: Bool { isAvailable }
 
     private struct Trigger: Equatable {
         let canShow: Bool
@@ -113,22 +115,25 @@ private struct TipsModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .environment(targets)
             .overlay {
-                TipCanvas(targets: targets).allowsHitTesting(false).accessibilityHidden(true)
-                if let queue, canShow {
-                    GeometryReader { geometry in
-                        TipOverlay(queue: $queue, tip: queue.current, targets: targets, room: geometry.size)
+                ZStack {
+                    TipCanvas(holder: canvas).allowsHitTesting(false).accessibilityHidden(true)
+                    if let queue, let targets, canShow {
+                        GeometryReader { geometry in
+                            TipOverlay(queue: $queue, tip: queue.current, targets: targets, canvas: canvas, room: geometry.size)
+                        }
+                        .task(id: queue.current.id) { model.update { $0.seenTips.insert(queue.current.key) } }
                     }
-                    .task(id: queue.current.id) { model.update { $0.seenTips.insert(queue.current.key) } }
                 }
+                // Controls in the bar count too.
+                .ignoresSafeArea(.container)
             }
             .task(id: Trigger(canShow: canShow && scenePhase == .active, isFresh: model.settings.seenTips.isEmpty, visit: visit)) {
                 guard canShow, scenePhase == .active, queue == nil else { return }
                 // Lets a transition, the keyboard or a closing sheet finish.
                 try? await Task.sleep(for: .milliseconds(650))
                 guard !Task.isCancelled, queue == nil else { return }
-                queue = TipQueue(page, seen: model.settings.seenTips, visible: targets.visible)
+                queue = TipQueue(page, seen: model.settings.seenTips, visible: targets?.visible(in: canvas.view) ?? [])
             }
             .onAppear { visit += 1 }
             .onDisappear { queue = nil }
@@ -138,8 +143,9 @@ private struct TipsModifier: ViewModifier {
 /// Puts the card above or below the control, wherever there is more room.
 private struct TipPlacement: Layout {
     static let arrow: CGFloat = 10
-    private static let inset: CGFloat = 12
-    private static let gap: CGFloat = 13
+    private static let inset: CGFloat = 20
+    /// To the tip of the arrow, which is part of the card.
+    private static let gap: CGFloat = 4
 
     let room: CGSize
     let anchor: CGRect
@@ -148,7 +154,7 @@ private struct TipPlacement: Layout {
     private var below: CGFloat { anchor.maxY + Self.gap }
     var pointsDown: Bool { above > room.height - below }
     private var maxHeight: CGFloat { max(0, (pointsDown ? above : room.height - below) - Self.inset) }
-    private var width: CGFloat { max(0, min(300, room.width - 2 * Self.inset)) }
+    private var width: CGFloat { max(0, min(310, room.width - 2 * Self.inset)) }
     private var leading: CGFloat { min(max(Self.inset, anchor.midX - width / 2), max(Self.inset, room.width - width - Self.inset)) }
     var arrowX: CGFloat { min(max(20, anchor.midX - leading), max(20, width - 20)) }
 
@@ -163,11 +169,15 @@ private struct TipPlacement: Layout {
     }
 }
 
+/// The card with its arrow, both within the frame.
 private struct TipBubble: Shape {
     let arrowX: CGFloat
     let pointsDown: Bool
 
-    func path(in rect: CGRect) -> Path {
+    func path(in frame: CGRect) -> Path {
+        var rect = frame
+        rect.size.height -= TipPlacement.arrow
+        if !pointsDown { rect.origin.y += TipPlacement.arrow }
         let edge = pointsDown ? rect.maxY : rect.minY, direction: CGFloat = pointsDown ? 1 : -1
         var arrow = Path()
         // Starts a point inside the body, so no line shows between them.
@@ -175,7 +185,7 @@ private struct TipBubble: Shape {
         arrow.addLine(to: CGPoint(x: arrowX, y: edge + direction * TipPlacement.arrow))
         arrow.addLine(to: CGPoint(x: arrowX + 10, y: edge - direction))
         arrow.closeSubpath()
-        return RoundedRectangle(cornerRadius: 18).path(in: rect).union(arrow)
+        return RoundedRectangle(cornerRadius: 28).path(in: rect).union(arrow)
     }
 }
 
@@ -183,8 +193,10 @@ private struct TipOverlay: View {
     @Binding var queue: TipQueue?
     let tip: Tip
     let targets: TipTargets
+    let canvas: TipCanvas.Holder
     let room: CGSize
-    @Environment(AppModel.self) private var model
+    @Environment(\.theme) private var theme
+    @Environment(\.colorScheme) private var scheme
     @State private var anchor: CGRect?
     @AccessibilityFocusState private var isFocused: Bool
 
@@ -193,11 +205,11 @@ private struct TipOverlay: View {
             if let anchor {
                 let placement = TipPlacement(room: room, anchor: anchor)
                 placement {
-                    card.background {
-                        TipBubble(arrowX: placement.arrowX, pointsDown: placement.pointsDown)
-                            .fill(.group)
-                            .shadow(color: .black.opacity(0.25), radius: 10, y: 3)
-                    }
+                    card
+                        .padding(placement.pointsDown ? .bottom : .top, TipPlacement.arrow)
+                        .glassEffect(.regular.tint(theme.palette(scheme).background.color.opacity(0.6)), in: TipBubble(arrowX: placement.arrowX, pointsDown: placement.pointsDown))
+                        .foregroundStyle(.ink)
+                        .transition(.opacity)
                 }
             }
         }
@@ -205,7 +217,7 @@ private struct TipOverlay: View {
         .task(id: tip.id) {
             var misses = 0
             while !Task.isCancelled {
-                let frame = targets.frame(of: tip.spot)
+                let frame = targets.frame(of: tip.spot, in: canvas.view)
                 if frame != anchor { anchor = frame }
                 misses = frame == nil ? misses + 1 : 0
                 if misses > 5 { return queue = nil }
@@ -233,19 +245,19 @@ private struct TipOverlay: View {
             }
             if let queue, queue.count > 1 {
                 HStack(spacing: 0) {
-                    Text("\(queue.number)/\(queue.count)").font(.caption).monospacedDigit().foregroundStyle(.secondaryText)
+                    Text("\(queue.number) of \(queue.count)").font(.footnote).monospacedDigit().foregroundStyle(.secondaryText)
                         .accessibilityLabel("Tip \(queue.number) of \(queue.count)")
                     Spacer()
                     arrow("Previous Tip", "chevron.left", isOn: queue.hasPrevious) { self.queue?.previous() }
                     arrow("Next Tip", "chevron.right", isOn: queue.hasNext) { self.queue?.next() }
                 }
-                .padding(.trailing, -12).padding(.bottom, -10)
+                .padding(.trailing, -10).padding(.bottom, -8)
             }
         }
-        .padding(16)
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .topTrailing) {
-            Button("Dismiss Tip", systemImage: "xmark") { queue = nil }
+            Button("Close Tips", systemImage: "xmark") { queue = nil }
                 .labelStyle(.iconOnly).font(.footnote.weight(.semibold)).foregroundStyle(.secondaryText)
                 .frame(width: 44, height: 44).contentShape(.rect)
         }
@@ -263,7 +275,7 @@ private struct TipOverlay: View {
     /// Both arrows stay in place, dimmed at either end.
     private func arrow(_ label: LocalizedStringKey, _ symbol: String, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(label, systemImage: symbol, action: action)
-            .labelStyle(.iconOnly).fontWeight(.semibold).foregroundStyle(.tint)
+            .labelStyle(.iconOnly).fontWeight(.semibold).foregroundStyle(.ink)
             .frame(width: 44, height: 44).contentShape(.rect)
             .disabled(!isOn).opacity(isOn ? 1 : 0.3)
     }

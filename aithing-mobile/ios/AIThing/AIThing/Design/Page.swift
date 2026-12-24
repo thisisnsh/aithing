@@ -5,6 +5,8 @@ import SwiftUI
 struct Page<Content: View, Bottom: View>: View {
     let title: String
     var detail: String?
+    /// For a page with something else in the middle of its bar.
+    var hasBarItem = false
     @ViewBuilder var content: Content
     /// The main button, floating above the end of the content.
     @ViewBuilder var bottom: Bottom
@@ -25,7 +27,7 @@ struct Page<Content: View, Bottom: View>: View {
         .themed()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(removing: .title)
+        .toolbar(removing: hasBarItem ? nil : .title)
     }
 }
 

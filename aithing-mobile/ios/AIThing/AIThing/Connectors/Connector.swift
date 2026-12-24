@@ -1,6 +1,6 @@
 import AIThingCore
 import AIThingRuntime
-import Foundation
+import SwiftUI
 
 /// Where data on this iPhone comes from: the permission for it, reading it, and changing it.
 /// Several Things can use the same one. What lives in an account is a `LiveSource` instead,
@@ -8,6 +8,8 @@ import Foundation
 @MainActor
 protocol Connector {
     var source: SourceKind { get }
+    /// Access comes from picking something, such as a folder, and not from a system prompt.
+    var isPicked: Bool { get }
     func authorization() -> SourceAuthorization
     /// Shows the system prompt if it hasn't been answered yet.
     func request() async -> SourceAuthorization
@@ -27,6 +29,15 @@ protocol Connector {
     func describe(_ draft: ActionDraft) async throws -> ChangeDescription
     /// Makes a change that was approved and has just been described again.
     func perform(_ proposal: ActionProposal, _ library: Library) async throws -> ActionRunner.Outcome
+
+    /// A small picture of an item. Nil shows a symbol.
+    func picture(of item: ResourceReference, side: CGFloat) -> AnyView?
+    /// The item as the app that owns it would show it. Nil if it's gone.
+    func original(_ item: Resource, close: @escaping () -> Void) -> AnyView?
+    /// Whether `original` comes with its own bar and close button.
+    var hasOwnFrame: Bool { get }
+    /// What to read, for the page of a Thing that uses this. Nil shows the permission only.
+    var options: AnyView? { get }
 }
 
 /// What a change would do to the source as it is now.
@@ -49,6 +60,10 @@ struct ReadingPass {
 
 extension Connector {
     var batch: Int { 16 }
+    var isPicked: Bool { false }
+    func picture(of item: ResourceReference, side: CGFloat) -> AnyView? { nil }
+    var hasOwnFrame: Bool { false }
+    var options: AnyView? { nil }
 
     func vectors(for item: Resource, _ embedder: LocalEmbedder, _ library: Library) async throws -> [[Float]]? {
         let texts = try await library.chunkTexts(of: item.reference)

@@ -3,14 +3,17 @@ import SwiftUI
 
 /// Where a Thing can draw something of its own.
 enum ThingPlace {
-    /// The first suggestion on Home, and the first one on the Thing's page.
+    /// The large picture above the first suggestion on Home and on the Thing's page. The shell
+    /// adds the words and the buttons.
     case lead
-    /// Any other suggestion.
+    /// The small picture at the start of any other suggestion.
     case row
     /// A short section on Home, below the suggestions.
     case home
     /// The middle of the Thing's own page.
     case page
+    /// The main button at the bottom of that page, if it needs one.
+    case action
     /// A page for one offer, such as getting ready for an event.
     case detail
     /// The body of a review. It edits the draft, and nothing more: the shell draws the button
@@ -29,7 +32,10 @@ protocol ThingInterface {
     var module: any ThingModule { get }
     /// Lines for Home that don't come from a saved suggestion, such as an invitation to check
     /// the mail.
-    var offers: [Offer] { get }
+    func offers(_ data: ThingData) -> [Offer]
+    /// The suggestions that the shell lists on the Thing's page. A Thing that shows some in its
+    /// own part of the page leaves those out.
+    func listed(_ offers: [Offer]) -> [Offer]
     /// Reminders to plan while the app is closed.
     var reminders: [Notice] { get }
     /// What the Thing has at the top of its page, such as "277 files in 2 folders".
@@ -40,16 +46,20 @@ protocol ThingInterface {
     func accessEnded(_ sources: Set<SourceKind>, account: String)
     /// The app is about to lose the screen.
     func leftForeground()
+    /// The user erased everything.
+    func forget()
     func element(_ context: ElementContext) -> AnyView?
 }
 
 extension ThingInterface {
-    var offers: [Offer] { [] }
+    func offers(_ data: ThingData) -> [Offer] { [] }
+    func listed(_ offers: [Offer]) -> [Offer] { offers }
     var reminders: [Notice] { [] }
     func summary(_ data: ThingData) -> String? { nil }
     func refresh(_ data: ThingData) async {}
     func accessEnded(_ sources: Set<SourceKind>, account: String) {}
     func leftForeground() {}
+    func forget() {}
     func element(_ context: ElementContext) -> AnyView? { nil }
 }
 
@@ -60,6 +70,8 @@ struct ElementContext {
     let data: ThingData
     /// For a lead, a row, a detail and a review that came from one.
     var offer: Offer?
+    /// For a review: everything it is about, of which the draft holds what is part of the change.
+    var items: [ResourceReference] = []
     /// For a review: what the button would do. A Thing changes it, never carries it out.
     var draft: Binding<ActionDraft>?
     /// For a source card and a result.

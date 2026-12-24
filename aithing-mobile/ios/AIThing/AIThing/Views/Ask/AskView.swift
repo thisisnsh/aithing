@@ -1,7 +1,5 @@
 import AIThingCore
-import PhotosUI
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct AskView: View {
     @Environment(Services.self) private var services
@@ -22,7 +20,8 @@ struct AskView: View {
             .navigationTitle(chat.map { $0.isEmpty ? "Ask" : $0.conversation.title } ?? "Ask")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .principal) { if let chat { ModelMenu(chat: chat).tipSpot(.askModel) } }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button("Conversations", systemImage: "clock") { isShowingHistory = true }.tipSpot(.askHistory)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -99,13 +98,6 @@ private struct ChatView: View {
     @Environment(Services.self) private var services
     @Bindable var chat: ChatModel
     let startNew: (ModelID?) -> Void
-    @State private var text = ""
-    @State private var isPickingFile = false
-    @State private var isPickingPhotos = false
-    @State private var isTakingPhoto = false
-    @State private var picked: [PhotosPickerItem] = []
-    @State private var switching: ModelID??
-    @FocusState private var isFocused: Bool
 
     var body: some View {
         ScrollView {
@@ -126,38 +118,17 @@ private struct ChatView: View {
         }
         .defaultScrollAnchor(.bottom, for: .sizeChanges)
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaBar(edge: .bottom) { composer }
+        .safeAreaBar(edge: .bottom) { Composer(chat: chat) {}.padding(.horizontal, 20).padding(.vertical, 8) }
         .task { await chat.load() }
         .sheet(item: $chat.review) { review in
             DisclosureReview(request: review) { items in
                 chat.approve(items, of: review)
-                text = ""
             }
         }
         .sheet(item: $chat.thingRun) { run in
             DisclosureReview(request: run.request) { items in
                 chat.approve(items, of: run)
-                text = ""
             }
-        }
-        .fileImporter(isPresented: $isPickingFile, allowedContentTypes: [.pdf, .plainText, .commaSeparatedText, .json, .rtf]) { attach($0) }
-        .photosPicker(
-            isPresented: $isPickingPhotos, selection: $picked, maxSelectionCount: ChatModel.maximumPhotos, matching: .images, photoLibrary: .shared())
-        .onChange(of: picked) { _, items in
-            guard !items.isEmpty else { return }
-            picked = []
-            Task { await attach(items) }
-        }
-        .fullScreenCover(isPresented: $isTakingPhoto) {
-            CameraView { data in Task { await chat.attach(photo: data) } }.ignoresSafeArea()
-        }
-        .confirmationDialog(
-            "Start a new conversation?", isPresented: Binding(get: { switching != nil }, set: { if !$0 { switching = nil } }),
-            titleVisibility: .visible, presenting: switching
-        ) { id in
-            Button("Start New Conversation") { startNew(id) }
-        } message: { _ in
-            Text("Messages aren’t passed between models that run in different places.")
         }
     }
 
@@ -179,7 +150,7 @@ private struct ChatView: View {
             } else {
                 Text("Ask about what’s yours").font(.title2.bold())
                 Text(model.scope.readableSources.isEmpty
-                    ? "Nothing is connected yet. Turn on a Thing in Intelligence to search your own items."
+                    ? "Nothing is connected yet. Turn on a Thing in the menu to search your own items."
                     : services.googleAccounts.isEmpty
                         ? "Searches run on this iPhone, and answers list the items they came from."
                         : "Answers are written on this iPhone and list the items they came from. To search your Google account, words from this conversation go to Google.")
@@ -191,138 +162,6 @@ private struct ChatView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    // MARK: Composer
-
-    private var composer: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if chat.isModelMissing {
-                Label("The model for this conversation isn’t available. Start a new one.", systemImage: "exclamationmark.triangle")
-                    .font(.subheadline).foregroundStyle(.orange)
-            }
-            if chat.cannotSendPhotos {
-                Label(
-                    "\(chat.modelName) isn’t set up to look at photos. Remove the photo, or pick another model. You can change this in Connections.",
-                    systemImage: "exclamationmark.triangle"
-                )
-                .font(.subheadline).foregroundStyle(.orange)
-            }
-            // Kept visible, because it goes along with every message until removed.
-            ForEach(chat.attachments) { item in
-                HStack {
-                    if let image = item.image.flatMap(UIImage.init) {
-                        Image(uiImage: image).resizable().scaledToFill().frame(width: 44, height: 44)
-                            .clipShape(.rect(cornerRadius: 8)).accessibilityHidden(true)
-                        Text("Photo")
-                    } else {
-                        Label(item.text.prefix(60) + "…", systemImage: "paperclip").lineLimit(1)
-                    }
-                    Spacer()
-                    Button("Remove", systemImage: "xmark.circle.fill") { chat.attachments.removeAll { $0.id == item.id } }
-                        .labelStyle(.iconOnly).foregroundStyle(.secondaryText)
-                }
-                .font(.subheadline)
-            }
-            if chat.isAttaching {
-                HStack(spacing: 8) {
-                    ProgressView()
-                    Text("Reading the photo").foregroundStyle(.secondaryText)
-                }
-                .font(.subheadline)
-            }
-            HStack(alignment: .bottom, spacing: 8) {
-                Menu("Attach", systemImage: "plus") {
-                    Button("Photo Library", systemImage: "photo.on.rectangle") { isPickingPhotos = true }
-                    if CameraView.isAvailable { Button("Take Photo", systemImage: "camera") { isTakingPhoto = true } }
-                    Button("File", systemImage: "doc") { isPickingFile = true }
-                }
-                    .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
-                    .tipSpot(.askAttach)
-                TextField("Ask anything", text: $text, axis: .vertical)
-                    .lineLimit(1...6)
-                    .focused($isFocused)
-                    .padding(.horizontal, 14).padding(.vertical, 9)
-                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
-                    .tipSpot(.askField)
-                if chat.activity == nil {
-                    Button("Send", systemImage: "arrow.up") {
-                        chat.send(text)
-                        if chat.review == nil, !chat.isPreparingThing { text = "" }
-                    }
-                    .labelStyle(.iconOnly).prominentButton().buttonBorderShape(.circle)
-                    .disabled(text.allSatisfy(\.isWhitespace) || chat.isModelMissing || chat.isAttaching || chat.cannotSendPhotos)
-                } else {
-                    Button("Stop", systemImage: "stop.fill") { chat.stop() }
-                        .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
-                }
-            }
-            HStack {
-                modelPicker.tipSpot(.askModel)
-                Spacer()
-                if chat.remote?.model.capabilities.contains(.webSearch) == true {
-                    Toggle("Web Search", systemImage: "globe", isOn: $chat.usesWebSearch)
-                        .toggleStyle(.button).font(.subheadline)
-                }
-            }
-        }
-        .padding(.horizontal).padding(.vertical, 8)
-    }
-
-    private var modelPicker: some View {
-        Menu {
-            Section("On This iPhone") {
-                if services.models.languages.isEmpty {
-                    Button("Search only") { choose(nil) }
-                } else {
-                    Button("Automatic") { choose(nil) }
-                }
-                ForEach(services.models.languages) { installed in
-                    Button(installed.name) { choose(installed.id) }
-                }
-            }
-            ForEach(model.settings.providers.filter(\.isEnabled)) { provider in
-                Section(provider.kind == .chatGPT ? "ChatGPT Plan" : "\(provider.name) · \(provider.environment.label)") {
-                    ForEach(provider.models) { remote in
-                        Button(remote.name) { choose(provider.modelID(remote)) }
-                    }
-                }
-            }
-        } label: {
-            Label("\(chat.modelName) · \(chat.environment.label)", systemImage: chat.environment.symbol)
-                .font(.subheadline)
-        }
-        .disabled(chat.activity != nil)
-    }
-
-    private func choose(_ id: ModelID?) {
-        if chat.canSwitch(to: id) { chat.switchModel(to: id) } else { switching = .some(id) }
-    }
-
-    private func attach(_ items: [PhotosPickerItem]) async {
-        for item in items {
-            do {
-                guard let data = try await item.loadTransferable(type: Data.self) else { throw PhotoAttachment.Problem.unreadable }
-                await chat.attach(photo: data, identifier: item.itemIdentifier)
-            } catch { model.alert = "That photo couldn’t be attached. \(error.localizedDescription)" }
-        }
-    }
-
-    private func attach(_ result: Result<URL, any Error>) {
-        Task {
-            do {
-                let url = try result.get()
-                let isScoped = url.startAccessingSecurityScopedResource()
-                defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
-                let text = try await FileSource.text(of: url)
-                guard !text.allSatisfy(\.isWhitespace) else { throw ExtractionError.unreadable }
-                chat.attachments.append(ContextItem(
-                    content: .attachment, derivedFrom: [], text: "\(url.lastPathComponent)\n\(text.prefix(20_000))"))
-            } catch CocoaError.userCancelled {
-            } catch {
-                model.alert = "That file couldn’t be attached. \(error.localizedDescription)"
-            }
-        }
     }
 }
 
