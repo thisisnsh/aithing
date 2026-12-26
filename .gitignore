@@ -166,8 +166,7 @@ Temporary Items
 *.swo
 *~
 
-# Mintlify
-.mintlify
+# Node
 node_modules/
 package-lock.json
 !aithing-website/package-lock.json
